@@ -6,8 +6,8 @@ acumulado, página anterior ya traducida, página siguiente en original y memori
 (igual que la línea base). Mide por página tiempo, tokens y fallos de JSON, y muestrea la RAM del servidor y la VRAM de la GPU.
 
 Uso:
-  python tools/bench/translate_models.py --pages res/e2e/img --llm-url http://127.0.0.1:8081/v1 --llm-model qwen3.5-9b \\
-      --llm-pid 1234 --out res/modelos/qwen9b.json
+  python tools/bench/translate_models.py --pages res/e2e/img --llm-url http://127.0.0.1:8081/v1 --llm-model hy-mt3-7b \\
+      --llm-pid 1234 --out res/modelos/hymt3-7b.json
 """
 from __future__ import annotations
 

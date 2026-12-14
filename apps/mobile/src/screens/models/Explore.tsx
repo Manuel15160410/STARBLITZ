@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { engine, reportError } from '../../state/app';
 import { DownloadStatus, FitBadge, InstalledBadge, LicenseBadge, startInstall } from './shared';
 
-const IDEAS = ['qwen gguf', 'gemma gguf', 'japanese translation gguf', 'llama gguf'];
+const IDEAS = ['hy-mt gguf', 'hy-mt3 gguf', 'japanese translation gguf', 'translation gguf'];
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(n));
 
 /** Búsqueda en Hugging Face: solo catálogo y descarga. No se envía ningún contenido de las personas. */
@@ -26,7 +26,7 @@ export function Explore({ llm }: { llm: LLMOverview }) {
     <div className="m-stack">
       <p className="muted small">Busca modelos en formato GGUF. Se necesita Internet solo para buscar y descargar; después el modelo funciona sin conexión.</p>
       <form className="m-search" role="search" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-        <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, familia o idioma («qwen», «gemma»)" aria-label="Buscar modelos en Hugging Face" enterKeyHint="search" />
+        <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, familia o idioma («hy-mt», «traducción»)" aria-label="Buscar modelos en Hugging Face" enterKeyHint="search" />
         <button className="btn btn-primary" type="submit" disabled={busy || !query.trim()} aria-label="Buscar">{busy ? <span className="spinner" /> : <Search />}</button>
       </form>
       {!results && <div className="m-chips">{IDEAS.map((i) => <button key={i} className="m-chip" onClick={() => { setQuery(i); void search(i); }}>{i}</button>)}</div>}

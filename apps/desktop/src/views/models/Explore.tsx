@@ -5,7 +5,7 @@ import { client, reportError } from '../../store';
 import { FitBadge, InstalledBadge, LicenseBadge } from './badges';
 import { DownloadStatus, startInstall } from './install';
 
-const IDEAS = ['qwen gguf', 'gemma gguf', 'japanese translation gguf', 'llama gguf'];
+const IDEAS = ['hy-mt gguf', 'hy-mt3 gguf', 'japanese translation gguf', 'translation gguf'];
 
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(n));
 
@@ -31,7 +31,7 @@ export function Explore({ llm }: { llm: LLMOverview }) {
         <h2>Explorar Hugging Face</h2>
         <p className="muted">Busca modelos en formato GGUF. Necesitas Internet solo para buscar y descargar; después el modelo funciona sin conexión.</p>
         <form className="row" role="search" onSubmit={(e) => { e.preventDefault(); search(); }}>
-          <input className="input" style={{ flex: 1 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, familia o idioma (p. ej. «qwen», «gemma»)" aria-label="Buscar modelos en Hugging Face" />
+          <input className="input" style={{ flex: 1 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, familia o idioma (p. ej. «hy-mt», «traducción»)" aria-label="Buscar modelos en Hugging Face" />
           <button className="btn btn-primary" type="submit" disabled={busy || !query.trim()}>{busy ? <span className="spinner" /> : <Search />}Buscar</button>
         </form>
         {!results && (

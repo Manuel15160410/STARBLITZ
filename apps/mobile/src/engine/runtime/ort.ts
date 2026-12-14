@@ -6,7 +6,6 @@
 import * as ort from 'onnxruntime-web/wasm';
 
 export type OrtSession = ort.InferenceSession;
-export type OrtTensor = ort.Tensor;
 export { ort };
 
 let configured = false;

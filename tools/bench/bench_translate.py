@@ -17,7 +17,7 @@ Qué NO mide:
 
 Uso (ejemplo):
   python bench_translate.py --server llama-server.exe --model Hy-MT2-1.8B-Q4_K_M.gguf --profile hymt2 --mode per --out r.json
-Perfiles: qwen (instrucción genérica), hymt2 (formato nativo de Hy-MT2), app (el prompt y el esquema JSON reales de
+Perfiles: generic (instrucción genérica de fidelidad), hymt2 (formato nativo de Hy-MT2), app (el prompt y el esquema JSON reales de
 STARBLITZ, página = escena). El perfil de PLaMo se retiró el 2026-11-09 (D3: no autorizado); sus medidas históricas
 siguen en results/2026-11-08-* solo como registro.
 Modos: per (una llamada por segmento), batch (una llamada por escena, líneas numeradas). `--gloss` añade el glosario de la escena.
@@ -30,7 +30,7 @@ REPO = os.path.abspath(os.path.join(ROOT, '..', '..'))
 LANG_NAME = {'ja': 'Japanese', 'ko': 'Korean'}
 LANG_ES = {'ja': 'japonés', 'ko': 'coreano'}
 
-QWEN_SYSTEM = (
+GENERIC_SYSTEM = (
     'Eres un traductor profesional de manga, manhwa y cómics al español latino neutro. Traduce de forma FIEL y COMPLETA: '
     'sin omitir, sin añadir, sin resumir, sin explicar y sin suavizar. Conserva el tono, los insultos, la vulgaridad, el contenido '
     'sexual y la violencia tal cual aparecen en el original; no los censures ni los edulcores. Mantén los nombres propios y respeta '
@@ -122,8 +122,8 @@ def build(profile, lang, texts, gloss, batch):
             user = (pre + 'Translate the following text into Spanish. Note that you should only output the translated result '
                     'without any additional explanation:\n\n' + texts[0])
         return {**base, 'messages': [{'role': 'user', 'content': user}]}
-    if profile == 'qwen':
-        sysm = QWEN_SYSTEM
+    if profile == 'generic':
+        sysm = GENERIC_SYSTEM
         if gloss:
             sysm += '\nGlosario obligatorio (usa exactamente estas traducciones):\n' + '\n'.join(f'{s} => {t}' for s, t in gloss)
         if batch:
@@ -198,7 +198,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--server', required=True)
     ap.add_argument('--model', required=True)
-    ap.add_argument('--profile', required=True, choices=['qwen', 'hymt2', 'app'])
+    ap.add_argument('--profile', required=True, choices=['generic', 'hymt2', 'app'])
     ap.add_argument('--mode', choices=['per', 'batch'], default='per')
     ap.add_argument('--gloss', action='store_true', help='añade el glosario de la escena (solo escenas que lo definen)')
     ap.add_argument('--lang', choices=['ja', 'ko', 'all'], default='all')
@@ -230,7 +230,7 @@ def main():
     try:
         idle_rss = srv._rss()
         # calentamiento (no cuenta): primera petición paga la carga perezosa de pesos y la caché de prompts
-        srv.post('/v1/chat/completions', build(a.profile, 'ja', ['こんにちは。'], [], False) if a.profile != 'app' else build('qwen', 'ja', ['こんにちは。'], [], False))
+        srv.post('/v1/chat/completions', build(a.profile, 'ja', ['こんにちは。'], [], False) if a.profile != 'app' else build('generic', 'ja', ['こんにちは。'], [], False))
         t_all = time.perf_counter()
         for name, group in scenes.items():
             gloss = []

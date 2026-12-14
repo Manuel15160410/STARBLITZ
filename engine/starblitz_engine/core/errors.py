@@ -32,10 +32,6 @@ class ValidationError(AppError):
     status_code = 422
 
 
-class LimitExceededError(AppError):
-    status_code = 413
-
-
 class ModelMissingError(AppError):
     """Un modelo requerido no está instalado; el cliente puede ofrecer descargarlo."""
 

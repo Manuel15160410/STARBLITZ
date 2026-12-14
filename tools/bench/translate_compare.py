@@ -4,7 +4,7 @@ Imprime en Markdown: (1) métricas automáticas por modelo — tiempo, tokens, R
 «vosotros», nombres propios perdidos —, y (2) las frases SONDA lado a lado: textos del capítulo con errores ya documentados
 (género, modismos, nombres, variante es-419) para revisarlas a mano. Las métricas automáticas NO miden la calidad por sí solas.
 
-Uso: python tools/bench/translate_compare.py qwen4b.json qwen9b.json gemma-e4b.json [--names ...] > comparacion.md
+Uso: python tools/bench/translate_compare.py hymt2-1.8b.json hymt3-7b.json [--names ...] > comparacion.md
 """
 from __future__ import annotations
 

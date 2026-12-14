@@ -206,8 +206,3 @@ export const useEditor = create<EditorState>((set, get) => {
     },
   };
 });
-
-export function currentPage(): Page | undefined {
-  const s = useEditor.getState();
-  return s.pages[s.pageIndex];
-}

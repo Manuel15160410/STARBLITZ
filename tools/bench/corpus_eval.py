@@ -16,7 +16,7 @@ El cómic NO se copia al repositorio: se pasa por ruta y los resultados van a --
 Ejemplo (servidor de lenguaje propio, compatible con OpenAI):
   llama-server -m Qwen3.5-4B-Q4_K_M.gguf --port 8081 -ngl 99 -c 8192
   PYTHONPATH=engine python tools/bench/corpus_eval.py --source cap01.pdf --lang en --detector default \
-      --model text-detector=ruta/comictextdetector.onnx --llm-url http://127.0.0.1:8081/v1 --llm-model qwen3.5-4b --out res/default
+      --model text-detector=ruta/comictextdetector.onnx --llm-url http://127.0.0.1:8081/v1 --llm-model hy-mt3-1.8b --out res/default
 """
 from __future__ import annotations
 

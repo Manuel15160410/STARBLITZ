@@ -50,10 +50,6 @@ export async function ownedPageBitmap(projectId: string, page: Page, kind: 'orig
   return blob ? createImageBitmap(blob) : null;
 }
 
-export function clearBitmapCache(): void {
-  bitmapCache.clear(); // sin `close()`: alguna puede seguir en pantalla
-}
-
 /** Página dibujada en un canvas: original o traducida (misma composición que la exportación). */
 export function PageCanvas({ projectId, page, translated, className }: { projectId: string; page: Page; translated: boolean; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);

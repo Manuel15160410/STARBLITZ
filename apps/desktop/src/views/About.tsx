@@ -7,7 +7,7 @@ const CREDITS = [
   ['PaddleOCR PP-OCR vía RapidOCR', 'OCR multilingüe', 'Apache-2.0'],
   ['LaMa (Samsung AI)', 'Reconstrucción de fondos', 'Apache-2.0'],
   ['Ollama', 'Ejecución local de modelos de lenguaje', 'MIT'],
-  ['Qwen 3.5 / Gemma 4', 'Modelos de lenguaje de traducción', 'Apache-2.0'],
+  ['Hy-MT2 / Hy-MT3 (Tencent Hunyuan)', 'Modelos de traducción dedicados', 'Apache-2.0'],
   ['ONNX Runtime', 'Inferencia en GPU (DirectML) y CPU', 'MIT'],
   ['Shantell Sans, Comic Neue, Bangers, Patrick Hand, Barlow, Sora, Manrope', 'Tipografías', 'SIL OFL 1.1'],
 ];

@@ -30,5 +30,3 @@ export class LLMUnavailableError extends AppError {
 export class CancelledError extends AppError {
   constructor() { super('cancelled', 'La tarea fue cancelada.', 409); }
 }
-
-export const isCancelled = (e: unknown): e is CancelledError => e instanceof CancelledError;

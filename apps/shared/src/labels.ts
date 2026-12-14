@@ -1,5 +1,5 @@
 /** Textos de interfaz compartidos (español). */
-import type { FitVerdict, FontRole, LicenseInfo, PageState, PageStatus, RegionKind, RegionStatus, RunStatus, Tier } from './types';
+import type { FitVerdict, FontRole, LicenseInfo, PageState, PageStatus, RegionKind, RegionStatus, Tier } from './types';
 
 export const LANGUAGES: Record<string, string> = {
   auto: 'Detectar automáticamente', ja: 'Japonés', en: 'Inglés', ko: 'Coreano', zh: 'Chino simplificado', 'zh-hant': 'Chino tradicional',
@@ -35,11 +35,6 @@ export const FLAG_LABELS: Record<string, string> = {
 export const PAGE_STATE_LABELS: Record<PageState, string> = {
   pending: 'Pendiente', analyzing: 'Detectando diálogos', analyzed: 'Lista para traducir', translating: 'Traduciendo',
   translated: 'Traducida', cleaning: 'Reconstruyendo globos', done: 'Terminada', error: 'Con error',
-};
-
-export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
-  running: 'Procesando', paused: 'En pausa', done: 'Completado', error: 'Se detuvo por un error',
-  cancelled: 'Cancelado', interrupted: 'Interrumpido',
 };
 
 export const TIER_LABELS: Record<Tier, string> = {
