@@ -42,6 +42,9 @@ export function llamaArgs(i: ArgsInput): string[] {
   if (i.level === 'full' || i.level === 'basic') args.push('--jinja');
   if (i.level === 'full') {
     args.push('--no-webui', '--reasoning-budget', '0');
+    // KV cuantizado: con Hy-MT-1.8B baja la caché de ~0,40 GB a ~0,20 GB a 6 k tokens. En builds antiguos de llama.cpp estas
+    // opciones no existen y el reintento basic/bare las descarta. -ub 512: prefill en lotes físicos de 512 tokens.
+    args.push('--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0', '-ub', '512');
     if (i.mmproj) args.push('--mmproj', i.mmproj);
   }
   return args;
