@@ -45,6 +45,16 @@ log = logging.getLogger(__name__)
 
 STAGES = ("analyze", "translate", "clean")
 LANG_SAMPLE_PAGES = 8
+STROKE_WIDTH_MAX = 40.0  # límite de TextStyle.stroke_width en el esquema compartido con TypeScript
+
+
+def _stroke_width(line_size: float) -> float:
+    """Contorno del texto sobre dibujo: proporcional al grosor de línea, sin pasarse del límite del esquema.
+
+    Medido el 2026-12-14 con un cómic real (Questprobe, Spiderman): un bloque de texto muy grande daba 54.9 y la
+    página no se podía volver a leer (ValidationError), que además tumbaba la tarea con un error «interno».
+    """
+    return round(min(max(2.0, line_size * 0.12), STROKE_WIDTH_MAX), 1)
 
 
 class Processor:
@@ -409,7 +419,7 @@ class Processor:
         if dark_bg:
             style.color, style.stroke_color = "#ffffff", "#000000"
         if not bubble and spread >= 12:
-            style.stroke_width = round(max(2.0, block.line_size * 0.12), 1)  # legibilidad sobre dibujo
+            style.stroke_width = _stroke_width(block.line_size)  # legibilidad sobre dibujo
         if kind == "sfx":
             style.uppercase, style.stroke_width = True, max(style.stroke_width, 3.0)
         # Las onomatopeyas forman parte del dibujo: no se borran; con sfx="note" se rotula su traducción encima.

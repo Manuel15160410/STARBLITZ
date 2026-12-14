@@ -38,7 +38,7 @@ Leyenda: 🔨 compilado · 🧪 pruebas automáticas o simuladas · ✅ verifica
 
 | Producto | Qué es | Compilación | Pruebas | Hardware real |
 |---|---|---|---|---|
-| **STARBLITZ Desktop** (Windows 10/11 x64) | App con motor propio (Python + ONNX Runtime + llama.cpp con Vulkan): proyectos, lotes, editor, exportación y gestor de modelos | 🔨 portátil publicado · ⏳ instalador | 🧪 | ⏳ |
+| **STARBLITZ Desktop** (Windows 10/11 x64) | App con motor propio (Python + ONNX Runtime + llama.cpp con Vulkan): proyectos, lotes, editor, exportación y gestor de modelos | 🔨 portátil e instalador publicados | 🧪 | ⏳ |
 | **STARBLITZ Mobile** (Android 9+, arm64) | App nativa **independiente del PC**: importa, procesa, edita y exporta en el teléfono | 🔨 APK arm64 publicado | 🧪 | ⏳ |
 | **Motor Python** (`engine/`) | Servicio local del escritorio: detección, OCR, traducción contextual y reconstrucción | — | 🧪 (parte requiere modelos reales) | ⏳ |
 
@@ -149,7 +149,7 @@ Detalle: [INSTALACION](docs/INSTALACION.md).
 <details>
 <summary><b>Windows</b></summary>
 
-1. Abre `STARBLITZ.exe` (versión portátil) o el instalador cuando exista una Release. Windows SmartScreen avisará porque
+1. Abre `STARBLITZ.exe` (versión portátil) o el instalador `STARBLITZ-Setup-0.0.1.exe` de la Release v0.0.1. Windows SmartScreen avisará porque
    el ejecutable no está firmado.
 2. En **Inicio** pulsa **Descargar lo necesario**: detector de texto, Manga OCR, LaMa y el modelo de traducción
    recomendado para tu equipo. Es una descarga única.
@@ -192,7 +192,7 @@ Más en [COMPILAR](docs/COMPILAR.md) y [CONTRIBUTING](CONTRIBUTING.md).
 ## Descargas y versiones
 
 Las versiones se distribuyen con [GitHub Releases](../../releases), nunca dentro del historial de Git.
-La actual es la **pre-release [v0.0.1](../../releases/tag/v0.0.1)** (2026-12-13), publicada para poder probarla;
+La actual es la **pre-release [v0.0.1](../../releases/tag/v0.0.1)** (2026-12-14), publicada para poder probarla;
 **no es una versión estable** y no ha sido validada en hardware real.
 
 | Archivo | Contenido |

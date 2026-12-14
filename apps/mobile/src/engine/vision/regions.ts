@@ -173,7 +173,7 @@ export function makeRegion(cv: Cv, i: MakeRegionInput): Region {
   const style = defaultStyle();
   style.font = kind === 'narration' ? 'narration' : kind === 'sfx' ? 'sfx' : 'dialogue';
   if (darkBg) { style.color = '#ffffff'; style.stroke_color = '#000000'; }
-  if (!bubble && ring.spread >= 12) style.stroke_width = round1(Math.max(2.0, block.lineSize * 0.12)); // legibilidad sobre dibujo
+  if (!bubble && ring.spread >= 12) style.stroke_width = round1(Math.min(40.0, Math.max(2.0, block.lineSize * 0.12))); // legibilidad sobre dibujo (el esquema no admite más de 40)
   if (kind === 'sfx') { style.uppercase = true; style.stroke_width = Math.max(style.stroke_width, 3.0); }
   const layoutBox = layout.map(Math.trunc) as Box;
   return newRegion({

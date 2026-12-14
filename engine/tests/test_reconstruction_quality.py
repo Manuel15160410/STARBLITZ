@@ -96,3 +96,30 @@ def test_quality_checks_are_general():
     assert Q.check("すまん、田中！", "¡Lo siento, Tanaka!", "すまん", "es-419", [("田中", "Tanaka")]) == []
     assert Q.match_case("WHAT ARE YOU DOING?", "¿Qué haces?") == "¿QUÉ HACES?"
     assert not Q.has_vosotros("Tengo sed en este país")
+
+
+def test_stroke_width_never_exceeds_the_schema_limit():
+    """Regresión 2026-12-14 (cómic real de Spiderman): un bloque de texto enorme daba 54.9 y la página no se podía
+    recargar (pydantic ValidationError), que además tumbaba la tarea con un error interno."""
+    from starblitz_engine.pipeline.processor import STROKE_WIDTH_MAX, _stroke_width
+    assert STROKE_WIDTH_MAX == 40.0
+    assert _stroke_width(54.9 / 0.12) == 40.0        # el bloque que rompía la página del cómic real
+    assert _stroke_width(1e6) == 40.0
+    assert _stroke_width(30.0) == 3.6                 # valores normales no cambian
+    assert _stroke_width(0.0) == 2.0
+
+
+def test_make_region_keeps_style_within_the_schema_for_gigantic_blocks():
+    """La región que produce el análisis tiene que validar contra el esquema aunque el texto sea enorme."""
+    from starblitz_engine.pipeline.processor import Processor
+    from starblitz_engine.projects.schema import Page, Project
+    img = np.full((600, 900, 3), 255, np.uint8)
+    mask = np.zeros((600, 900), np.uint8)
+    block = DetectedBlock(bbox=(40, 40, 860, 560), line_size=460.0)
+    project = Project(id="p1", name="test", page_ids=["g1"])
+    page = Page(id="g1", index=0, filename="g1.png", ext="png", width=900, height=600, sha1="x", dhash="0")
+    proc = Processor.__new__(Processor)  # sin servicios: _make_region no los usa
+    region = proc._make_region(project, page, img, mask, block, "TEXTO", 0.9, "ppocr-en", 0, 460.0)
+    assert region.style.stroke_width <= 40.0
+    # el esquema compartido tiene que aceptar la región tal cual (si no, get_page revienta al recargar)
+    region.model_validate(region.model_dump())
