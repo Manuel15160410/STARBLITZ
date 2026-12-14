@@ -6,10 +6,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 > parte está en [docs/PRUEBAS.md](docs/PRUEBAS.md), [docs/LIMITACIONES.md](docs/LIMITACIONES.md) y
 > [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
 
+## [0.0.1] — 2026-12-13 · pre-release
+
+**Pre-release pública**: los binarios se publican en la Release [v0.0.1](../../releases/tag/v0.0.1) para que se
+puedan probar. El código es el mismo que la línea 1.0.0 descrita abajo; **nada está validado en hardware real**
+(deben completarse y documentarse las pruebas de [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md)).
+
+### Añadido
+
+- **Compilación nativa de Windows en PowerShell** (`scripts/build-windows.ps1`): mismos pasos, URL y huellas
+  SHA-256 que `scripts/build-windows.sh`, sin necesidad de WSL ni Git Bash. Parámetros `-Out`, `-Portable`,
+  `-SkipUiBuild` y `-Zip`. Probado de punta a punta en Windows 11 (PowerShell 5.1).
+- **Notas de entorno** ([docs/ENTORNO-SANDBOX-JAVA.md](docs/ENTORNO-SANDBOX-JAVA.md)):
+  en un sandbox de DSH, Java solo puede escribir dentro del directorio de la sesión, lo que hacía fallar a
+  `sdkmanager` con un mensaje engañoso de red; incluye el diagnóstico, la solución y las URL con SHA-1 de los
+  paquetes del SDK verificados contra `repository2-3.xml`.
+- `allowScripts` en `package.json`: npm moderno ya bloqueaba los `postinstall` de Electron y esbuild.
+
 ## [1.0.0] — sin publicar
 
-Primera versión del código. **No hay ninguna Release publicada**: antes de publicarla deben completarse y documentarse
-las pruebas de [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
+Primera versión del código. **Sin Release propia**: su código se publicó como la pre-release 0.0.1.
 
 ### Corregido (auditoría de estabilización — 2026-11-12)
 

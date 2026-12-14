@@ -1,7 +1,7 @@
 {
   "name": "starblitz",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "STARBLITZ — traducción contextual y reconstrucción de mangas y cómics",
   "license": "MIT",
   "workspaces": [

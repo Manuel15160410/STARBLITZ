@@ -40,7 +40,7 @@ cd engine && STARBLITZ_TOKEN=dev python -m starblitz_engine --port 47811 --ui-di
 ```bash
 bash scripts/build-windows.sh              # → dist/STARBLITZ-win-x64/ (portátil autocontenido)
 PORTABLE=1 bash scripts/build-windows.sh   # datos junto al ejecutable
-bash scripts/build-installer.sh            # → dist/STARBLITZ-Setup-1.0.0.exe (NSIS, sin Wine)
+bash scripts/build-installer.sh            # → dist/STARBLITZ-Setup-0.0.1.exe (NSIS, sin Wine)
 ```
 
 En Windows sin WSL ni Git Bash, `scripts\build-windows.ps1` hace los mismos pasos —mismas URL y
@@ -119,11 +119,11 @@ alias: ver [Firma del APK](#firma-del-apk).
 
 ## Versiones
 
-La versión del producto es **una sola**: la de `package.json` (hoy `1.0.0`). Deben coincidir con ella `apps/desktop`,
+La versión del producto es **una sola**: la de `package.json` (hoy `0.0.1`). Deben coincidir con ella `apps/desktop`,
 `apps/mobile` y `apps/shared` (`package.json`), `engine/starblitz_engine/__init__.py`, `engine/pyproject.toml` y el
 `versionName` de Android (`apps/mobile/android/app/build.gradle`); `scripts/ci/verificar-repo.sh` lo comprueba y
 `release.yml` exige además que la etiqueta `vX.Y.Z` sea esa versión. El `versionCode` de Android es un entero que **solo
-debe crecer** con cada APK publicado (`1` en la 1.0.0). `ENGINE_VERSION` (`apps/mobile/src/engine/api/localEngine.ts`,
+debe crecer** con cada APK publicado (`1` en la 0.0.1). `ENGINE_VERSION` (`apps/mobile/src/engine/api/localEngine.ts`,
 hoy `2.0.0`) es un valor aparte —la versión que responde `/health` del motor móvil— y no sigue a la del producto.
 
 ## GitHub Actions

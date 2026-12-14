@@ -3,19 +3,19 @@
 Leyenda de estado: 🔨 compilado · 🧪 pruebas automáticas o simuladas · ✅ verificado en hardware real · ⏳ pendiente.
 **Hoy no hay nada marcado como ✅.** Esta página no promete fechas.
 
-## Estado actual (v1.0.0, sin publicar)
+## Estado actual (v0.0.1, pre-release publicada el 2026-12-13)
 
 | Área | Estado |
 |---|---|
 | Motor Python (importación, visión, OCR, traducción, reconstrucción) | 🧪 + capítulo real en PC (CPU) con Qwen3.5-4B: [EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md) |
-| Desktop: versión portátil | 🔨 (generada en el equipo del titular) |
+| Desktop: versión portátil | 🔨 compilada y **publicada** en la Release v0.0.1 |
 | Desktop: instalador NSIS | 🔨 generado e instalado/desinstalado en el runner Windows de CI (`windows.yml` #1, `a35c252`); ⏳ en un PC real |
 | Desktop en Windows con GPU y modelos reales | ⏳ |
 | Mobile: motor TypeScript, E2E en Chromium | 🧪 |
-| Mobile: APK compilado | 🔨 en CI con clave **desechable** (`android.yml`, verificación estática); ⏳ instalado en un teléfono real |
+| Mobile: APK compilado | 🔨 compilado y firmado localmente, y **publicado** en la Release v0.0.1 (arm64-v8a); ⏳ instalado en un teléfono real |
 | Mobile: `llama-server` arm64 en teléfono real | ⏳ |
 | Calidad de traducción con modelos reales | ⏳ sin evaluación humana (revisión preliminar no nativa en [EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md)) |
-| Repositorio de código | **público** (comprobado 2026-11-09); rama `test/windows-ci`; sin `main`, sin Releases |
+| Repositorio de código | **público**; rama por defecto `main`; Release **v0.0.1** (pre-release) con APK, portátil de Windows y SHA-256 |
 
 ## Próximos hitos de entrega
 

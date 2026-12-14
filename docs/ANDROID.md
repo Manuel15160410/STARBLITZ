@@ -62,7 +62,7 @@ GitHub Actions (`build.yml`, manual o desde `release.yml`) o Android Studio.
   keystore debe usar el alias `starblitz` y la misma contraseña para almacén y clave. `release.yml` exige firma; sin ella
   `build.yml` solo produce un APK de depuración. Guarda la clave fuera del repositorio: sin ella no podrás actualizar la
   app instalada. Detalle en [COMPILAR](COMPILAR.md#firma-del-apk).
-- **Versión:** `versionName` `1.0.0` (igual que el producto) y `versionCode` `1`; el `versionCode` solo debe crecer con
+- **Versión:** `versionName` `0.0.1` (igual que el producto) y `versionCode` `1`; el `versionCode` solo debe crecer con
   cada APK publicado. Ver [COMPILAR](COMPILAR.md#versiones).
 
 ## Pruebas pendientes

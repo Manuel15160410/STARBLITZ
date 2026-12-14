@@ -2,11 +2,11 @@
 
 ## Versiones con soporte
 
-Todavía no hay versiones publicadas. Cuando existan, esta tabla indicará cuáles reciben correcciones de seguridad.
+La versión publicada es una **pre-release**: recibe correcciones de seguridad, pero sin garantías de estabilidad.
 
 | Versión | Soporte |
 |---|---|
-| 1.0.0 (sin publicar) | — |
+| 0.0.1 (pre-release, etiqueta `v0.0.1`) | ✅ |
 
 ## Cómo informar de una vulnerabilidad
 
