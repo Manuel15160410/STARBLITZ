@@ -43,6 +43,16 @@ PORTABLE=1 bash scripts/build-windows.sh   # datos junto al ejecutable
 bash scripts/build-installer.sh            # → dist/STARBLITZ-Setup-1.0.0.exe (NSIS, sin Wine)
 ```
 
+En Windows sin WSL ni Git Bash, `scripts\build-windows.ps1` hace los mismos pasos —mismas URL y
+huellas SHA-256— en PowerShell 5.1 o superior:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -Zip   # → dist\STARBLITZ-win-x64\ + .zip
+```
+
+`-Zip` crea además `dist\STARBLITZ-win-x64.zip`, `-Portable` guarda los datos junto al ejecutable
+y `-SkipUiBuild` reutiliza la interfaz ya compilada en `apps\desktop\dist`.
+
 Descarga Electron, Python 3.12 embebido, las ruedas `win_amd64` del motor (con `onnxruntime-directml`) y el
 `llama-server` de llama.cpp con Vulkan (versión fijada, SHA-256 comprobado), copia interfaz y motor y pone icono y versión
 al ejecutable. Funciona en Linux, WSL, Git Bash o CI.
