@@ -1,6 +1,6 @@
 {
   "name": "@starblitz/mobile",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "STARBLITZ Mobile — app Android",
   "scripts": {

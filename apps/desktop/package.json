@@ -1,7 +1,7 @@
 {
   "name": "@starblitz/desktop",
   "productName": "STARBLITZ",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "STARBLITZ Desktop — traductor de mangas y cómics",
   "author": "MASM",

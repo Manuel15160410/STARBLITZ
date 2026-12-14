@@ -1,6 +1,6 @@
 [project]
 name = "starblitz-engine"
-version = "0.0.1"
+version = "0.0.2"
 description = "Motor local de traducción contextual y reconstrucción de mangas y cómics"
 requires-python = ">=3.12"  # numpy 2.5 (requirements.txt) exige 3.12
 license = { text = "MIT" }

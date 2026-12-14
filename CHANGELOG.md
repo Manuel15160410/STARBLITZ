@@ -6,10 +6,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 > parte está en [docs/PRUEBAS.md](docs/PRUEBAS.md), [docs/LIMITACIONES.md](docs/LIMITACIONES.md) y
 > [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
 
-## [Sin publicar] — motor Hy-MT, OCR y catálogo (2026-12-14)
+## [0.0.2] — 2026-12-14 · pre-release
 
-**Las releases siguen en pre-release hasta las pruebas en hardware real.** Todo lo de abajo está implementado y
-probado con pruebas automáticas; **nada está medido en hardware ni revisado por personas nativas**.
+**Pre-release de la fase de pruebas**: los binarios de esta Release (`STARBLITZ-Setup-0.0.2.exe`,
+`STARBLITZ-win-x64-portable.zip` y `STARBLITZ-0.0.2-android-arm64.apk`) son los primeros con todos los cambios de
+abajo. **No es una versión estable**: nada está medido en hardware real ni revisado por personas nativas; sirve para
+probarlos. Las releases seguirán siendo pre-release hasta las pruebas contundentes (calidad con revisión humana,
+tiempo/página, RAM, batería y temperatura en el teléfono de referencia).
 
 ### Añadido
 
