@@ -17,7 +17,7 @@ Instala uno cada vez (`adb uninstall app.starblitz.mobile` entre ellos: la firma
 
 ## 1. Condiciones (anótalas en cada prueba; deben ser iguales entre A y B)
 
-- Misma obra de **27 páginas** (mismos archivos y orden), mismo idioma elegido a mano (no «Automático»), mismos ajustes y mismo modelo de traducción (Qwen-4B o el que se esté probando).
+- Misma obra de **27 páginas** (mismos archivos y orden), mismo idioma elegido a mano (no «Automático»), mismos ajustes y mismo modelo de traducción (Hy-MT3-1.8B o el que se esté probando).
 - **Arranque en frío**: espera hasta que la temperatura de la batería esté ≤ 31 °C (`adb shell dumpsys battery | findstr temperature` da décimas de grado: 310 = 31,0 °C). Anota la inicial.
 - Misma situación de carga: **o** conectado a un cargador de 10 W **o** con batería ≥ 80 % sin cargador (anótalo; cargar calienta). Misma temperatura ambiente aproximada, sin funda gruesa, sin luz solar directa.
 - Brillo fijo, pantalla **encendida**, app en primer plano (el servicio en segundo plano no está implementado), sin otras apps, modo avión opcional (anótalo), «Ahorro de batería» de MIUI = **Sin restricciones** para STARBLITZ.

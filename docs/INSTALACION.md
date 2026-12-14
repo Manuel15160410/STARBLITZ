@@ -12,7 +12,7 @@
 | Disco | ~0,7 GB de la app + ~0,8 GB de visión + 1,3–15 GB del modelo de lenguaje | SSD |
 
 La app elige el perfil midiendo tu equipo. Con un portátil de 32 GB de RAM y una RTX 4060 de 8 GB (como el HP OMEN 16 del
-proyecto) corresponde el perfil «PC con GPU» y Qwen 3.5 9B. **No se ha podido medir el rendimiento real en ese equipo**
+proyecto) corresponde el perfil «PC con GPU» y Hy-MT3 7B. **No se ha podido medir el rendimiento real en ese equipo**
 (ver [LIMITACIONES](LIMITACIONES.md)); los tiempos por página dependen de la GPU y del modelo.
 
 ### Android (STARBLITZ Mobile)

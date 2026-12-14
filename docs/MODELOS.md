@@ -23,22 +23,31 @@
 
 ## Catálogo recomendado (GGUF)
 
-Todos son de pesos abiertos con licencia Apache-2.0. Los tamaños son los de referencia del catálogo
-(`engine/starblitz_engine/llm/catalog.py`, noviembre 2026); **la app los vuelve a consultar en el repositorio antes de
-instalar**. Esta sesión no tuvo acceso a Hugging Face, así que los nombres de repositorio y tamaños no se han vuelto a
-comprobar aquí.
+**Solo modelos de traducción dedicados de Tencent Hunyuan (familia Hy-MT), todos con pesos abiertos y licencia
+Apache-2.0.** Las familias generalistas (Qwen, Gemma) salieron del catálogo el 2026-12-14 por decisión del titular:
+ en traducción rendían peor que un modelo dedicado de su tamaño y ninguno de sus números las acercaba. Si instalas
+ un GGUF de otra familia por tu cuenta, seguirá funcionando: el catálogo solo decide qué *recomendar*.
 
-| Modelo | Cuantización | Archivo | Perfil recomendado |
+Los tamaños son los reales de los archivos en Hugging Face (**comprobados por API el 2026-12-14**); **la app los vuelve
+a consultar en el repositorio antes de instalar**.
+
+| Modelo | Cuantización · archivo | Tamaño | Perfil recomendado |
 |---|---|---|---|
-| Qwen 3.5 2B | Q4_K_M | 1,28 GB | Gama baja (móvil ≤ 5 GB RAM) |
-| Qwen 3.5 4B | Q4_K_M / Q5_K_M | 2,74 / 3,14 GB | Gama media (móvil 6–8 GB RAM) |
-| Gemma 4 E2B / E4B | QAT 4 bits | 3,35 / 5,15 GB | Alternativas para comparar. **E4B: la mejor medida en PC con GPU** (2026-11-10, sin evaluación humana; [comparación](MODELOS-INVESTIGACION.md)) |
-| Qwen 3.5 9B | Q4_K_M | 5,68 GB | Gama alta (móvil ≥ 10 GB) y PC con GPU 6–8 GB |
-| Gemma 4 12B | QAT 4 bits | 6,98 GB | PC con ≥ 10 GB de VRAM (en 8 GB ocupa la GPU entera y Windows llegó a desalojarlo: medido) |
-| Gemma 4 26B‑A4B (MoE) | QAT 4 bits | 14,44 GB | PC con ~16 GB de VRAM o 32 GB de RAM |
+| **Hy-MT3 1.8B** (`tencent/Hy-MT3-1.8B-GGUF`) | Q4_K_M · `Hy-MT3-1.8B-Q4_K_M.gguf` | 1,35 GB | **Gama baja (móvil ≤ 5 GB) y gama media (móvil 6–8 GB): el recomendado** |
+| **Hy-MT3 7B** (`tencent/Hy-MT3-7B-GGUF`) | Q4_K_M · `Hy-MT3-7B-Q4_K_M.gguf` | 5,15 GB | **Gama alta (móvil ≥ 10 GB) y PC con GPU de 6 GB** |
+| Hy-MT3 7B (Q8) | Q8_0 · `Hy-MT3-7B-Q8_0.gguf` | 8,73 GB | PC con ≥ 12 GB de VRAM (o 16 GB de RAM sin GPU): algo más fiel |
+| Hy-MT3 30B-A3B (MoE) | Q4_K_M · `Hy-MT3-30B-A3B-Q4_K_M.gguf` | 19,5 GB | PC con GPU de 16–24 GB o 32 GB de RAM (híbrido). **Experimental** |
+| Hy-MT2 1.8B | Q4_K_M · `Hy-MT2-1.8B-Q4_K_M.gguf` | 1,13 GB | Alternativa: el único modelo medido por STARBLITZ (ver abajo) |
 
-El proyector de imágenes (`mmproj`, 0,2–1,2 GB) solo se descarga y se carga si el perfil usa visión en el modelo de
-lenguaje (PC con GPU).
+Ventajas de la familia, todas **declaradas por su autor** ([Hy-MT3, arXiv 2611.27673](https://arxiv.org/abs/2611.27673);
+ [Hy-MT2, arXiv 2605.22064](https://arxiv.org/abs/2605.22064)) y **sin medición propia todavía**: 102 idiomas (ja, ko, zh,
+ en, es…); frente a Hy-MT2, un 43 % menos de errores de traducción, un 74 % menos de omisiones/adiciones y un 40 % menos
+ de fallos al seguir instrucciones; Hy-MT3 está optimizada además para **tolerar errores de OCR** en la traducción de
+ imágenes en cascada (nuestro caso de uso). Ninguno usa proyector de imágenes: los modelos del catálogo no llevan
+ `mmproj`, así que la visión-LLM queda sin modelo soportado (el detector y el OCR sí se ejecutan).
+
+Hy-MT2-1.8B es la excepción con datos **nuestros**: en el banco de pruebas del 2026-11-08 (56 segmentos ja/ko, PC con
+ CPU) acertó 39/56 frente a 30/56 del mejor generalista probado. Es una medida automática, no una revisión humana.
 
 ## Perfiles de dispositivo
 
@@ -74,17 +83,22 @@ probado el japonés (ver [LIMITACIONES](LIMITACIONES.md)).
 ## Cómo se cuida la calidad de traducción
 
 1. **Contexto**: ficha de la obra, personajes (género y forma de hablar), glosario obligatorio, resumen acumulado,
-   página anterior traducida y siguiente en original; opcionalmente la imagen de la escena con globos numerados.
+   página anterior traducida y siguiente en original. Con los modelos del catálogo (Hy-MT) el contexto se envía con las
+   plantillas oficiales del autor: terminología («Reference the following translations») e **información de fondo**
+   («Background Information») con los últimos diálogos de la página anterior y la ficha de los personajes que aparecen.
 2. **Perfil de traducción** (por proyecto o por defecto): *Natural* (por defecto), *Fiel* (lo más cercano al original),
    *Coloquial*, *Formal* y *Adaptación narrativa*; se inyecta en el prompt del traductor y del corrector.
 3. **Diccionario personal** global (≤ 500 términos, siempre bloqueados) + glosario del proyecto (gana en conflicto).
    Los términos del diccionario no se vuelven a proponer como «términos nuevos».
-4. **Instrucciones**: no añadir, no omitir, no inventar; adaptar modismos y bromas; salida JSON por línea con
-   confianza, hablante, emoción, marcas y nota (con reparación automática si el JSON llega mal).
+4. **Instrucciones**: no añadir, no omitir, no inventar; adaptar modismos y bromas. Los modelos Hy-MT usan una
+   **llamada por página con líneas numeradas `[n]`** (formato nativo del autor; lo que falte se pide de uno en uno y
+   nunca se inventa); un modelo generalista que instales tú seguiría usando el formato JSON con corrección automática
+   si la respuesta llega mal.
 5. **Corrector** (segunda pasada, «Calidad máxima»): compara original y traducción; se conserva la confianza más prudente.
 6. **Control de calidad**: líneas con confianza < umbral (72 % por defecto), ambiguas, con juego de palabras, con posible
-   error de OCR o demasiado largas para el globo quedan **marcadas para revisión** con una nota; una respuesta del modelo
-   que parezca una negativa («no puedo ayudar…») se trata como fallo y se marca.
+   error de OCR (también se marcan las regiones cuya confianza de OCR es baja), demasiado largas para el globo o con
+   formas de España en un proyecto latinoamericano («vosotros»…) quedan **marcadas para revisión** con una nota; una
+   respuesta del modelo que parezca una negativa («no puedo ayudar…») se trata como fallo y se marca.
 7. **Memoria fijada por el usuario** (personajes y glosario con candado) que la IA no puede cambiar; textos aprobados o
    editados a mano nunca se retraducen.
 
