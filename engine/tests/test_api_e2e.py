@@ -24,7 +24,7 @@ from starblitz_engine.core.paths import DataPaths
 PAGE = TESTDATA / "ja_page1.jpg"
 pytestmark = pytest.mark.skipif(not (DETECTOR.exists() and PAGE.exists()), reason="faltan modelo o página de prueba")
 
-REPO, FILE = "fake-org/Tiny-Qwen-GGUF", "Tiny-Q4_K_M.gguf"
+REPO, FILE = "fake-org/Tiny-MT-GGUF", "Tiny-Q4_K_M.gguf"
 
 
 def _free_port() -> int:
@@ -143,7 +143,7 @@ def test_processing_without_a_model_explains_what_to_do(env):
 
 def test_search_inspect_and_install_from_huggingface(env):
     c, svc = env["c"], env["svc"]
-    found = c.get("/api/llm/search", params={"q": "qwen"}).json()
+    found = c.get("/api/llm/search", params={"q": "tiny-mt"}).json()
     assert found[0]["repo"] == REPO and found[0]["license_info"]["class"] == "permissive" and not found[0]["installed"]
     repo = c.get("/api/llm/repo", params={"repo": REPO}).json()
     assert {f["path"] for f in repo["files"]} >= {FILE, "Tiny-Q8_0.gguf"} and repo["mmproj_suggested"]["path"] == "mmproj-F16.gguf"
@@ -163,7 +163,7 @@ def test_search_inspect_and_install_from_huggingface(env):
     assert ov["installed"] == 1 and ov["ready"] and ov["active"] == model["id"]  # el primero instalado queda activo
     assert ov["installed_models"][0]["fit"]["fits"] in ("gpu", "hybrid", "cpu")
     assert svc.settings.value.llm.model == model["id"]
-    assert c.get("/api/llm/search", params={"q": "qwen"}).json()[0]["installed"] is True
+    assert c.get("/api/llm/search", params={"q": "tiny-mt"}).json()[0]["installed"] is True
 
 
 def test_model_test_translation_runs_locally_in_both_languages(env, model_id):

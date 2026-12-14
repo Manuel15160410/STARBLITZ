@@ -24,7 +24,7 @@ describe('SHA-256 incremental', () => {
 describe('rutas seguras', () => {
   it('rechaza escapes y caracteres peligrosos', () => {
     for (const bad of ['../x', 'a/../../x', '/etc/passwd', '', 'a/b/..', 'a//..', 'a/$(x)', 'a\\b']) expect(() => safePath(bad), bad).toThrow();
-    expect(safePath('llm/qwen3.5-4b/model.gguf')).toBe('llm/qwen3.5-4b/model.gguf');
+    expect(safePath('llm/modelo-generico-4b/model.gguf')).toBe('llm/modelo-generico-4b/model.gguf');
     expect(safePath('./models//x.onnx')).toBe('models/x.onnx');
   });
 });

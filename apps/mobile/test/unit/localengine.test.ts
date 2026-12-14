@@ -114,7 +114,7 @@ describe('motor local del teléfono', () => {
 
   /** Descarga (del Hugging Face simulado) un modelo pequeño: sin modelo instalado no se puede traducir. */
   async function withModel(r: Rig) {
-    const job = await wait(r.engine, (await r.engine.installLLM('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf')).id);
+    const job = await wait(r.engine, (await r.engine.installLLM('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf')).id);
     expect(job.status).toBe('done');
   }
 
@@ -499,8 +499,8 @@ describe('motor local del teléfono', () => {
   it('busca, ficha, descarga, activa, comprueba compatibilidad y elimina modelos de traducción (sin PC)', async () => {
     const r = await rig();
     const found = await r.engine.searchModels('tiny');
-    expect(found.map((x) => x.repo)).toEqual(['fake-org/Tiny-Qwen-GGUF']);
-    const info = await r.engine.inspectRepo('fake-org/Tiny-Qwen-GGUF');
+    expect(found.map((x) => x.repo)).toEqual(['fake-org/Tiny-MT-GGUF']);
+    const info = await r.engine.inspectRepo('fake-org/Tiny-MT-GGUF');
     expect(info.files.some((f) => f.path === 'Tiny-Q4_K_M.gguf')).toBe(true);
 
     // Lo que no cabe en el teléfono se bloquea antes de descargar nada
@@ -510,8 +510,8 @@ describe('motor local del teléfono', () => {
     expect(hugeDone.error).toMatch(/compatible/);
     expect(hf.requests.filter((q) => q.kind === 'resolve')).toHaveLength(0);
 
-    const job = await r.engine.installLLM('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf');
-    await expect(r.engine.installLLM('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf')).rejects.toMatchObject({ code: 'busy' });
+    const job = await r.engine.installLLM('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf');
+    await expect(r.engine.installLLM('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf')).rejects.toMatchObject({ code: 'busy' });
     expect((await wait(r.engine, job.id)).status).toBe('done');
     const overview = await r.engine.llm();
     expect(overview.installed_models).toHaveLength(1);
@@ -529,7 +529,7 @@ describe('motor local del teléfono', () => {
     await expect(r.engine.testLLM('   ', 'ja')).rejects.toMatchObject({ code: 'invalid_text' });
 
     // Comparación de modelos (calidad / velocidad) sobre frases de JA y EN
-    await wait(r.engine, (await r.engine.installLLM('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf')).id);
+    await wait(r.engine, (await r.engine.installLLM('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf')).id);
     const ids = (await r.engine.llm()).installed_models.map((m) => m.id);
     expect(ids).toHaveLength(2);
     const cmp = await wait(r.engine, (await r.engine.compareLLMs(ids)).id);
@@ -580,7 +580,7 @@ describe('motor local del teléfono', () => {
 
   it('el servidor de lenguaje se carga bajo demanda y se descarga para liberar memoria', async () => {
     const r = await rig();
-    await wait(r.engine, (await r.engine.installLLM('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf')).id);
+    await wait(r.engine, (await r.engine.installLLM('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf')).id);
     expect((await r.engine.llmRuntime()).running).toBe(false);
     const rt = (r.engine as unknown as { d: { runtime: NativeLlmRuntime } }).d.runtime;
     const lease = await rt.acquire((await r.engine.llm()).active!);

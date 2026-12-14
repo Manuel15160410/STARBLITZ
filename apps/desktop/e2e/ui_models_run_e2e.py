@@ -65,7 +65,7 @@ def start_fake_hf(port: int):
     proc = subprocess.Popen([ENGINE_PY, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         try:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/models?search=qwen", timeout=1)
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/models?search=tiny-mt", timeout=1)
             return proc
         except Exception:
             time.sleep(0.2)
@@ -170,9 +170,9 @@ def main():
             # 1 · Explorar Hugging Face e instalar
             page.get_by_role("button", name="Modelos").first.click()
             page.get_by_role("tab", name="Explorar Hugging Face").click()
-            page.get_by_label("Buscar modelos en Hugging Face").fill("qwen")
+            page.get_by_label("Buscar modelos en Hugging Face").fill("tiny-mt")
             page.get_by_role("button", name="Buscar").click()
-            expect(page.get_by_text("fake-org/Tiny-Qwen-GGUF")).to_be_visible(timeout=15000)
+            expect(page.get_by_text("fake-org/Tiny-MT-GGUF")).to_be_visible(timeout=15000)
             page.get_by_role("button", name="Ver archivos").first.click()
             row = page.locator(".model-row", has_text="Tiny-Q4_K_M.gguf")
             expect(row).to_be_visible(timeout=15000)

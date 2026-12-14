@@ -22,7 +22,7 @@ LOWHW = HardwareInfo("test", "cpu", 4, 8, 8 * 1024)
 TINYHW = HardwareInfo("test", "cpu", 2, 4, 4 * 1024)
 
 
-def _install(lib, repo="fake-org/Tiny-Qwen-GGUF", path="Tiny-Q4_K_M.gguf", mmproj=None, hw=NOHW, **kw):
+def _install(lib, repo="fake-org/Tiny-MT-GGUF", path="Tiny-Q4_K_M.gguf", mmproj=None, hw=NOHW, **kw):
     return lib.install(repo, path, mmproj=mmproj, token=kw.pop("token", ""), hw=hw, context=8192,
                        progress=lambda p, m: None, cancel=threading.Event(), **kw)
 
@@ -31,7 +31,7 @@ def _install(lib, repo="fake-org/Tiny-Qwen-GGUF", path="Tiny-Q4_K_M.gguf", mmpro
 
 def test_download_resumes_after_cut_connection(hf_endpoint, tmp_path):
     mod, url = hf_endpoint
-    remote = hf.fetch_model("fake-org/Tiny-Qwen-GGUF")
+    remote = hf.fetch_model("fake-org/Tiny-MT-GGUF")
     f = remote.file("Tiny-Q4_K_M.gguf")
     mod.STATE["fail_once"].add("Tiny-Q4_K_M.gguf")
     dest = download_file([remote.url(f.path)], tmp_path / "m.gguf", expected_size=f.size, sha256=f.sha256)
@@ -42,7 +42,7 @@ def test_download_resumes_after_cut_connection(hf_endpoint, tmp_path):
 
 def test_download_rejects_corrupt_file(hf_endpoint, tmp_path):
     mod, _ = hf_endpoint
-    remote = hf.fetch_model("fake-org/Tiny-Qwen-GGUF")
+    remote = hf.fetch_model("fake-org/Tiny-MT-GGUF")
     f = remote.file("Tiny-Q4_K_M.gguf")
     mod.STATE["corrupt"].add("Tiny-Q4_K_M.gguf")
     with pytest.raises(AppError) as exc:
@@ -53,11 +53,11 @@ def test_download_rejects_corrupt_file(hf_endpoint, tmp_path):
 # -- Hugging Face ---------------------------------------------------------------------------------
 
 def test_search_and_repo_metadata(hf_endpoint):
-    results = hf.search("qwen")
-    assert results[0]["repo"] == "fake-org/Tiny-Qwen-GGUF" and results[0]["license"] == "apache-2.0"
+    results = hf.search("tiny-mt")
+    assert results[0]["repo"] == "fake-org/Tiny-MT-GGUF" and results[0]["license"] == "apache-2.0"
     assert "ja" in results[0]["languages"]
-    remote = hf.fetch_model("fake-org/Tiny-Qwen-GGUF")
-    assert remote.revision == "a" * 40 and remote.architecture == "qwen35" and remote.license == "apache-2.0"
+    remote = hf.fetch_model("fake-org/Tiny-MT-GGUF")
+    assert remote.revision == "a" * 40 and remote.architecture == "hunyuan-dense" and remote.license == "apache-2.0"
     assert [f.path for f in remote.shards_of("Big-00001-of-00002.gguf")] == ["Big-00001-of-00002.gguf", "Big-00002-of-00002.gguf"]
 
 
@@ -74,7 +74,7 @@ def test_gated_repo_needs_token_and_invalid_names_rejected(hf_endpoint):
 
 
 def test_repo_description_groups_quants_and_shards(hf_endpoint):
-    remote = hf.fetch_model("fake-org/Tiny-Qwen-GGUF")
+    remote = hf.fetch_model("fake-org/Tiny-MT-GGUF")
     info = describe_repo(remote, NOHW, 8192)
     names = [f["path"] for f in info["files"]]
     assert names == ["Big-00001-of-00002.gguf", "Tiny-Q4_K_M.gguf", "Tiny-Q8_0.gguf"]  # sin trozo 2 ni mmproj
@@ -90,7 +90,7 @@ def test_install_list_remove_with_shards_and_mmproj(hf_endpoint, tmp_path):
     lib = LLMLibrary(tmp_path / "llm")
     m = _install(lib, path="Big-00001-of-00002.gguf", mmproj="mmproj-F16.gguf")
     assert m.files == ["Big-00001-of-00002.gguf", "Big-00002-of-00002.gguf"] and m.vision
-    assert m.size == 1_200_000 + 1_100_000 + 800_000 and m.revision == "a" * 40 and m.arch == "qwen35"
+    assert m.size == 1_200_000 + 1_100_000 + 800_000 and m.revision == "a" * 40 and m.arch == "hunyuan-dense"
     assert [x.id for x in lib.installed()] == [m.id] and lib.model_path(m.id).name == "Big-00001-of-00002.gguf"
     lib.remove(m.id)
     assert lib.installed() == [] and not (tmp_path / "llm" / m.id).exists()
@@ -120,15 +120,15 @@ def test_install_cancel_leaves_no_partial_model(hf_endpoint, tmp_path):
     cancel = threading.Event()
     cancel.set()
     with pytest.raises(CancelledError):
-        lib.install("fake-org/Tiny-Qwen-GGUF", "Tiny-Q4_K_M.gguf", mmproj=None, token="", hw=NOHW, context=8192,
+        lib.install("fake-org/Tiny-MT-GGUF", "Tiny-Q4_K_M.gguf", mmproj=None, token="", hw=NOHW, context=8192,
                     progress=lambda p, m: None, cancel=cancel)
     assert lib.installed() == [] and lib.installing() == []
 
 
 def test_ids_and_quant_parsing():
-    assert quant_of("Qwen3.5-9B-Q4_K_M.gguf") == "Q4_K_M" and quant_of("gemma-4-E2B_q4_0-it.gguf") == "Q4_0"
+    assert quant_of("Hy-MT3-7B-Q4_K_M.gguf") == "Q4_K_M" and quant_of("Hy-MT2-1.8B-Q4_0.gguf") == "Q4_0"
     assert quant_of("model-UD-Q5_K_XL.gguf") == "UD-Q5_K_XL" and quant_of("m-BF16.gguf") == "BF16"
-    assert make_id("unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf") == "qwen3-5-4b-gguf-qwen3-5-4b-q4-k-m"
+    assert make_id("tencent/Hy-MT3-7B-GGUF", "Hy-MT3-7B-Q4_K_M.gguf") == "hy-mt3-7b-gguf-hy-mt3-7b-q4-k-m"
 
 
 # -- catálogo y perfiles -----------------------------------------------------------------------------
@@ -142,7 +142,7 @@ def test_profiles_by_device():
 
 
 def test_fit_and_memory_estimates():
-    need = estimate_memory_gb(5_680_522_464, 9.0, 8192, 918_166_080, "qwen35")
+    need = estimate_memory_gb(5_145_531_232, 7.0, 8192, 0, "hunyuan-dense")  # Hy-MT3-7B Q4_K_M
     assert 6.5 < need < 8.5
     assert fit_model(need, 32, 16)["fits"] == "gpu"
     assert fit_model(need, 32, 6)["fits"] == "hybrid"
