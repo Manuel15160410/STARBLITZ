@@ -47,6 +47,9 @@ Detalle, causas raíz y pendientes en [docs/AUDITORIA-ESTABILIZACION.md](docs/AU
 - **Compilación y CI:** SHA-256 de Electron, Python embebido y NSIS; dependencias del motor fijadas; el APK de `build.yml` pasa la
   verificación estática; CI en la rama de trabajo, tipos de Electron, guarda de paridad de los 4 exportadores y pruebas de la app de
   escritorio; las pruebas del servidor de modelos funcionan en Windows; Python mínimo 3.12 (lo exige numpy 2.5).
+- **Análisis con un cómic real (2026-12-14):** un bloque de texto muy grande generaba un contorno (`stroke_width`) de 54.9 px, por
+  encima del límite del esquema compartido (40): la página no se podía volver a leer y la tarea caía con un error interno. Ahora el
+  contorno se acota a 40 en los dos motores (PC y móvil), con prueba de regresión que reproduce el caso real.
 
 ### Corregido (fase 3: robustez, calidad de traducción y reconstrucción — 2026-11-10)
 
