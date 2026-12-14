@@ -7,7 +7,7 @@ Arranca el motor tal como lo hace la aplicación de escritorio y ejecuta, contra
   vision     Descarga e instala detector de texto, Manga OCR y LaMa (integridad SHA-256 verificada por el motor).
   llm        Búsqueda en Hugging Face, descarga del modelo GGUF y arranque del llama-server real.
   traduccion Traducción japonés → español e inglés → español con el modelo real (frases con respuesta esperada).
-  proyecto   Proyecto completo (OCR real, traducción contextual, reconstrucción) sobre páginas sintéticas
+  proyecto   Proyecto completo (OCR real, traducción con el motor de la app, reconstrucción) sobre páginas sintéticas
              dibujadas aquí (o sobre TU capítulo con --proyecto; nunca sale de tu equipo).
 
 Es solo biblioteca estándar (más Pillow, que ya incluye el motor) y funciona igual en Windows, Linux y CI.
@@ -16,7 +16,7 @@ duras pasan (la calidad de traducción se informa con puntuaciones, no como apro
 
 Ejemplos:
   python tools/probar_real.py --out informe-real --todo
-  python tools/probar_real.py --out informe-real --traduccion --llm-repo unsloth/Qwen3.5-2B-GGUF --llm-file Qwen3.5-2B-Q4_K_M.gguf
+  python tools/probar_real.py --out informe-real --traduccion --llm-repo tencent/Hy-MT3-1.8B-GGUF --llm-file Hy-MT3-1.8B-Q4_K_M.gguf
   python tools/probar_real.py --out informe-real --proyecto --proyecto-origen C:\\mangas\\capitulo1.zip --idioma ja
 """
 from __future__ import annotations
@@ -414,8 +414,8 @@ def main() -> int:
     ap.add_argument("--todo", action="store_true", help="catalogo + vision + llm + traduccion + proyecto")
     for n in ("catalogo", "vision", "llm", "traduccion", "proyecto"):
         ap.add_argument("--" + n, action="store_true")
-    ap.add_argument("--llm-repo", default="unsloth/Qwen3.5-2B-GGUF")
-    ap.add_argument("--llm-file", default="Qwen3.5-2B-Q4_K_M.gguf")
+    ap.add_argument("--llm-repo", default="tencent/Hy-MT3-1.8B-GGUF")
+    ap.add_argument("--llm-file", default="Hy-MT3-1.8B-Q4_K_M.gguf")
     ap.add_argument("--llm-mmproj", default=None)
     ap.add_argument("--vision-ids", default="text-detector,manga-ocr,lama")
     ap.add_argument("--llama-server", default=os.environ.get("STARBLITZ_LLAMA_SERVER"), help="ruta de llama-server (si no está junto al motor)")

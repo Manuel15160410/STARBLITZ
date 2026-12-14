@@ -32,8 +32,8 @@ export function classify(ramGb: number, vramGb: number, mobile = false): Tier {
 /** Modelo recomendado para un perfil; en PC con mucha VRAM sube de escalón. */
 export function pickDefault(tier: Tier, vramGb = 0): string {
   if (tier === 'pc-gpu') {
-    if (vramGb >= 18) return 'gemma4-26b-a4b-qat';
-    if (vramGb >= 10) return 'gemma4-12b-qat';
+    if (vramGb >= 18) return 'hy-mt3-30b-a3b-q4km';
+    if (vramGb >= 10) return 'hy-mt3-7b-q4km';
   }
   return PROFILES[tier].default_model;
 }

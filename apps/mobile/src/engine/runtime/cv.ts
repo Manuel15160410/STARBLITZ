@@ -57,11 +57,6 @@ export function scoped<T>(fn: (s: Scope) => T): T {
   try { return fn(s); } finally { s.dispose(); }
 }
 
-export async function scopedAsync<T>(fn: (s: Scope) => Promise<T>): Promise<T> {
-  const s = new Scope();
-  try { return await fn(s); } finally { s.dispose(); }
-}
-
 /** Copia contigua (no compartida) de una región; el `roi` intermedio y la copia se liberan con el ámbito. */
 export function cropClone(s: Scope, mat: Mat, rect: CvNs.Rect): Mat {
   const view = s.add(mat.roi(rect));
@@ -117,15 +112,6 @@ export async function encodeMat(cv: Cv, mat: Mat, type: 'image/png' | 'image/jpe
   } finally {
     rgba.delete();
   }
-}
-
-/** Reduce una imagen para usarla de miniatura (lado mayor `max`). */
-export function resizeToFit(cv: Cv, mat: Mat, max: number): Mat {
-  const scale = Math.min(1, max / Math.max(mat.cols, mat.rows));
-  const out = new cv.Mat();
-  if (scale >= 1) { mat.copyTo(out); return out; }
-  cv.resize(mat, out, new cv.Size(Math.max(1, Math.round(mat.cols * scale)), Math.max(1, Math.round(mat.rows * scale))), 0, 0, cv.INTER_AREA);
-  return out;
 }
 
 /** `round()` de Python: el redondeo de la mitad va al par (necesario para coincidir con el motor de escritorio). */

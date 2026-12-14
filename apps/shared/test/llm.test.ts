@@ -37,19 +37,19 @@ describe('asesor de modelos del teléfono', () => {
   it('elige el perfil por la RAM y recomienda un modelo que cabe', () => {
     const low = advise(PHONE(5), [], '', 'auto', true);
     expect(low.profile.id).toBe('low');
-    expect(low.recommended).toBe('qwen3.5-2b-q4km');
+    expect(low.recommended).toBe('hy-mt3-1.8b-q4km');
     expect(low.options.find((o) => o.recommended)!.fit.fits).toBe('cpu');
     const mid = advise(PHONE(7.4), [], '', 'auto', true);
     expect(mid.profile.id).toBe('mid');
-    expect(mid.options.find((o) => o.id === 'qwen3.5-4b-q4km')!.fit.fits).toBe('cpu');
-    const high = advise(PHONE(11.2), ['qwen3.5-9b-q4km'], 'qwen3.5-9b-q4km', 'auto', true);
+    expect(mid.options.find((o) => o.id === 'hy-mt3-1.8b-q4km')!.fit.fits).toBe('cpu');
+    const high = advise(PHONE(11.2), ['hy-mt3-7b-q4km'], 'hy-mt3-7b-q4km', 'auto', true);
     expect(high.profile.id).toBe('high');
     expect(high.options.find((o) => o.active)!.installed).toBe(true);
   });
   it('un móvil modesto no recibe modelos que no caben ni descargas gigantes', () => {
     const a = advise(PHONE(5), [], '', 'auto', true);
-    expect(a.options.find((o) => o.id === 'gemma4-26b-a4b-qat')!.fit.fits).toBe('no');
-    expect(a.options.find((o) => o.id === 'qwen3.5-9b-q4km')!.fit.fits).toBe('no');
+    expect(a.options.find((o) => o.id === 'hy-mt3-7b-q8_0')!.fit.fits).toBe('no');
+    expect(a.options.find((o) => o.id === 'hy-mt3-30b-a3b-q4km')!.fit.fits).toBe('no');
   });
   it('un teléfono de 4 GB o menos no es compatible y lo dice con honestidad', () => {
     const a = advise(PHONE(4), [], '', 'auto', true);
@@ -57,7 +57,7 @@ describe('asesor de modelos del teléfono', () => {
     expect(a.reason).toMatch(/no tiene memoria suficiente/);
   });
   it('resolveModel prefiere el pedido, si no el que encaja con el equipo', () => {
-    const mk = (id: string, params_b: number, size: number): InstalledModel => ({ id, params_b, size, arch: 'qwen35' } as InstalledModel);
+    const mk = (id: string, params_b: number, size: number): InstalledModel => ({ id, params_b, size, arch: 'hunyuan-dense' } as InstalledModel);
     const list = [mk('big', 9, 5.7e9), mk('small', 2, 1.3e9)];
     expect(resolveModel(list, 'big', PHONE(6), 'auto', true)!.id).toBe('big');
     expect(resolveModel(list, '', PHONE(6), 'auto', true)!.id).toBe('small'); // el grande no cabe
@@ -72,7 +72,7 @@ describe('asesor de modelos del teléfono', () => {
 
 const REPO = {
   id: 'org/Tiny-GGUF', sha: 'a'.repeat(40), gated: false, cardData: { license: 'apache-2.0' }, tags: ['gguf', 'license:apache-2.0', 'ja', 'en'],
-  gguf: { total: 4e9, architecture: 'qwen35', context_length: 262144 },
+  gguf: { total: 4e9, architecture: 'hunyuan-dense', context_length: 262144 },
 };
 const TREE = [
   { type: 'file', path: 'Tiny-Q4_K_M.gguf', lfs: { size: 3_000_000_000, oid: 'b'.repeat(64) } },
@@ -102,7 +102,7 @@ function fakeFetch(): (u: string, i?: RequestInit) => Promise<Response> {
 describe('cliente de Hugging Face', () => {
   const hf = new HuggingFace('http://hf.test/', '', fakeFetch());
   it('busca, ignora repos con nombre inválido y clasifica la licencia', async () => {
-    const r = await hf.search('qwen');
+    const r = await hf.search('hy-mt');
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ repo: 'org/Tiny-GGUF', downloads: 1234, license: 'apache-2.0', languages: ['ja', 'multilingual'] });
     expect(r[0].license_info.class).toBe('permissive');
@@ -135,8 +135,8 @@ describe('cliente de Hugging Face', () => {
     await expect(offline.search('x')).rejects.toMatchObject({ code: 'hf_unreachable' });
   });
   it('quantOf y modelId', () => {
-    expect(quantOf('Qwen3.5-4B-Q4_K_M.gguf')).toBe('Q4_K_M');
+    expect(quantOf('Hy-MT3-7B-Q4_K_M.gguf')).toBe('Q4_K_M');
     expect(quantOf('x-UD-IQ2_XXS.gguf')).toBe('UD-IQ2_XXS');
-    expect(modelId('unsloth/Qwen3.5-4B-GGUF', 'Qwen3.5-4B-Q4_K_M.gguf')).toBe('qwen3-5-4b-gguf-qwen3-5-4b-q4-k-m');
+    expect(modelId('tencent/Hy-MT3-7B-GGUF', 'Hy-MT3-7B-Q4_K_M.gguf')).toBe('hy-mt3-7b-gguf-hy-mt3-7b-q4-k-m');
   });
 });

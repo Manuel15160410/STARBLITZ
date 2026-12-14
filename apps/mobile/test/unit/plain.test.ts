@@ -46,10 +46,10 @@ describe('familias de modelo', () => {
   it('reconoce los modelos dedicados por id, repositorio o archivo; el resto usa el traductor contextual', () => {
     expect(mtFamily('tencent/Hy-MT2-1.8B-GGUF Hy-MT2-1.8B-Q4_K_M.gguf')).toBe('hymt');
     expect(mtFamily('HY-MT1.5-1.8B')).toBe('hymt');
-    expect(mtFamily('qwen3.5-4b-q4km')).toBe('generic');
+    expect(mtFamily('modelo-generico-4b-q4km')).toBe('generic');
     expect(mtFamily('pfnet/plamo-3-translate-0.8b-GGUF')).toBe('generic'); // PLaMo ya no es una familia reconocida (D3)
     expect(isDedicatedMt('hy-mt2')).toBe(true);
-    expect(isDedicatedMt('gemma4-e2b')).toBe(false);
+    expect(isDedicatedMt('modelo-generico-e2b')).toBe(false);
   });
 });
 
@@ -76,7 +76,7 @@ describe('construcción de la petición (formato nativo de cada familia)', () =>
 
   it('el límite de tokens de salida crece con el texto y está acotado', () => {
     expect(buildPlainRequest('hymt', { ...base, texts: ['a'] }).maxTokens).toBeLessThan(buildPlainRequest('hymt', { ...base, texts: Array(30).fill('あ'.repeat(40)) }).maxTokens);
-    expect(buildPlainRequest('hymt', { ...base, texts: Array(200).fill('あ'.repeat(80)) }).maxTokens).toBe(2048);
+    expect(buildPlainRequest('hymt', { ...base, texts: Array(200).fill('あ'.repeat(80)) }).maxTokens).toBe(1024);
   });
 });
 
@@ -257,7 +257,7 @@ describe('capítulo completo con un modelo dedicado', () => {
 });
 
 describe('servidores externos (regresión 2026-11-09)', () => {
-  it('la petición JSON lleva tope de salida y desactiva el razonamiento (Qwen3.5 generó >8 500 tokens sin ellos)', () => {
+  it('la petición JSON lleva tope de salida y desactiva el razonamiento (un generalista generó >8 500 tokens sin ellos)', () => {
     class Probe extends OpenAICompatibleClient { body(): Record<string, unknown> { return this.payload([{ role: 'user', content: 'hola' }], { type: 'object' }, { model: 'm', temperature: 0.2 } as never); } }
     const p = new Probe({ temperature: 0.2, timeout_s: 60, use_vision: false } as never, 'http://127.0.0.1:1/v1').body();
     expect(p.max_tokens).toBe(4096);

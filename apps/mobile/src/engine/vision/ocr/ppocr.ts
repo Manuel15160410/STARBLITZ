@@ -7,7 +7,7 @@ import { scoped, type Cv, type Mat } from '../../runtime/cv';
 import { ort, readOnnxMetadata, createSession, releaseSession, type OrtSession } from '../../runtime/ort';
 import type { DetectedBlock } from '../types';
 import { codePoints, splitLines } from '../text';
-import { cropBBox, orderedLines, rot90, warpLine, type OcrEngine, type OcrResult } from './base';
+import { cropBBox, orderedLines, rot90, warpLine, whiteOutsideMask, type OcrEngine, type OcrResult } from './base';
 
 const REC_HEIGHT = 48;
 const REC_MIN_WIDTH = 320;
@@ -34,33 +34,75 @@ export class PaddleOcrEngine implements OcrEngine {
 
   async dispose(): Promise<void> { await releaseSession(this.session); }
 
-  async recognize(img: Mat, block: DetectedBlock): Promise<OcrResult> {
-    const cv = this.cv;
+  async recognize(img: Mat, block: DetectedBlock, mask?: Mat | null): Promise<OcrResult> {
+    const results = await this.recognizeBlocks(img, [block], mask);
+    return results[0];
+  }
+
+  /**
+   * Reconoce varios bloques acumulando sus recortes en tandas de 6 (mismo lote por página que
+   * `recognize_blocks` del motor Python): una sola ronda de inferencias para toda la página.
+   */
+  async recognizeBlocks(img: Mat, blocks: DetectedBlock[], mask?: Mat | null): Promise<OcrResult[]> {
     const crops: Mat[] = [];
+    const spans: [number, number][] = []; // recortes [inicio, fin) de cada bloque, en su orden
     try {
-      const lines = block.lines.length ? orderedLines(block) : [];
-      if (lines.length) {
-        for (const poly of lines) {
-          const crop = warpLine(cv, img, poly);
-          if (crop.rows >= crop.cols * 1.5) { crops.push(rot90(cv, crop)); crop.delete(); } // columnas verticales
-          else crops.push(crop);
-        }
-      } else {
-        const crop = cropBBox(cv, img, block.bbox, 2);
-        if (!crop.rows) { crop.delete(); return { text: '', confidence: 0, engine: this.id }; }
-        if (block.vertical) { crops.push(rot90(cv, crop)); crop.delete(); } else crops.push(crop);
+      for (const block of blocks) {
+        const start = crops.length;
+        for (const crop of this.cropsFor(img, block, mask)) crops.push(crop);
+        spans.push([start, crops.length]);
       }
-      const out = await this.recognizeCrops(crops);
-      const pairs = out.map((o) => ({ t: o.text.trim(), s: o.score })).filter((p) => p.t);
-      if (!pairs.length) return { text: '', confidence: 0, engine: this.id };
-      const text = joinLines(pairs.map((p) => p.t), CJK.has(this.lang));
-      const weights = pairs.map((p) => codePoints(p.t));
-      const total = weights.reduce((a, b) => a + b, 0);
-      const conf = pairs.reduce((a, p, i) => a + p.s * weights[i], 0) / total;
-      return { text, confidence: conf, engine: this.id };
+      const out = crops.length ? await this.recognizeCrops(crops) : [];
+      const results: OcrResult[] = [];
+      for (const [start, end] of spans) {
+        const pairs = out.slice(start, end).map((o) => ({ t: o.text.trim(), s: o.score })).filter((p) => p.t);
+        if (!pairs.length) { results.push({ text: '', confidence: 0, engine: this.id }); continue; }
+        const text = joinLines(pairs.map((p) => p.t), CJK.has(this.lang));
+        const weights = pairs.map((p) => codePoints(p.t));
+        const total = weights.reduce((a, b) => a + b, 0);
+        const conf = pairs.reduce((a, p, i) => a + p.s * weights[i], 0) / total;
+        results.push({ text, confidence: conf, engine: this.id });
+      }
+      return results;
     } finally {
       for (const c of crops) c.delete();
     }
+  }
+
+  /** Recortes de un bloque en orden de lectura, con el fondo limpio si hay máscara (el llamante los libera). */
+  cropsFor(img: Mat, block: DetectedBlock, mask?: Mat | null): Mat[] {
+    const cv = this.cv;
+    const crops: Mat[] = [];
+    // `whiteOutsideMask` devuelve el MISMO recorte cuando no limpia nada: solo se libera si es otra matriz.
+    const keep = (crop: Mat, cleaned: Mat, maskCrop: Mat | null, rotate: boolean) => {
+      if (rotate) {
+        const rotated = rot90(cv, cleaned);
+        if (cleaned !== crop) cleaned.delete();
+        crop.delete();
+        crops.push(rotated);
+      } else {
+        if (cleaned !== crop) crop.delete();
+        crops.push(cleaned);
+      }
+      maskCrop?.delete();
+    };
+    const lines = block.lines.length ? orderedLines(block) : [];
+    if (lines.length) {
+      for (const poly of lines) {
+        const crop = warpLine(cv, img, poly);
+        const lineMask = mask ? warpLine(cv, mask, poly) : null;
+        keep(crop, whiteOutsideMask(crop, lineMask), lineMask, crop.rows >= crop.cols * 1.5);
+      }
+    } else {
+      const crop = cropBBox(cv, img, block.bbox, 2);
+      if (crop.rows) {
+        const boxMask = mask ? cropBBox(cv, mask, block.bbox, 2) : null;
+        keep(crop, whiteOutsideMask(crop, boxMask), boxMask, block.vertical);
+      } else {
+        crop.delete();
+      }
+    }
+    return crops;
   }
 
   /** Reconoce una lista de recortes (BGR). Se agrupan por proporción para limitar el relleno. */
@@ -108,19 +150,25 @@ export class PaddleOcrEngine implements OcrEngine {
 
   /** CTC: argmax por instante, sin repetidos consecutivos ni «blank». */
   private ctcDecode(data: Float32Array, offset: number, steps: number, classes: number): { text: string; score: number } {
-    let text = '', sum = 0, n = 0, prev = -1;
-    for (let t = 0; t < steps; t++) {
-      const base = offset + t * classes;
-      let best = 0, bestV = data[base];
-      for (let c = 1; c < classes; c++) if (data[base + c] > bestV) { bestV = data[base + c]; best = c; }
-      if (best !== prev && best !== 0) { text += this.chars[best] ?? ''; sum += bestV; n++; }
-      prev = best;
-    }
-    return { text, score: n ? Math.round((sum / n) * 1e5) / 1e5 : 0 };
+    return ctcDecode(data, offset, steps, classes, this.chars);
   }
 }
 
-function joinLines(lines: string[], cjk: boolean): string {
+/** Decodificación CTC pura (exportada para las pruebas): igual que el método privado de la clase. */
+export function ctcDecode(data: Float32Array, offset: number, steps: number, classes: number, chars: string[]):
+  { text: string; score: number } {
+  let text = '', sum = 0, n = 0, prev = -1;
+  for (let t = 0; t < steps; t++) {
+    const base = offset + t * classes;
+    let best = 0, bestV = data[base];
+    for (let c = 1; c < classes; c++) if (data[base + c] > bestV) { bestV = data[base + c]; best = c; }
+    if (best !== prev && best !== 0) { text += chars[best] ?? ''; sum += bestV; n++; }
+    prev = best;
+  }
+  return { text, score: n ? Math.round((sum / n) * 1e5) / 1e5 : 0 };
+}
+
+export function joinLines(lines: string[], cjk: boolean): string {
   if (cjk) return lines.join('');
   let out = '';
   for (const t of lines) {

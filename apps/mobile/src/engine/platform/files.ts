@@ -56,5 +56,3 @@ export function safePath(path: string): string {
   }
   return parts.join('/');
 }
-
-export const joinPath = (...parts: string[]): string => parts.join('/');

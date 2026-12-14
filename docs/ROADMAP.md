@@ -7,7 +7,7 @@ Leyenda de estado: 🔨 compilado · 🧪 pruebas automáticas o simuladas · �
 
 | Área | Estado |
 |---|---|
-| Motor Python (importación, visión, OCR, traducción, reconstrucción) | 🧪 + capítulo real en PC (CPU) con Qwen3.5-4B: [EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md) |
+| Motor Python (importación, visión, OCR, traducción, reconstrucción) | 🧪 + capítulo real en PC (CPU) con Hy-MT2-1.8B: [EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md) |
 | Desktop: versión portátil | 🔨 compilada y **publicada** en la Release v0.0.1 |
 | Desktop: instalador NSIS | 🔨 generado e instalado/desinstalado en el runner Windows de CI (`windows.yml` #1, `a35c252`); ⏳ en un PC real |
 | Desktop en Windows con GPU y modelos reales | ⏳ |
@@ -45,7 +45,7 @@ Detalle y estado por etapa en [MOTOR-AUDITORIA](MOTOR-AUDITORIA.md), [MODELOS-IN
 | Rotulado: globos ajustados, cajas sin solapes, letra mínima relativa, tipografía condensada, original restaurado si no cabe | 🧪 implementado y medido (146 → 51 textos que no caben; 77 → 21 solapes) |
 | Recuperación ante JSON inválido (rescate + textos uno a uno; ya no falla la página ni se detiene el capítulo en el móvil) | 🧪 implementado (PC y móvil, con paridad) y medido en ejecuciones reales: 6 respuestas cortadas, 0 textos perdidos ([EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md) §12) |
 | Globos llenos de texto, color de la letra, encaje con métricas reales de las tipografías y reformulación breve | 🧪 implementado y medido (§12) |
-| Modelo de traducción mejor para PC con GPU | 🧪 comparados Qwen3.5-9B y Gemma 4 E4B/12B en la RTX 4060; recomendación con datos: Gemma 4 E4B ([MODELOS-INVESTIGACION](MODELOS-INVESTIGACION.md)); ⏳ evaluación humana y decisión del titular |
+| Modelo de traducción para PC con GPU | 🔨 catálogo actualizado a la familia Hy-MT (Hy-MT3, dedicada; Qwen y Gemma fuera del catálogo el 2026-12-14); ⏳ medir Hy-MT3-7B en la RTX 4060 y revisión humana antes de recomendarlo |
 | Segundo plano en Android (servicio en primer plano) | ⏳ diseño (no implementado) |
 | Estilo visual del texto | ⏳ diseño |
 | Actualizador integrado | 🧪 comparación de versiones y validación del manifiesto; ⏳ descarga e instalación (decisiones pendientes) |

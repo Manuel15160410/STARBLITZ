@@ -65,3 +65,25 @@ explícitamente.
 
 Las publica el titular: etiqueta `vX.Y.Z` en `main` con la versión de `package.json` y la sección correspondiente del
 CHANGELOG. `release.yml` solo crea un **borrador**; ver [docs/COMPILAR.md](docs/COMPILAR.md).
+
+**Las Releases siguen en PRE-RELEASE** hasta que haya pruebas contundentes en hardware real (calidad de traducción
+medida y revisada por personas nativas con el corpus propio, tiempo/página, RAM, batería y temperatura en el teléfono
+de referencia y capítulo real de punta a punta con modelos reales). Ver
+[docs/DISTRIBUCION-PUBLICA.md](docs/DISTRIBUCION-PUBLICA.md) §6.
+
+## Pares espejo Python ↔ TypeScript (regla de oro)
+
+El motor de escritorio (Python) y el del teléfono (TypeScript) implementan lo mismo. Si cambias uno, **cambia el otro
+y regenera los datos compartidos**:
+
+| Python (`engine/starblitz_engine/`) | TypeScript | Dato compartido |
+|---|---|---|
+| `llm/catalog.py` | `apps/shared/src/llm/catalog.ts` + `catalog.json` | `tools/export_llm_catalog.py` |
+| `translate/prompts.py` | `apps/mobile/src/engine/translate/prompts.ts` | `tools/export_translate_fixtures.py` |
+| `translate/quality.py`, `fit.py` | `apps/mobile/src/engine/translate/{quality,fit}.ts` | ídem |
+| `translate/plain.py`, `contextual.py`, `llm.py` | `apps/mobile/src/engine/translate/{plain,contextual,llm}.ts` | — (a mano) |
+| `llm/runtime.py` | `apps/mobile/src/engine/models/runtime.ts` | — (a mano) |
+| `vision/**` + `pipeline/processor.py` | `apps/mobile/src/engine/vision/**` + `pipeline/processor.ts` | `tools/export_vision_registry.py` |
+
+Las pruebas de paridad (`apps/shared/test`, `apps/mobile/test/engine/run_parity.py`, la guarda de
+`ci.yml` con `git diff --exit-code` tras los exportadores) fallan si un lado se queda atrás.

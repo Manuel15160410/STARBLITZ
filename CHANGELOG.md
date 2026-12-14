@@ -6,6 +6,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 > parte está en [docs/PRUEBAS.md](docs/PRUEBAS.md), [docs/LIMITACIONES.md](docs/LIMITACIONES.md) y
 > [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
 
+## [Sin publicar] — motor Hy-MT, OCR y catálogo (2026-12-14)
+
+**Las releases siguen en pre-release hasta las pruebas en hardware real.** Todo lo de abajo está implementado y
+probado con pruebas automáticas; **nada está medido en hardware ni revisado por personas nativas**.
+
+### Añadido
+
+- **Catálogo solo de traducción dedicada (decisión del titular): fuera Qwen y Gemma.** El catálogo curado pasa a ser
+  la familia **Hy-MT de Tencent Hunyuan** (pesos abiertos, Apache-2.0, repositorios GGUF oficiales cuyos tamaños se
+  comprobaron por API de Hugging Face): **Hy-MT3-1.8B** (predeterminado de gama baja y media), **Hy-MT3-7B** (gama alta
+  y PC con GPU), Hy-MT3-7B en Q8, **Hy-MT3-30B-A3B** (MoE, experimental, PC con GPU grande) e **Hy-MT2-1.8B**, que se
+  conserva como alternativa porque es el único modelo con medida propia (39/56 de 56 segmentos ja/ko en PC).
+- **Prompt de Hy-MT con las plantillas oficiales del autor**: terminología («Reference the following translations»),
+  variante de español y perfil de traducción (plantilla de estilo) e **información de fondo** con los últimos diálogos
+  de la página anterior y la ficha de los personajes que aparecen (antes el historial se calculaba y se tiraba).
+- **Controles de calidad también en el camino de texto plano** (antes solo los tenía el contextual): «vosotros» en
+  proyectos latinoamericanos, traducción inventada, cortada o ilegible, y ajuste de MAYÚSCULAS/minúsculas como el
+  original; las regiones con baja confianza de OCR se marcan como `ocr_suspect` desde la visión.
+- **Motor más rápido**: `llama-server` recibe hilos calculados en PC (antes no se fijaba ninguno), **caché KV
+  cuantizada** (`q8_0`, la mitad de memoria de atención) y `-ub 512` para el *prefill*; tope de salida del texto plano
+  ajustado a lo que hace falta de verdad.
+- **OCR**: relectura con el otro motor cuando una región queda vacía, detección de coreano y chino por escritura,
+  limpieza del recorte con la máscara de texto y reconocimiento por página en un solo lote (PC y Android).
+
+### Corregido
+
+- **Paridad Python ↔ TypeScript**: catálogo, prompts y pruebas regeneradas con los exportadores; las dos
+  implementaciones se comprueban contra las mismas fichas generadas.
+- Limpieza de código muerto verificado (sin usos): funciones y exports obsoletos del motor móvil, del escritorio y
+  del motor Python.
+
 ## [0.0.1] — 2026-12-13 · pre-release
 
 **Pre-release pública**: los binarios se publican en la Release [v0.0.1](../../releases/tag/v0.0.1) para que se

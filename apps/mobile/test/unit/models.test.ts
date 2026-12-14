@@ -22,9 +22,9 @@ describe('biblioteca de modelos de traducción (Hugging Face simulado)', () => {
 
   it('busca y muestra la ficha con cada cuantización, troceados y proyector', async () => {
     const found = await lib.search('tiny', '');
-    expect(found.map((r) => r.repo)).toEqual(['fake-org/Tiny-Qwen-GGUF']);
+    expect(found.map((r) => r.repo)).toEqual(['fake-org/Tiny-MT-GGUF']);
     expect(found[0].license_info.class).toBe('permissive');
-    const info = await lib.inspect('fake-org/Tiny-Qwen-GGUF', '', PHONE, 8192);
+    const info = await lib.inspect('fake-org/Tiny-MT-GGUF', '', PHONE, 8192);
     expect(info.files.map((f) => [f.path, f.quant, f.shards])).toEqual([
       ['Big-00001-of-00002.gguf', '', 2], ['Tiny-Q4_K_M.gguf', 'Q4_K_M', 1], ['Tiny-Q8_0.gguf', 'Q8_0', 1],
     ]);
@@ -35,7 +35,7 @@ describe('biblioteca de modelos de traducción (Hugging Face simulado)', () => {
 
   it('instala (con troceado y proyector), lista y elimina', async () => {
     const seen: number[] = [];
-    const m = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Big-00001-of-00002.gguf', { ...base, mmproj: 'mmproj-F16.gguf', progress: (p) => seen.push(p) });
+    const m = await lib.install('fake-org/Tiny-MT-GGUF', 'Big-00001-of-00002.gguf', { ...base, mmproj: 'mmproj-F16.gguf', progress: (p) => seen.push(p) });
     expect(m.files).toEqual(['Big-00001-of-00002.gguf', 'Big-00002-of-00002.gguf']);
     expect(m.size).toBe(120_000 + 110_000 + 80_000);
     expect(m.source).toBe('custom');
@@ -58,14 +58,14 @@ describe('biblioteca de modelos de traducción (Hugging Face simulado)', () => {
     expect(hf.requests.filter((r) => r.kind === 'resolve')).toHaveLength(0);
     // Un teléfono de 3 GB tampoco puede con el modelo pequeño (descontada la memoria del sistema), salvo que la persona fuerce la instalación.
     const small = { ...base, caps: SMALL_PHONE };
-    expect(await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', small).catch((e) => e.code)).toBe('incompatible');
-    const forced = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', { ...small, force: true });
-    expect(forced.id).toBe('tiny-qwen-gguf-tiny-q4-k-m');
+    expect(await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', small).catch((e) => e.code)).toBe('incompatible');
+    const forced = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', { ...small, force: true });
+    expect(forced.id).toBe('tiny-mt-gguf-tiny-q4-k-m');
   });
 
   it('comprueba el espacio libre antes de descargar', async () => {
     files.free = 10_000;
-    const err = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', base).catch((e) => e);
+    const err = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', base).catch((e) => e);
     expect(err.code).toBe('disk_full');
     expect(hf.requests.filter((r) => r.kind === 'resolve')).toHaveLength(0);
   });
@@ -79,30 +79,30 @@ describe('biblioteca de modelos de traducción (Hugging Face simulado)', () => {
 
   it('valida los nombres de repositorio y de archivo', async () => {
     for (const bad of ['no-es-repo', '../../etc/passwd', 'a/b/c']) expect(await lib.inspect(bad, '', PHONE, 4096).catch((e) => e.code)).toBe('invalid_repo');
-    expect(await lib.install('fake-org/Tiny-Qwen-GGUF', '../secreto.gguf', base).catch((e) => e.code)).toBe('invalid_file');
-    expect(await lib.install('fake-org/Tiny-Qwen-GGUF', 'README.md', base).catch((e) => e.code)).toBe('not_gguf');
+    expect(await lib.install('fake-org/Tiny-MT-GGUF', '../secreto.gguf', base).catch((e) => e.code)).toBe('invalid_file');
+    expect(await lib.install('fake-org/Tiny-MT-GGUF', 'README.md', base).catch((e) => e.code)).toBe('not_gguf');
     expect(await lib.inspect('fake-org/No-Existe', '', PHONE, 4096).catch((e) => e.code)).toBe('not_found');
   });
 
   it('se recupera de un corte de conexión y rechaza un archivo corrupto sin dejar un modelo a medias', async () => {
     hf.failOnce.add('Tiny-Q4_K_M.gguf');
-    const ok = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', base);
+    const ok = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', base);
     expect(sha256(await files.readBytes(`llm/${ok.id}/Tiny-Q4_K_M.gguf`))).toBe(sha256(blob('q4', 300_000)));
     expect(hf.requests.some((r) => r.kind === 'resolve' && r.range.startsWith('bytes='))).toBe(true);
     await lib.remove(ok.id);
 
     hf.corrupt.add('Tiny-Q8_0.gguf');
-    expect(await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf', base).catch((e) => e.code)).toBe('integrity');
+    expect(await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf', base).catch((e) => e.code)).toBe('integrity');
     expect(await lib.installed()).toEqual([]);
   });
 
   it('cancelar la descarga conserva lo descargado, no deja un modelo instalado y la siguiente continúa', async () => {
     const ctrl = new AbortController();
-    const err = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf', { ...base, signal: ctrl.signal, progress: (p) => { if (p > 0.1) ctrl.abort(); } }).catch((e) => e);
+    const err = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf', { ...base, signal: ctrl.signal, progress: (p) => { if (p > 0.1) ctrl.abort(); } }).catch((e) => e);
     expect(err).toBeInstanceOf(CancelledError);
     expect(await lib.installed()).toEqual([]);
     expect(lib.installing()).toEqual([]);
-    const m = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf', base);
+    const m = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf', base);
     expect(m.quant).toBe('Q8_0');
   });
 
@@ -110,7 +110,7 @@ describe('biblioteca de modelos de traducción (Hugging Face simulado)', () => {
     let paused = false;
     let release: (() => void) | null = null;
     const wait = () => (paused ? new Promise<void>((r) => { release = r; }) : Promise.resolve());
-    const job = lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf', {
+    const job = lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf', {
       ...base, isPaused: () => paused, waitIfPaused: wait, progress: (p) => { if (p > 0.1 && !paused && !release) paused = true; },
     });
     for (let i = 0; i < 200 && !release; i++) await sleep(10);
@@ -124,14 +124,14 @@ describe('biblioteca de modelos de traducción (Hugging Face simulado)', () => {
   });
 
   it('no permite dos descargas del mismo modelo a la vez', async () => {
-    const a = lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', base);
-    const b = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', base).catch((e) => e);
+    const a = lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', base);
+    const b = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', base).catch((e) => e);
     expect(b.code).toBe('busy');
     await a;
   });
 
   it('ignora manifiestos dañados y modelos con archivos que faltan', async () => {
-    const m = await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', base);
+    const m = await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', base);
     await files.writeText('llm/roto-uno/manifest.json', '{no es json');
     await files.remove(`llm/${m.id}/Tiny-Q4_K_M.gguf`);
     expect(await lib.installed()).toEqual([]);
@@ -222,11 +222,11 @@ class FakeHost implements LlamaHost {
 
 describe('motor de lenguaje del teléfono (llama-server)', () => {
   let files: NodeFiles, hf: FakeHf, lib: LlmLibrary, host: FakeHost, settings: Settings, rt: NativeLlmRuntime, clock: number, caps: DeviceCaps;
-  const MODEL = 'tiny-qwen-gguf-tiny-q4-k-m';
+  const MODEL = 'tiny-mt-gguf-tiny-q4-k-m';
   beforeEach(async () => {
     files = new NodeFiles(); hf = await startFakeHf(); lib = new LlmLibrary(files, { endpoint: hf.url });
     host = new FakeHost(); settings = defaultSettings(); clock = 1_000_000; caps = PHONE;
-    await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q4_K_M.gguf', { caps: PHONE, context: 8192, mmproj: 'mmproj-F16.gguf' });
+    await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q4_K_M.gguf', { caps: PHONE, context: 8192, mmproj: 'mmproj-F16.gguf' });
     const device = new FakeDevice(); device.caps = async () => caps;
     rt = new NativeLlmRuntime({ host, library: lib, settings: () => settings, device, now: () => clock, watchMs: 0 });
   });
@@ -289,9 +289,9 @@ describe('motor de lenguaje del teléfono (llama-server)', () => {
   });
 
   it('cambiar de modelo reinicia el servidor', async () => {
-    await lib.install('fake-org/Tiny-Qwen-GGUF', 'Tiny-Q8_0.gguf', { caps: PHONE, context: 8192 });
+    await lib.install('fake-org/Tiny-MT-GGUF', 'Tiny-Q8_0.gguf', { caps: PHONE, context: 8192 });
     (await rt.acquire(MODEL)).release();
-    (await rt.acquire('tiny-qwen-gguf-tiny-q8-0')).release();
+    (await rt.acquire('tiny-mt-gguf-tiny-q8-0')).release();
     expect(host.starts.map((s) => s.model.split(/[\\/]/).pop())).toEqual(['Tiny-Q4_K_M.gguf', 'Tiny-Q8_0.gguf']);
   });
 
@@ -330,7 +330,8 @@ describe('motor de lenguaje del teléfono (llama-server)', () => {
   it('opciones y reparto de hilos', () => {
     expect(llamaArgs({ ctx: 4096, threads: 4, gpuLayers: null, mmproj: '/m.gguf', level: 'bare' })).toEqual(['-c', '4096', '--parallel', '1', '-t', '4']);
     expect(llamaArgs({ ctx: 4096, threads: 4, gpuLayers: 0, mmproj: '/m.gguf', level: 'full' })).toEqual(
-      ['-c', '4096', '--parallel', '1', '-t', '4', '-ngl', '0', '--jinja', '--no-webui', '--reasoning-budget', '0', '--mmproj', '/m.gguf']);
+      ['-c', '4096', '--parallel', '1', '-t', '4', '-ngl', '0', '--jinja', '--no-webui', '--reasoning-budget', '0',
+       '--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0', '-ub', '512', '--mmproj', '/m.gguf']);
     expect([2, 4, 6, 8, 12].map((threads) => llamaThreads({ threads }))).toEqual([2, 2, 4, 5, 6]);
   });
 });

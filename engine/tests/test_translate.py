@@ -59,7 +59,7 @@ def test_translation_with_review_and_flags():
         {"n": 2, "final": "Mejor busco otro trabajo", "issue": "regionalismo", "confidence": 0.8},
     ]}
     client = ScriptedClient([json.dumps(draft, ensure_ascii=False), json.dumps(review, ensure_ascii=False)])
-    tr = ContextualTranslator(client, "qwen3.5:9b", TranslationSettings(quality="max"))
+    tr = ContextualTranslator(client, "modelo-generico:9b", TranslationSettings(quality="max"))
     project = _project()
     result = tr.translate_page(project, _page(["実家からの手紙…？", "またパチンコやろうかな"]), prev_page=None,
                                next_page=None, story=["p.0: Inicio"], image_jpeg=b"\xff\xd8fake")

@@ -20,11 +20,13 @@ Traductor contextual de mangas, manhwas, manhuas y cómics al español, **100 % 
 
 ---
 
-STARBLITZ detecta los globos y textos de cada página, los lee con OCR especializado, los traduce con un modelo de lenguaje
-que entiende el contexto de la obra (personajes, glosario, páginas anteriores y la propia escena), borra el texto original
-reconstruyendo el dibujo y rotula la traducción ajustada a la forma de cada globo. **La traducción siempre se ejecuta en tu
-equipo**: sin cuentas, sin suscripciones y sin enviar tus archivos a ningún servidor. Hugging Face se usa solo como
-catálogo y fuente de descarga de modelos.
+STARBLITZ detecta los globos y textos de cada página, los lee con OCR especializado y los traduce con un modelo de
+traducción **dedicado** (familia Hy-MT de Tencent, Apache-2.0), no con un modelo de lenguaje general. El contexto de la
+obra —glosario obligatorio, ficha de personajes con su forma de hablar y los últimos diálogos de la página anterior— se
+envía con las plantillas oficiales del autor. Después borra el texto original reconstruyendo el dibujo y rotula la
+traducción ajustada a la forma de cada globo. **La traducción siempre se ejecuta en tu equipo**: sin cuentas, sin
+suscripciones y sin enviar tus archivos a ningún servidor. Hugging Face se usa solo como catálogo y fuente de descarga
+de modelos.
 
 ## Estado y versión
 
@@ -40,7 +42,7 @@ Leyenda: 🔨 compilado · 🧪 pruebas automáticas o simuladas · ✅ verifica
 |---|---|---|---|---|
 | **STARBLITZ Desktop** (Windows 10/11 x64) | App con motor propio (Python + ONNX Runtime + llama.cpp con Vulkan): proyectos, lotes, editor, exportación y gestor de modelos | 🔨 portátil e instalador publicados | 🧪 | ⏳ |
 | **STARBLITZ Mobile** (Android 9+, arm64) | App nativa **independiente del PC**: importa, procesa, edita y exporta en el teléfono | 🔨 APK arm64 publicado | 🧪 | ⏳ |
-| **Motor Python** (`engine/`) | Servicio local del escritorio: detección, OCR, traducción contextual y reconstrucción | — | 🧪 (parte requiere modelos reales) | ⏳ |
+| **Motor Python** (`engine/`) | Servicio local del escritorio: detección, OCR, traducción y reconstrucción | — | 🧪 (parte requiere modelos reales) | ⏳ |
 
 Detalle por prueba: [PRUEBAS](docs/PRUEBAS.md) y [PRUEBAS-HARDWARE](docs/PRUEBAS-HARDWARE.md).
 
@@ -51,8 +53,9 @@ Detalle por prueba: [PRUEBAS](docs/PRUEBAS.md) y [PRUEBAS-HARDWARE](docs/PRUEBAS
 <td width="50%" valign="top">
 <img src="assets/readme/icons/translate.svg" width="40" alt=""><br>
 <b>Traducción con contexto</b><br>
-Ficha de la obra, personajes con su forma de hablar, glosario obligatorio y memoria de lo ocurrido. Dos pasadas
-(traductor y corrector) en «Calidad máxima».
+Modelos de traducción dedicados (Hy-MT) con las plantillas oficiales del autor: glosario obligatorio, ficha de
+personajes y los últimos diálogos de la página anterior como información de fondo. Los modelos generalistas que
+instales tú mantienen las dos pasadas (traductor y corrector) en «Calidad máxima».
 </td>
 <td width="50%" valign="top">
 <img src="assets/readme/icons/local.svg" width="40" alt=""><br>
@@ -128,7 +131,7 @@ Más en [ARQUITECTURA](docs/ARQUITECTURA.md), [ENGINE](docs/ENGINE.md), [DESKTOP
 | Escritorio | Electron 38, React 19, TypeScript, Vite |
 | Móvil | Capacitor 7, React 19, TypeScript, plugin nativo Java, OpenCV.js, ONNX Runtime Web |
 | Motor | Python (FastAPI, Uvicorn, Pydantic), ONNX Runtime (DirectML en Windows), OpenCV, PDFium |
-| Modelos | comic-text-detector, Manga OCR, PP-OCR (RapidOCR), LaMa, modelos GGUF vía llama.cpp (Vulkan en PC, arm64 en Android) |
+| Modelos | comic-text-detector, Manga OCR, PP-OCR (RapidOCR), LaMa y modelos GGUF de la familia Hy-MT (traducción dedicada) vía llama.cpp (Vulkan en PC, arm64 en Android) |
 | Herramientas | npm workspaces, vitest, pytest, GitHub Actions |
 
 Licencias de terceros: [LICENCIAS-TERCEROS](docs/LICENCIAS-TERCEROS.md).
@@ -140,7 +143,7 @@ Licencias de terceros: [LICENCIAS-TERCEROS](docs/LICENCIAS-TERCEROS.md).
 | Sistema | Windows 10 21H2 x64 o superior | Android 9 (API 28) o superior |
 | Procesador / GPU | CPU (más lento) o GPU con Vulkan/DirectX 12 | **arm64-v8a** (x86 no puede traducir) |
 | RAM | 8 GB mínimo · 16 GB o más recomendado | 4 GB mínimo · 6–8 GB recomendado |
-| Disco | ~0,7 GB app + ~0,8 GB visión + 1,3–15 GB modelo de lenguaje | ~0,3 GB app + 1,3 GB modelo mínimo |
+| Disco | ~0,7 GB app + ~0,8 GB visión + 1,3–19,5 GB de modelo de traducción | ~0,3 GB app + 1,3 GB modelo mínimo |
 
 Detalle: [INSTALACION](docs/INSTALACION.md).
 
@@ -195,6 +198,12 @@ Las versiones se distribuyen con [GitHub Releases](../../releases), nunca dentro
 La actual es la **pre-release [v0.0.1](../../releases/tag/v0.0.1)** (2026-12-14), publicada para poder probarla;
 **no es una versión estable** y no ha sido validada en hardware real.
 
+> **Las releases seguirán siendo PRE-RELEASE hasta que haya pruebas contundentes en hardware real**: calidad de
+> traducción medida y revisada por personas nativas con el corpus propio, tiempos y temperatura en el teléfono de
+> referencia, y el capítulo real de punta a punta con modelos reales. Decisiones pendientes de medida (como el salto
+> del catálogo a la familia Hy-MT, 2026-12-14) se documentan, pero **no** se declaran validadas. Ver
+> [PRUEBAS-HARDWARE](docs/PRUEBAS-HARDWARE.md) y [ROADMAP](docs/ROADMAP.md).
+
 | Archivo | Contenido |
 |---|---|
 | `STARBLITZ-Setup-0.0.1.exe` | Instalador de Windows (sin firma digital) |
@@ -244,7 +253,8 @@ Detalle y política de seguridad: [ARQUITECTURA](docs/ARQUITECTURA.md#seguridad)
 Resumen (detalle en [ROADMAP](docs/ROADMAP.md)):
 
 - ⏳ Ejecutar las pruebas en hardware real ([PRUEBAS-HARDWARE](docs/PRUEBAS-HARDWARE.md)) sobre la v0.0.1.
-- ⏳ Medir la calidad de traducción con modelos reales.
+- ⏳ Medir la calidad de traducción con modelos reales: el catálogo pasó a la familia Hy-MT (Hy-MT3, dedicada) sin
+  ninguna medida propia todavía salvo Hy-MT2-1.8B en PC.
 - ⏳ Capturas verificadas, banner con el logo oficial y licencia confirmada.
 - ⏳ Instalador de Windows firmado y decisión sobre la firma de código.
 

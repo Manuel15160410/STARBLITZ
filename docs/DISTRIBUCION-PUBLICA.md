@@ -110,7 +110,7 @@ Una versión **estable** no se publica mientras falte **alguna** de estas: ✅ =
 | Pruebas automáticas y E2E en CI | ✅ |
 | Clave de producción Android creada, respaldada y con recuperación probada | ❌ |
 | APK de producción firmado e instalado y probado en un teléfono arm64 real (Redmi Note 8 Pro) | ❌ |
-| Traducción medida con modelos reales en el teléfono (tiempo, RAM, calidad) y modelo por defecto elegido con datos | ❌ (ver [MODELOS-INVESTIGACION](MODELOS-INVESTIGACION.md)) |
+| Traducción medida con modelos reales en el teléfono (tiempo, RAM, calidad) y modelo por defecto elegido con datos | ❌ (catálogo Hy-MT desde 2026-12-14 sin medida propia; ver [MODELOS](MODELOS.md)) |
 | Instalador NSIS probado: instalar, abrir, actualizar, desinstalar | ✅ en el runner de CI; ❌ en un equipo real |
 | Prueba de hardware de Windows (GPU, modelos reales) | ❌ |
 | Prueba de actualización de extremo a extremo (APK N → N+1 conservando datos y firma) | ❌ |
@@ -122,3 +122,9 @@ Una versión **estable** no se publica mientras falte **alguna** de estas: ✅ =
 Mientras haya ❌ en las puertas críticas (firma, hardware, integridad, actualización), **solo se publica como *prerelease*, si se
 publica algo**, y siempre indicándolo en la propia Release. La autorización de lanzamiento del titular se ejecutará cuando todas
 estén en ✅.
+
+> **2026-12-14 (recordatorio del titular):** las Releases se mantienen en **PRE-RELEASE** hasta que existan **pruebas
+> contundentes** en hardware real: calidad de traducción medida con el corpus propio y revisada por personas nativas,
+> tiempo/página, RAM, batería y temperatura en el teléfono de referencia, y el capítulo real de punta a punta con
+> modelos reales. El cambio de catálogo a la familia Hy-MT (2026-12-14) **no** es una prueba: está implementado y
+> probado solo con pruebas automáticas.

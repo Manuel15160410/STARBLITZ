@@ -12,8 +12,7 @@ redistribuir modelos o paquetes.
 | Manga OCR (kha-white) / exportación ONNX de onnx-community | Apache‑2.0 | https://github.com/kha-white/manga-ocr |
 | LaMa (Samsung AI Center) / exportación Carve/LaMa-ONNX | Apache‑2.0 | https://github.com/advimman/lama |
 | PP-OCR (PaddleOCR) vía RapidOCR — **incluido en el APK y en el escritorio** | Apache‑2.0 | https://github.com/RapidAI/RapidOCR (texto en `apps/mobile/public/models/PPOCR-*`) |
-| Qwen 3.5 (Alibaba), GGUF de unsloth | Apache‑2.0 | https://huggingface.co/Qwen |
-| Gemma 4 (Google), GGUF QAT | Apache‑2.0 según el catálogo; comprobar la licencia del repositorio | https://huggingface.co/google |
+| Hy-MT3 / Hy-MT2 (Tencent Hunyuan), GGUF oficiales | Apache‑2.0 (pesos y código, comprobado en `LICENSE.txt` de cada repositorio) | https://huggingface.co/tencent |
 | Cualquier otro modelo del buscador de Hugging Face | **La que declare su repositorio**; la app la muestra y la clasifica (permisiva / restringida / desconocida) antes de instalar | — |
 
 Sobre el detector (GPL‑3.0): no se redistribuye con la aplicación; lo descarga cada usuario desde su publicación original

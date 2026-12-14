@@ -5,8 +5,54 @@ export interface OcrResult { text: string; confidence: number; engine: string }
 
 export interface OcrEngine {
   readonly id: string;
-  recognize(img: Mat, block: DetectedBlock): Promise<OcrResult>;
+  /** Reconoce un bloque. `mask` (misma versión que `img`, un canal) limpia el fondo del recorte. */
+  recognize(img: Mat, block: DetectedBlock, mask?: Mat | null): Promise<OcrResult>;
+  /** Reconoce varios bloques con una sola tanda de inferencias (PP-OCR). Opcional. */
+  recognizeBlocks?(img: Mat, blocks: DetectedBlock[], mask?: Mat | null): Promise<OcrResult[]>;
   dispose(): Promise<void>;
+}
+
+/**
+ * Confianza por debajo de la cual una lectura se marca como sospechosa. UMBRAL INICIAL: hay que
+ * verificarlo en hardware real (PP-OCR y Manga OCR son muy optimistas en los globos limpios y muy
+ * pesimistas en las onomatopeyas, que son normales). El motor Python usa el mismo valor.
+ */
+export const OCR_SUSPECT_CONFIDENCE = 0.7;
+
+/** El traductor ya trata esta marca como duda (REVIEW_FLAGS) y el prompt le pide no inventar. */
+export const OCR_SUSPECT_FLAG = 'ocr_suspect';
+export const OCR_SUSPECT_NOTE = 'Posible error de lectura: confianza baja. Revisa el texto antes de traducir.';
+
+/**
+ * Marca la región como lectura sospechosa si la confianza no llega al umbral (misma regla y mismos
+ * textos que `mark_ocr_suspect` del motor Python). El texto vacío no se marca aquí: eso es `ocr_empty`.
+ */
+export function markOcrSuspect(flags: string[], note: string, text: string, confidence: number): [string[], string] {
+  if (!text.trim() || confidence >= OCR_SUSPECT_CONFIDENCE) return [[...new Set(flags)].sort(), note];
+  return [[...new Set([...flags, OCR_SUSPECT_FLAG])].sort(), OCR_SUSPECT_NOTE];
+}
+
+/**
+ * Pone en blanco el fondo de un recorte fuera de la máscara de texto (mismos valores que
+ * `white_outside_mask` en Python). Devuelve una copia cuando limpia algo; si no hay máscara,
+ * si no coincide con el recorte o si no cubre nada, devuelve EL MISMO recorte (sin copia).
+ */
+export function whiteOutsideMask(crop: Mat, mask: Mat | null): Mat {
+  if (!mask) return crop;
+  if (mask.rows !== crop.rows || mask.cols !== crop.cols) return crop;
+  const out = crop.clone();
+  const px = out.data, mk = mask.data;
+  let anyMask = false;
+  for (let i = 0; i < mk.length; i++) if (mk[i]) { anyMask = true; break; }
+  if (anyMask) {
+    const channels = out.channels();
+    for (let i = 0; i < mk.length; i++) {
+      if (mk[i]) continue;
+      const o = i * channels;
+      for (let c = 0; c < channels; c++) px[o + c] = 255;
+    }
+  }
+  return out;
 }
 
 /** Endereza el cuadrilátero de una línea de texto a un rectángulo (copia nueva; el llamante la libera). */

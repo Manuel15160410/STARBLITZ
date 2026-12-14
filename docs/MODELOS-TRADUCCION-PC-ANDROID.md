@@ -4,6 +4,12 @@
 > Qwen y Gemma siguen disponibles y como están. **PLaMo 3 Translate queda excluido** (decisión D3): no se evalúa ni se recomienda.
 > Ninguna cifra de calidad de este documento es una evaluación humana; las de terceros llevan su fuente.
 
+> **⚠️ Decisión posterior (2026-12-14, titular): Qwen y Gemma SALIERON del catálogo.** Este documento queda como
+> **registro histórico de la investigación**: sus tablas siguen siendo válidas como comparativa de candidatos, pero el
+> catálogo actual (`engine/starblitz_engine/llm/catalog.py`) contiene **solo la familia Hy-MT de Tencent** (Hy-MT3-1.8B,
+> Hy-MT3-7B ±Q8, Hy-MT3-30B-A3B e Hy-MT2-1.8B), todos Apache-2.0. Los candidatos «7» (Gemma 4 E2B) y «2» (Gemma 26B-A4B)
+> del plan de pruebas de §11 quedan cancelados; los de Hy-MT2 siguen en pie y se amplían con Hy-MT3.
+
 **Etiquetas de evidencia:** **[AUTOR]** dato de quien publica el modelo · **[TERCERO]** evaluación independiente · **[NUESTRO]** medido
 por STARBLITZ (con el dispositivo indicado) · **[EST]** estimación teórica · **NV** no verificado. Metadatos de Hugging Face (licencia,
 acceso, revisión `sha`) consultados por API el **2026-11-12**; las licencias son las **declaradas** por quien publica (no es asesoramiento legal).

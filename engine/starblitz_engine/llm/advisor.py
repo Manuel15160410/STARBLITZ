@@ -73,7 +73,7 @@ def advise(hw: HardwareInfo, library: LLMLibrary, active_id: str, override: str 
     for m in CATALOG:
         # La parte visual solo se carga si el perfil la usa: no se cuenta contra la memoria cuando no se va a emplear.
         need = estimate_memory_gb(m.file.size, m.params_b, profile.context, m.mmproj.size if (m.mmproj and profile.vision_llm) else 0,
-                                  "qwen35" if m.family == "qwen3.5" else m.family)
+                                  m.arch or m.family)
         fit = fit_model(need, caps["ram_gb"], max(0.0, vram - VISION_RESERVE_GB) if gpu else 0.0)
         options.append({**m.to_dict(), "fit": fit, "installed": m.id in installed, "recommended": m.id == recommended,
                         "active": m.id == active_id})

@@ -109,4 +109,4 @@ Pruebas: 13 nuevas (lógica con señales simuladas + integración con el procesa
 4. **Calibrar el control térmico** con 2–3 capítulos completos (sostenido, sin pausas innecesarias).
 5. **Servicio en primer plano** — DISEÑO ampliado en [DISENO-FASES-5-7](DISENO-FASES-5-7.md); **NO implementado** en este trabajo: sigue sin poder afirmarse que el `WebView` ejecute JavaScript con la
    pantalla apagada. Hasta probarlo: mantener la app en primer plano y la pantalla encendida.
-6. Traducción: medir Qwen-4B frente a Hy-MT2-1.8B en el teléfono (el modelo predeterminado **no cambia** sin benchmarks reales y tu autorización; PLaMo **no autorizado**).
+6. Traducción: medir Hy-MT3-1.8B (nuevo predeterminado de gama media) en el teléfono (PLaMo **no autorizado**; Qwen y Gemma ya no están en el catálogo).

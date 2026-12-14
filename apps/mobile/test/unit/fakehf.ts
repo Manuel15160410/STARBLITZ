@@ -12,15 +12,15 @@ export interface FakeRepo {
 }
 
 export const REPOS: Record<string, FakeRepo> = {
-  'fake-org/Tiny-Qwen-GGUF': {
+  'fake-org/Tiny-MT-GGUF': {
     info: { sha: SHA, gated: false, cardData: { license: 'apache-2.0' }, tags: ['gguf', 'license:apache-2.0', 'ja', 'en', 'multilingual'],
-      gguf: { total: 4_000_000_000, architecture: 'qwen35', context_length: 262144 } },
+      gguf: { total: 4_000_000_000, architecture: 'hunyuan-dense', context_length: 262144 } },
     files: { 'Tiny-Q4_K_M.gguf': blob('q4', 300_000), 'Tiny-Q8_0.gguf': blob('q8', 500_000), 'Big-00001-of-00002.gguf': blob('b1', 120_000),
       'Big-00002-of-00002.gguf': blob('b2', 110_000), 'mmproj-F16.gguf': blob('mm', 80_000), 'README.md': Buffer.from('# demo') },
   },
   'fake-org/Gated-GGUF': {
     info: { sha: SHA, gated: 'manual', cardData: { license: 'gemma' }, tags: ['gguf', 'license:gemma'],
-      gguf: { total: 2_000_000_000, architecture: 'gemma4', context_length: 131072 } },
+      gguf: { total: 2_000_000_000, architecture: 'hunyuan-dense', context_length: 131072 } },
     files: { 'Gated-Q4_0.gguf': blob('g', 100_000) }, token: 'good',
   },
   'fake-org/Huge-GGUF': {

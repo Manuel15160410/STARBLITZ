@@ -7,23 +7,20 @@ Los resultados que ya existen se omiten (se puede reanudar). Nada se descarga aq
 import argparse, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# (archivo, perfil, modo, glosario)
+# (archivo, perfil, modo, glosario). Perfiles: hymt2 (plantilla oficial de Hy-MT), generic (instrucción de
+# fidelidad total, para comparar un generalista cualquiera), app (el prompt real de STARBLITZ).
+# Las medidas de Qwen3.5 del 2026-11-08 quedan como registro histórico en results/ (ver BENCHMARK-TRADUCCION.md).
 MATRIX = [
-    ('Qwen3.5-0.8B-Q4_K_M.gguf', 'qwen', 'per', False),
-    ('Qwen3.5-0.8B-Q4_K_M.gguf', 'qwen', 'batch', False),
-    ('Qwen3.5-0.8B-Q4_K_M.gguf', 'app', 'batch', False),
-    ('Qwen3.5-2B-Q4_K_M.gguf', 'qwen', 'per', False),
-    ('Qwen3.5-2B-Q4_K_M.gguf', 'qwen', 'batch', False),
-    ('Qwen3.5-2B-Q4_K_M.gguf', 'qwen', 'per', True),
-    ('Qwen3.5-2B-Q4_K_M.gguf', 'app', 'batch', False),
-    ('Qwen3.5-4B-Q4_K_M.gguf', 'qwen', 'per', False),
-    ('Qwen3.5-4B-Q4_K_M.gguf', 'qwen', 'per', True),
-    ('Qwen3.5-4B-Q4_K_M.gguf', 'qwen', 'batch', False),
-    ('Qwen3.5-4B-Q4_K_M.gguf', 'app', 'batch', False),
     ('Hy-MT2-1.8B-Q4_K_M.gguf', 'hymt2', 'per', False),
     ('Hy-MT2-1.8B-Q4_K_M.gguf', 'hymt2', 'per', True),
     ('Hy-MT2-1.8B-Q4_K_M.gguf', 'hymt2', 'batch', False),
     ('Hy-MT2-1.8B-Q4_K_M.gguf', 'hymt2', 'batch', True),
+    ('Hy-MT2-1.8B-Q4_K_M.gguf', 'app', 'batch', False),
+    ('Hy-MT2-1.8B-Q4_K_M.gguf', 'generic', 'batch', False),
+    ('Hy-MT3-1.8B-Q4_K_M.gguf', 'hymt2', 'per', False),
+    ('Hy-MT3-1.8B-Q4_K_M.gguf', 'hymt2', 'batch', True),
+    ('Hy-MT3-7B-Q4_K_M.gguf', 'hymt2', 'batch', False),
+    ('Hy-MT3-7B-Q4_K_M.gguf', 'hymt2', 'batch', True),
 ]
 
 

@@ -26,7 +26,7 @@ python run_matrix.py --server /ruta/llama-server --models /carpeta/con/gguf --ou
 python report_md.py resultados/*.json --items --fails > informe.md
 ```
 
-Perfiles: `qwen` (instrucción genérica de fidelidad), `hymt2` (instrucción nativa de Hy-MT2), `app` (el prompt y el esquema JSON **reales** de STARBLITZ actuales; la «página» es la escena, sin contexto de páginas
+Perfiles: `generic` (instrucción genérica de fidelidad), `hymt2` (instrucción nativa de Hy-MT2), `app` (el prompt y el esquema JSON **reales** de STARBLITZ actuales; la «página» es la escena, sin contexto de páginas
 vecinas, así que es un límite inferior del coste real). Modos: `per` (una llamada por segmento) y `batch` (una por escena, líneas
 numeradas); `--gloss` añade el glosario de la escena.
 

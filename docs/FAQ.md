@@ -23,7 +23,7 @@ El japonés se probó con páginas reales. Chino, coreano, inglés y lenguas lat
 evaluados con páginas reales. El destino es español latinoamericano neutro o de España.
 
 ## ¿Qué modelos de lenguaje usa?
-El que elijas en **Modelos**; la app recomienda uno según tu RAM y GPU (por ejemplo, Qwen 3.5 o Gemma 4 en GGUF). Ver
+El que elijas en **Modelos**; la app recomienda uno según tu RAM y GPU (por ejemplo, Hy-MT3 1.8B o 7B en GGUF). Ver
 [MODELOS](MODELOS.md). Cada modelo tiene su propia licencia, que la app muestra antes de instalar.
 
 ## ¿Por qué una traducción sale mal?

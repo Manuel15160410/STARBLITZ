@@ -53,30 +53,41 @@ Resume la causa de la lentitud, las opciones de arquitectura evaluadas y lo que 
 ## 3. Qué está implementado
 
 - `PlainTranslator` (TypeScript y Python): una llamada por página con el formato nativo de la familia del modelo (
-  **Hy-MT2/HY-MT** por instrucción + terminología; **genérico** por instrucción de fidelidad total), reintento individual de lo que falte o sea una negativa, marcado
-  para revisión (nunca vacío ni aceptado) si sigue sin haber traducción, y aviso si la salida conserva caracteres del idioma original.
-- **Selección automática por familia de modelo**: los modelos dedicados usan texto plano; **Qwen/Gemma y el resto siguen con el traductor contextual** (comportamiento por defecto
-  **sin cambios**). El soporte de PLaMo (plantilla propia, mensaje `[plamo-translate]`, historial) se **retiró del código el 2026-11-09** (D3).
-- Catálogo curado: **Hy-MT2-1.8B** (Apache-2.0), seleccionable, **no recomendado por defecto**. PLaMo **no** se ofrece (decisión D3, §4).
-- Pruebas: 22 nuevas en móvil (TS; suite móvil 226/226) y 13 en el motor Python, con modelo simulado: verifican el protocolo (qué se pide, qué se reintenta, qué se conserva, qué se cachea), **no la
-  calidad real**.
+  **Hy-MT2/Hy-MT3** por instrucción + terminología + información de fondo, con las plantillas oficiales del autor; **genérico** por
+  instrucción de fidelidad total), reintento individual de lo que falte o sea una negativa, marcado para revisión (nunca vacío ni aceptado)
+  si sigue sin haber traducción, y aviso si la salida conserva caracteres del idioma original. Desde el 2026-12-14 aplica también los
+  controles de calidad comunes («vosotros» en es-419, inventado, garbled, incompleto), ajusta mayúsculas/minúsculas como el original
+  (`match_case`) y envía la variante de español y el perfil de traducción con la plantilla de estilo oficial.
+- **Selección automática por familia de modelo**: los modelos dedicados (Hy-MT) usan texto plano; un generalista que instales tú
+  (o un servidor externo tipo Ollama) sigue con el traductor contextual (JSON). El soporte de PLaMo (plantilla propia, mensaje
+  `[plamo-translate]`, historial) se **retiró del código el 2026-11-09** (D3).
+- Catálogo curado (2026-12-14): **solo familia Hy-MT de Tencent (Apache-2.0)**: Hy-MT3-1.8B (predeterminado de gama baja/media),
+  Hy-MT3-7B (gama alta y PC con GPU), Hy-MT3-7B-Q8, Hy-MT3-30B-A3B (experimental) e Hy-MT2-1.8B (alternativa ya medida por nosotros).
+  **Qwen y Gemma quedaron fuera del catálogo por decisión del titular**: peor relación calidad/tamaño en traducción que un dedicado.
+  PLaMo **no** se ofrece (decisión D3, §4).
+- Pruebas: con modelo simulado verifican el protocolo (qué se pide, qué se reintenta, qué se conserva, qué se cachea, qué se marca),
+  **no la calidad real**; la calidad exige medición en hardware y revisión humana (pendientes).
 
 ## 4. Decisiones del titular
 
 - **D3 — RESUELTA (2026-11-08): PLaMo 3 Translate NO se incorpora al catálogo, ni siquiera como descarga opcional.** Se conservan solo las
   medidas de investigación (BENCHMARK-TRADUCCION) como referencia; **no se recomienda, no se ofrece y no se usa**. El código reconoce su formato
   por nombre (inofensivo), pero la app no lo propone en ningún sitio.
-- **Hy-MT2-1.8B (Apache-2.0)** se mantiene como **candidato alternativo**: seleccionable, **no predeterminado**. **Qwen sigue siendo el modelo por defecto.**
+- **2026-12-14 — Qwen y Gemma SALEN del catálogo** (decisión del titular): se sustituyen por la familia Hy-MT de Tencent
+  (traducción dedicada, Apache-2.0). El traductor contextual (JSON) se mantiene en el código para modelos generalistas que instale
+  el usuario por su cuenta y para servidores externos; nadie lo recomienda ya desde el catálogo.
 - **HY-MT1.5** queda **descartado**: su licencia excluye la UE, el Reino Unido y Corea del Sur (texto de `License.txt`).
 - Criterio vigente para nuevos candidatos: licencia **permisiva compatible con distribución y uso comercial**.
 
 ## 5. Qué NO se ha hecho (y por qué no se afirma)
 
-- **No se sustituye Qwen**: sigue siendo el modelo recomendado por defecto. Hasta medir en el Redmi (tiempo por página, RAM, batería, temperatura) y revisar a mano las salidas, no hay
-  base para cambiar el valor por defecto. Con los datos de PC, el candidato alternativo a probar en el teléfono es **Hy-MT2-1.8B** (Apache-2.0) frente a Qwen-4B.
-- **No hay selector en la interfaz** del modo de traducción: se elige por el modelo. `PlainTranslator` ya sabe tratar modelos genéricos (Qwen, Gemma), pero hoy **no hay ninguna ruta que lo active**
-  para ellos: un interruptor «modo rápido» para Qwen queda por decidir (con Qwen-4B el texto plano da 6× menos tokens y calidad automática equivalente, 37–41 frente a 39/56).
-- **No está medido**: tiempo por capítulo en el Redmi, calidad con personas nativas, coreano mejorado, OPUS-MT ko/ja→es, comportamiento con páginas largas (más de ~10 globos).
+- **El catálogo nuevo no está medido**: Hy-MT3-1.8B/7B/30B-A3B no tienen ninguna medida propia (las cifras son de su autor). La
+  predeterminada pasa de Qwen a Hy-MT3-1.8B por decisión de titular y por los datos del autor; **hasta medir en el teléfono (tiempo por
+  página, RAM, batería, temperatura) y revisar las salidas a mano no se puede declarar ganador**.
+- **No hay selector en la interfaz** del modo de traducción: se elige por el modelo. `PlainTranslator` también sabe tratar modelos
+  genéricos, pero no hay interruptor que lo active para ellos: con un 4B el texto plano daba 6× menos tokens (medido con Qwen, histórico).
+- **No está medido**: tiempo por capítulo en el Redmi con Hy-MT, calidad con personas nativas, coreano mejorado, comportamiento con
+  páginas largas (más de ~10 globos).
 
 ## 6. Procedimiento para decidir con datos reales (lo ejecuta el titular)
 

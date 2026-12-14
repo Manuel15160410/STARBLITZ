@@ -240,7 +240,9 @@ class OllamaClient(LLMClient):
         msgs = list(messages)
         payload: dict[str, Any] = {
             "model": model, "stream": False, "keep_alive": "20m",
-            "options": {"temperature": temperature, "num_ctx": self.s.context_window, "num_predict": max_tokens},
+            # repeat_penalty 1.05: valor que recomienda el autor de Hy-MT (evita repeticiones sin castigar la fidelidad).
+            "options": {"temperature": temperature, "num_ctx": self.s.context_window, "repeat_penalty": 1.05,
+                        "num_predict": max_tokens},
             "messages": [{"role": m.role, "content": m.content} for m in msgs],
         }
         if self.model_info(model).thinking:
@@ -302,8 +304,9 @@ class OpenAICompatibleClient(LLMClient):
             "temperature": temperature,
             "messages": [{"role": m.role, "content": content(m)} for m in messages],
             "response_format": {"type": "json_schema", "json_schema": {"name": "respuesta", "schema": schema, "strict": True}},
-            # Igual que el motor integrado: sin tope ni «enable_thinking=False», Qwen3.5 en un servidor externo (llama.cpp, LM Studio,
-            # vLLM) razona y puede generar miles de tokens por página (medido el 2026-11-09: >8 500 en una sola llamada).
+            # Igual que el motor integrado: sin tope ni «enable_thinking=False», un modelo con plantilla de razonamiento en un servidor
+            # externo (llama.cpp, LM Studio, vLLM) piensa antes de responder y puede generar miles de tokens por página (medido el
+            # 2026-11-09 con un servidor externo: >8 500 tokens en una sola llamada).
             "max_tokens": max_tokens or JSON_MAX_TOKENS,
             "chat_template_kwargs": {"enable_thinking": False},
         }
@@ -375,6 +378,9 @@ class BuiltinClient(OpenAICompatibleClient):
         payload = {
             "model": model, "temperature": temperature, "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True, "stream_options": {"include_usage": True}, "cache_prompt": True, "max_tokens": max_tokens,
+            # 1.05 es la penalización de repetición que recomienda el autor de Hy-MT (llama-server admite este nombre y su alias
+            # «repeat_penalty», que es el que usa la llamada con JSON de este mismo cliente).
+            "repetition_penalty": 1.05,
             "chat_template_kwargs": {"enable_thinking": False},  # los modelos con plantilla propia lo reciben en `extra` y lo sustituye
             **(extra or {}),
         }

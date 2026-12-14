@@ -201,8 +201,8 @@ export class OpenAICompatibleClient extends LLMClient {
     return {
       model: a.model, temperature: a.temperature, messages: messages.map((m) => ({ role: m.role, content: content(m) })),
       response_format: { type: 'json_schema', json_schema: { name: 'respuesta', schema, strict: true } },
-      // Igual que el motor integrado: sin tope ni «enable_thinking=false», Qwen3.5 en un servidor externo razona y puede generar
-      // miles de tokens por página (medido el 2026-11-09 en el PC: >8 500 tokens en una sola llamada).
+      // Igual que el motor integrado: sin tope ni «enable_thinking=false», un modelo con plantilla de razonamiento en un servidor
+      // externo piensa antes de responder y puede generar miles de tokens por página (medido el 2026-11-09 en el PC: >8 500 tokens).
       max_tokens: a.maxTokens || JSON_MAX_TOKENS, chat_template_kwargs: { enable_thinking: false },
     };
   }
@@ -279,6 +279,9 @@ export class BuiltinClient extends OpenAICompatibleClient {
     return this.stream(a, () => ({
       model: a.model, temperature: a.temperature, messages: messages.map((m) => ({ role: m.role, content: m.content })),
       stream: true, stream_options: { include_usage: true }, cache_prompt: true, max_tokens: o.maxTokens ?? 1024,
+      // 1.05 es la penalización de repetición que recomienda el autor de Hy-MT (llama-server admite este nombre y su alias
+      // «repeat_penalty», que es el que usa la llamada con JSON de este mismo cliente).
+      repetition_penalty: 1.05,
       chat_template_kwargs: { enable_thinking: false }, // los modelos que traen su propia plantilla lo reciben en `extra` y lo sustituye
       ...(o.extra ?? {}),
     }));

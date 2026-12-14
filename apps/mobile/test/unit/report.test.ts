@@ -113,7 +113,7 @@ describe('informe completo', () => {
       generated: 1_700_000_000, appVersion: '1.0.0',
       device: { info: { model: 'Redmi Note 8 Pro', ram_mb: 6144 }, caps: { ram_gb: 6, vram_gb: 0, gpu: '', cpu: 'arm64', threads: 8 }, now: null },
       runtime: { cross_origin_isolated: false, user_agent: 'x' },
-      settings: { processing: { profile: 'auto' } }, llm: { active: 'qwen3.5-4b' },
+      settings: { processing: { profile: 'auto' } }, llm: { active: 'modelo-generico-4b' },
       project: { id: p.id, name: p.name, pages: 3, source_lang: 'ja', detected_lang: 'ja', translation_profile: 'natural' },
       run: null, lastJob, queue: [],
     });

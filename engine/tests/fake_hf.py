@@ -27,16 +27,16 @@ def _blob(seed: str, size: int) -> bytes:
 
 # repo → (info, {archivo: bytes | (tamaño_declarado, None)})
 REPOS: dict[str, dict] = {
-    "fake-org/Tiny-Qwen-GGUF": {
+    "fake-org/Tiny-MT-GGUF": {
         "info": {"sha": SHA, "gated": False, "cardData": {"license": "apache-2.0"}, "tags": ["gguf", "license:apache-2.0", "ja", "en", "multilingual"],
-                 "gguf": {"total": 4_000_000_000, "architecture": "qwen35", "context_length": 262144}},
+                 "gguf": {"total": 4_000_000_000, "architecture": "hunyuan-dense", "context_length": 262144}},
         "files": {"Tiny-Q4_K_M.gguf": _blob("q4", 3_000_000), "Tiny-Q8_0.gguf": _blob("q8", 5_000_000),
                   "Big-00001-of-00002.gguf": _blob("b1", 1_200_000), "Big-00002-of-00002.gguf": _blob("b2", 1_100_000),
                   "mmproj-F16.gguf": _blob("mm", 800_000), "README.md": b"# demo"},
     },
     "fake-org/Gated-GGUF": {
         "info": {"sha": SHA, "gated": "manual", "cardData": {"license": "gemma"}, "tags": ["gguf", "license:gemma"],
-                 "gguf": {"total": 2_000_000_000, "architecture": "gemma4", "context_length": 131072}},
+                 "gguf": {"total": 2_000_000_000, "architecture": "hunyuan-dense", "context_length": 131072}},
         "files": {"Gated-Q4_0.gguf": _blob("g", 1_000_000)}, "token": "good",
     },
     "fake-org/Huge-GGUF": {

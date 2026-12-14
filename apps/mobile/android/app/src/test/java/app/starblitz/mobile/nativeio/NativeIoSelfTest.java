@@ -76,7 +76,7 @@ public final class NativeIoSelfTest {
     // -- rutas ---------------------------------------------------------------------------------------------------
     private static void safePath() throws Exception {
         System.out.println("SafePath");
-        check(SafePath.normalize("llm/qwen3-4b/model.gguf").equals("llm/qwen3-4b/model.gguf"), "ruta normal");
+        check(SafePath.normalize("llm/hy-mt2-1.8b/model.gguf").equals("llm/hy-mt2-1.8b/model.gguf"), "ruta normal");
         check(SafePath.normalize("a//b/./c").equals("a/b/c"), "se normalizan barras y puntos");
         for (String bad : new String[] {"../x", "a/../../x", "/etc/passwd", "a\\b", "", ".", "a/..", "a/.hidden", "a/b c/\u0000", "a/;rm"}) {
             boolean rejected = false;

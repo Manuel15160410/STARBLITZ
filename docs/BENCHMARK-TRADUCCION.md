@@ -4,6 +4,11 @@
 > PLaMo 3 Translate (bloqueo en `apps/shared/src/llm/hf.ts` y `engine/starblitz_engine/llm/hf.py`; el procesador rechaza un PLaMo ya
 > instalado). Las medidas de PLaMo que aparecen abajo son un **registro histórico** del benchmark del 2026-11-08, no una opción.
 
+> **⚠️ Qwen y Gemma (2026-12-14):** las filas de Qwen3.5 son también un **registro histórico real**: por decisión del titular
+> esas familias salieron del catálogo (sustituidas por Hy-MT, ver [MODELOS](MODELOS.md)). Las medidas se conservan porque son
+> datos reproducibles de lo que había; la fila de **Hy-MT2-1.8B** (39/56) sigue siendo la única medida propia de un modelo del
+> catálogo actual.
+
 **Qué es y qué NO es.** Mediciones **reales y reproducibles** hechas en un PC (Intel i7-13620H, 32 GB, **solo CPU**, 6 hilos, `llama-server`
 b12017 = la misma versión que se empaqueta en Android), con el corpus propio de [`tools/bench`](../tools/bench/README.md). **No hay ninguna
 medición del Redmi Note 8 Pro ni de ningún teléfono**: los **tiempos y la RAM** de abajo son de este PC; los **recuentos de tokens y de

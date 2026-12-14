@@ -7,7 +7,7 @@ import { scoped, type Cv, type Mat } from '../../runtime/cv';
 import { ort, createSession, releaseSession, type OrtSession } from '../../runtime/ort';
 import type { DetectedBlock } from '../types';
 import { splitLines } from '../text';
-import { cropBBox, type OcrEngine, type OcrResult } from './base';
+import { cropBBox, whiteOutsideMask, type OcrEngine, type OcrResult } from './base';
 
 const IMAGE_SIZE = 224;
 
@@ -49,11 +49,20 @@ export class MangaOcrEngine implements OcrEngine {
     await releaseSession(this.decoder);
   }
 
-  async recognize(img: Mat, block: DetectedBlock): Promise<OcrResult> {
+  async recognize(img: Mat, block: DetectedBlock, mask?: Mat | null): Promise<OcrResult> {
     const cv = this.cv;
-    const crop = cropBBox(cv, img, block.bbox, Math.max(2, Math.trunc(block.lineSize * 0.15)));
+    const pad = Math.max(2, Math.trunc(block.lineSize * 0.15));
+    let crop = cropBBox(cv, img, block.bbox, pad);
+    let maskCrop: Mat | null = null;
     try {
       if (!crop.rows || !crop.cols) return { text: '', confidence: 0, engine: this.id };
+      if (mask) {
+        // `whiteOutsideMask` devuelve el MISMO recorte cuando no limpia nada: solo se libera si es otra matriz.
+        maskCrop = cropBBox(cv, mask, block.bbox, pad);
+        const cleaned = whiteOutsideMask(crop, maskCrop);
+        if (cleaned !== crop) crop.delete();
+        crop = cleaned;
+      }
       const pixels = preprocess(cv, crop);
       const enc = await this.encoder.run({ [this.encoder.inputNames[0]]: new ort.Tensor('float32', pixels, [1, 3, IMAGE_SIZE, IMAGE_SIZE]) });
       const hidden = enc[this.encoder.outputNames[0]];
@@ -86,6 +95,7 @@ export class MangaOcrEngine implements OcrEngine {
       return { text, confidence: Math.min(1, Math.max(0, Math.exp(score))), engine: this.id };
     } finally {
       crop.delete();
+      maskCrop?.delete();
     }
   }
 }

@@ -1,5 +1,9 @@
 # Evaluación con un cómic real: *Ultimate Spider-Man* n.º 1 (2026-11-09)
 
+> **⚠️ Nota de 2026-12-14:** esta evaluación se hizo con **Qwen3.5-4B**, que ya no está en el catálogo (decisión del titular:
+> el catálogo actual es solo familia Hy-MT). Las mediciones de OCR, detección, globos, rotulación y reconstrucción **siguen siendo
+> válidas** (no dependen del modelo de lenguaje); las de traducción quedan como registro histórico.
+
 Primera medición de STARBLITZ con un capítulo **real** de principio a fin en el PC del titular. Leyenda: **CONFIRMADO** (medido aquí,
 con la salida guardada) · **PENDIENTE** · **NO VERIFICADO** · **ESTIMACIÓN** (cálculo a partir de medidas, no medido directamente).
 

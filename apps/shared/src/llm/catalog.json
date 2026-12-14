@@ -1,58 +1,108 @@
 {
  "models": [
   {
-   "id": "qwen3.5-2b-q4km",
-   "label": "Qwen 3.5 2B",
-   "family": "qwen3.5",
-   "params_b": 2.0,
-   "active_b": 2.0,
-   "repo": "unsloth/Qwen3.5-2B-GGUF",
-   "file": "Qwen3.5-2B-Q4_K_M.gguf",
-   "size": 1280835840,
-   "mmproj": "mmproj-F16.gguf",
-   "mmproj_size": 668227264,
+   "id": "hy-mt3-1.8b-q4km",
+   "label": "Hy-MT3 1.8B",
+   "family": "hy-mt3",
+   "params_b": 1.8,
+   "active_b": 1.8,
+   "repo": "tencent/Hy-MT3-1.8B-GGUF",
+   "file": "Hy-MT3-1.8B-Q4_K_M.gguf",
+   "size": 1348432160,
+   "mmproj": null,
+   "mmproj_size": 0,
    "quant": "Q4_K_M",
    "license": "Apache-2.0",
-   "context_native": 262144,
+   "context_native": 8192,
    "tiers": [
-    "low"
-   ],
-   "summary": "El más ligero que recomendamos: para móviles de gama baja y equipos sin GPU. Un modelo de 2 000 M de parámetros es limitado en diálogos largos o con mucho argot; conviene revisar más líneas.",
-   "languages": "201 idiomas, incluidos japonés, inglés y español",
-   "tags": [
-    "ligero",
-    "móvil"
-   ],
-   "arch": "qwen35"
-  },
-  {
-   "id": "qwen3.5-4b-q4km",
-   "label": "Qwen 3.5 4B",
-   "family": "qwen3.5",
-   "params_b": 4.0,
-   "active_b": 4.0,
-   "repo": "unsloth/Qwen3.5-4B-GGUF",
-   "file": "Qwen3.5-4B-Q4_K_M.gguf",
-   "size": 2740937888,
-   "mmproj": "mmproj-F16.gguf",
-   "mmproj_size": 672423616,
-   "quant": "Q4_K_M",
-   "license": "Apache-2.0",
-   "context_native": 262144,
-   "tiers": [
+    "low",
     "mid"
    ],
-   "summary": "Punto de equilibrio para móviles de gama media y portátiles modestos. Familia con especial énfasis en japonés, chino y coreano; cabe en un teléfono de 6 GB de RAM.",
-   "languages": "201 idiomas, incluidos japonés, inglés y español",
+   "summary": "El recomendado para teléfonos y equipos sin GPU: 1,35 GB de descarga. Modelo de traducción dedicado (Tencent Hunyuan), no generalista: el autor declara un 43 % menos de errores de traducción y un 74 % menos de omisiones que Hy-MT2, y lo ha optimizado para corregir errores de OCR en traducción de imágenes. **Sin medición propia todavía** (pre-release). Un modelo de 1 800 M es limitado en modismos y humor: revisa más líneas.",
+   "languages": "102 idiomas, incluidos japonés, coreano, chino, inglés y español",
+   "tags": [
+    "ligero",
+    "móvil",
+    "recomendado"
+   ],
+   "arch": "hunyuan-dense"
+  },
+  {
+   "id": "hy-mt3-7b-q4km",
+   "label": "Hy-MT3 7B",
+   "family": "hy-mt3",
+   "params_b": 7.0,
+   "active_b": 7.0,
+   "repo": "tencent/Hy-MT3-7B-GGUF",
+   "file": "Hy-MT3-7B-Q4_K_M.gguf",
+   "size": 5145531232,
+   "mmproj": null,
+   "mmproj_size": 0,
+   "quant": "Q4_K_M",
+   "license": "Apache-2.0",
+   "context_native": 8192,
+   "tiers": [
+    "high",
+    "pc-gpu"
+   ],
+   "summary": "Para teléfonos de gama alta (10 GB de RAM o más) y PC con GPU: 5,15 GB. Entra entero en una GPU de 8 GB y en CPU necesita unos 8 GB de memoria. El autor lo sitúa muy por encima de los generalistas de su tamaño en traducción; **sin medición propia todavía**.",
+   "languages": "102 idiomas, incluidos japonés, coreano, chino, inglés y español",
    "tags": [
     "equilibrado",
-    "móvil"
+    "recomendado"
    ],
-   "arch": "qwen35"
+   "arch": "hunyuan-dense"
+  },
+  {
+   "id": "hy-mt3-7b-q8_0",
+   "label": "Hy-MT3 7B (Q8, más precisión)",
+   "family": "hy-mt3",
+   "params_b": 7.0,
+   "active_b": 7.0,
+   "repo": "tencent/Hy-MT3-7B-GGUF",
+   "file": "Hy-MT3-7B-Q8_0.gguf",
+   "size": 8725748608,
+   "mmproj": null,
+   "mmproj_size": 0,
+   "quant": "Q8_0",
+   "license": "Apache-2.0",
+   "context_native": 8192,
+   "tiers": [],
+   "summary": "La misma 7B sin cuantizar a 4 bits: algo más fiel, 8,73 GB de descarga y ~11 GB de memoria. Para PC con 12 GB de VRAM o más (o 16 GB de RAM sin GPU); en el teléfono no cabe.",
+   "languages": "102 idiomas, incluidos japonés, coreano, chino, inglés y español",
+   "tags": [
+    "precisión"
+   ],
+   "arch": "hunyuan-dense"
+  },
+  {
+   "id": "hy-mt3-30b-a3b-q4km",
+   "label": "Hy-MT3 30B-A3B (MoE)",
+   "family": "hy-mt3",
+   "params_b": 30.0,
+   "active_b": 3.0,
+   "repo": "tencent/Hy-MT3-30B-A3B-GGUF",
+   "file": "Hy-MT3-30B-A3B-Q4_K_M.gguf",
+   "size": 19502694048,
+   "mmproj": null,
+   "mmproj_size": 0,
+   "quant": "Q4_K_M",
+   "license": "Apache-2.0",
+   "context_native": 8192,
+   "tiers": [
+    "pc-gpu"
+   ],
+   "summary": "El mayor del catálogo y el más exigente: mezcla de expertos con solo 3 000 M de parámetros activos, pero 19,5 GB de descarga y ~21 GB de memoria. En un PC con GPU de 16–24 GB funciona híbrido (parte en la RAM). El autor declara el mejor resultado global de todos los modelos evaluados en modo sin razonamiento; **carga y rendimiento sin verificar en nuestra build de llama.cpp: trátalo como experimental**.",
+   "languages": "102 idiomas, incluidos japonés, coreano, chino, inglés y español",
+   "tags": [
+    "máxima calidad",
+    "experimental"
+   ],
+   "arch": "hy_v3"
   },
   {
    "id": "hy-mt2-1.8b-q4km",
-   "label": "Hy-MT2 1.8B (traducción dedicada)",
+   "label": "Hy-MT2 1.8B",
    "family": "hy-mt2",
    "params_b": 1.8,
    "active_b": 1.8,
@@ -65,157 +115,13 @@
    "license": "Apache-2.0",
    "context_native": 8192,
    "tiers": [],
-   "summary": "Modelo de traducción dedicado de Tencent (1,1 GB) con licencia Apache-2.0 y 33 idiomas, incluidos japonés, coreano y español. En las pruebas en PC fue más fiel y mucho más rápido que Qwen 2B. Admite terminología (glosario). Sin medir aún en el teléfono.",
-   "languages": "33 idiomas (japonés, coreano, inglés, español…)",
+   "summary": "Generación anterior, conservada como alternativa: **es el único modelo de traducción medido por STARBLITZ** (39/56 segmentos de ja/ko frente a 30/56 del mejor generalista probado, PC con CPU; banco de pruebas del 2026-11-08). Hy-MT3-1.8B es más reciente y debería ser la primera opción; esta queda para comparar en tu propio material con «Comparar modelos».",
+   "languages": "33 idiomas (japonés, coreano, chino, inglés, español…)",
    "tags": [
-    "traducción dedicada",
-    "licencia permisiva",
-    "móvil"
+    "medido",
+    "alternativa"
    ],
-   "arch": "hy-mt2"
-  },
-  {
-   "id": "qwen3.5-4b-q5km",
-   "label": "Qwen 3.5 4B (Q5, más precisión)",
-   "family": "qwen3.5",
-   "params_b": 4.0,
-   "active_b": 4.0,
-   "repo": "unsloth/Qwen3.5-4B-GGUF",
-   "file": "Qwen3.5-4B-Q5_K_M.gguf",
-   "size": 3143656608,
-   "mmproj": "mmproj-F16.gguf",
-   "mmproj_size": 672423616,
-   "quant": "Q5_K_M",
-   "license": "Apache-2.0",
-   "context_native": 262144,
-   "tiers": [],
-   "summary": "Misma base que el 4B con cuantización Q5: un 15 % más grande y algo más fiel.",
-   "languages": "201 idiomas, incluidos japonés, inglés y español",
-   "tags": [
-    "precisión"
-   ],
-   "arch": "qwen35"
-  },
-  {
-   "id": "gemma4-e2b-qat",
-   "label": "Gemma 4 E2B (QAT 4 bits)",
-   "family": "gemma4",
-   "params_b": 5.1,
-   "active_b": 2.3,
-   "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
-   "file": "gemma-4-E2B_q4_0-it.gguf",
-   "size": 3349516256,
-   "mmproj": "gemma-4-E2B-it-mmproj.gguf",
-   "mmproj_size": 986833664,
-   "quant": "Q4_0 (QAT)",
-   "license": "Apache-2.0",
-   "context_native": 131072,
-   "tiers": [],
-   "summary": "Modelo compacto de Google entrenado ya para 4 bits (QAT), que conserva más calidad que una cuantización posterior. Ocupa más disco que su tamaño efectivo por sus tablas de embeddings.",
-   "languages": "Multilingüe (incluye japonés, inglés y español)",
-   "tags": [
-    "ligero",
-    "móvil",
-    "oficial"
-   ],
-   "arch": "gemma4"
-  },
-  {
-   "id": "gemma4-e4b-qat",
-   "label": "Gemma 4 E4B (QAT 4 bits)",
-   "family": "gemma4",
-   "params_b": 7.5,
-   "active_b": 4.5,
-   "repo": "google/gemma-4-E4B-it-qat-q4_0-gguf",
-   "file": "gemma-4-E4B_q4_0-it.gguf",
-   "size": 5154941280,
-   "mmproj": "gemma-4-E4B-it-mmproj.gguf",
-   "mmproj_size": 991552256,
-   "quant": "Q4_0 (QAT)",
-   "license": "Apache-2.0",
-   "context_native": 131072,
-   "tiers": [],
-   "summary": "Alternativa de Google a Qwen 4B (QAT de 4 bits). Más pesada en disco; compárala con Qwen 4B en tu propio material con «Comparar modelos».",
-   "languages": "Multilingüe (incluye japonés, inglés y español)",
-   "tags": [
-    "oficial"
-   ],
-   "arch": "gemma4"
-  },
-  {
-   "id": "qwen3.5-9b-q4km",
-   "label": "Qwen 3.5 9B",
-   "family": "qwen3.5",
-   "params_b": 9.0,
-   "active_b": 9.0,
-   "repo": "unsloth/Qwen3.5-9B-GGUF",
-   "file": "Qwen3.5-9B-Q4_K_M.gguf",
-   "size": 5680522464,
-   "mmproj": "mmproj-F16.gguf",
-   "mmproj_size": 918166080,
-   "quant": "Q4_K_M",
-   "license": "Apache-2.0",
-   "context_native": 262144,
-   "tiers": [
-    "high",
-    "pc-gpu"
-   ],
-   "summary": "Recomendado para PC con GPU de 6–8 GB y móviles de gama alta (10 GB de RAM o más): el mayor modelo denso que cabe cómodamente en esa memoria. Familia con especial énfasis en japonés, chino y coreano.",
-   "languages": "201 idiomas, incluidos japonés, inglés y español",
-   "tags": [
-    "recomendado"
-   ],
-   "arch": "qwen35"
-  },
-  {
-   "id": "gemma4-12b-qat",
-   "label": "Gemma 4 12B (QAT 4 bits)",
-   "family": "gemma4",
-   "params_b": 12.0,
-   "active_b": 12.0,
-   "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
-   "file": "gemma-4-12b-it-qat-q4_0.gguf",
-   "size": 6975879296,
-   "mmproj": "mmproj-gemma-4-12b-it-qat-q4_0.gguf",
-   "mmproj_size": 175115616,
-   "quant": "Q4_0 (QAT)",
-   "license": "Apache-2.0",
-   "context_native": 131072,
-   "tiers": [
-    "pc-gpu"
-   ],
-   "summary": "Modelo de Google (QAT de 4 bits) para PC con 10 GB de VRAM o más. Compáralo con Qwen 9B en tu propio material con «Comparar modelos».",
-   "languages": "Multilingüe (incluye japonés, inglés y español)",
-   "tags": [
-    "calidad",
-    "oficial"
-   ],
-   "arch": "gemma4"
-  },
-  {
-   "id": "gemma4-26b-a4b-qat",
-   "label": "Gemma 4 26B‑A4B (MoE, QAT 4 bits)",
-   "family": "gemma4",
-   "params_b": 26.0,
-   "active_b": 4.0,
-   "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
-   "file": "gemma-4-26B_q4_0-it.gguf",
-   "size": 14439363584,
-   "mmproj": "gemma-4-26B-it-mmproj.gguf",
-   "mmproj_size": 1194828160,
-   "quant": "Q4_0 (QAT)",
-   "license": "Apache-2.0",
-   "context_native": 262144,
-   "tiers": [
-    "pc-gpu"
-   ],
-   "summary": "El modelo más grande del catálogo. Mezcla de expertos: solo 4 000 M de parámetros activos por token, así que es ágil para su tamaño, pero ocupa ~14 GB (necesita ~16 GB de VRAM, o GPU parcial con 32 GB de RAM).",
-   "languages": "Multilingüe (incluye japonés, inglés y español)",
-   "tags": [
-    "máxima calidad",
-    "oficial"
-   ],
-   "arch": "gemma4"
+   "arch": "hunyuan-dense"
   }
  ],
  "profiles": {
@@ -228,7 +134,7 @@
    "quality": "balanced",
    "ocr_japanese": "ppocr",
    "inpaint": "fast",
-   "default_model": "qwen3.5-2b-q4km"
+   "default_model": "hy-mt3-1.8b-q4km"
   },
   "mid": {
    "id": "mid",
@@ -239,7 +145,7 @@
    "quality": "balanced",
    "ocr_japanese": "manga-ocr",
    "inpaint": "fast",
-   "default_model": "qwen3.5-4b-q4km"
+   "default_model": "hy-mt3-1.8b-q4km"
   },
   "high": {
    "id": "high",
@@ -250,7 +156,7 @@
    "quality": "max",
    "ocr_japanese": "manga-ocr",
    "inpaint": "fast",
-   "default_model": "qwen3.5-9b-q4km"
+   "default_model": "hy-mt3-7b-q4km"
   },
   "pc-gpu": {
    "id": "pc-gpu",
@@ -261,14 +167,12 @@
    "quality": "max",
    "ocr_japanese": "manga-ocr",
    "inpaint": "lama",
-   "default_model": "qwen3.5-9b-q4km"
+   "default_model": "hy-mt3-7b-q4km"
   }
  },
  "arch_kv_factor": {
-  "qwen35": 0.3,
-  "qwen3": 1.0,
-  "gemma4": 0.4,
-  "gemma3": 0.4,
-  "llama": 1.0
+  "llama": 1.0,
+  "hunyuan-dense": 2.0,
+  "hy_v3": 1.0
  }
 }

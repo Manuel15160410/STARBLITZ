@@ -17,8 +17,6 @@ from starblitz_engine.llm import catalog as c  # noqa: E402
 
 def main() -> None:
     models = [m.to_dict() for m in c.CATALOG]
-    for m, raw in zip(c.CATALOG, models):
-        raw["arch"] = "qwen35" if m.family == "qwen3.5" else m.family
     profiles = {k: {"id": p.id, "label": p.label, "description": p.description, "context": p.context, "vision_llm": p.vision_llm,
                     "quality": p.quality, "ocr_japanese": p.ocr_japanese, "inpaint": p.inpaint, "default_model": p.default_model}
                 for k, p in c.PROFILES.items()}
@@ -44,7 +42,7 @@ def main() -> None:
                     cases["fit"].append({"need": need, "ram": ram, "vram": vram, "mobile": mobile, "out": c.fit_model(need, ram, vram, mobile=mobile)})
     for m in c.CATALOG:
         for ctx in (4096, 8192, 12288):
-            arch = "qwen35" if m.family == "qwen3.5" else m.family
+            arch = m.arch or m.family
             cases["estimate"].append({"size": m.file.size, "params": m.params_b, "ctx": ctx, "mm": m.mmproj.size if m.mmproj else 0,
                                       "arch": arch, "out": c.estimate_memory_gb(m.file.size, m.params_b, ctx, m.mmproj.size if m.mmproj else 0, arch)})
     for lic in ("apache-2.0", "MIT", "gemma", "llama3.1", "cc-by-nc-4.0", "other", "", "desconocida", "weird-license", "openrail++", "research-only"):

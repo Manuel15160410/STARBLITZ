@@ -1,12 +1,21 @@
 """Catálogo curado de modelos de traducción y perfiles de rendimiento.
 
-Todos los modelos son de pesos abiertos con licencia Apache‑2.0 y están publicados en
-Hugging Face en formato GGUF cuantizado (Q4/Q5; las versiones «QAT» de Gemma 4 se entrenaron
-ya conscientes de la cuantización a 4 bits, por lo que conservan casi toda la calidad).
-Los modelos de TRADUCCIÓN dedicados (Hy‑MT2) usan
-el formato de texto plano (`translate/plain.py`). No se recomiendan por defecto hasta medirlos en el teléfono.
-Los tamaños son los reales de los archivos en el repositorio (noviembre 2026); antes de
-instalar, la app vuelve a consultar el repositorio y verifica tamaño y SHA‑256 del archivo.
+Desde el PR «motor Hy-MT» (2026-12-14) el catálogo contiene **solo modelos de traducción dedicados de
+Tencent Hunyuan (familia Hy-MT)**: pesos abiertos con licencia Apache-2.0 y repositorios GGUF
+cuantizados publicados por el propio autor. Las familias generalistas (Qwen, Gemma) quedaron fuera
+del catálogo: rinden peor en traducción y ninguno de sus números las acercaba a un dedicado.
+
+Todos los modelos se sirven con el formato nativo de Hy-MT (`translate/plain.py`, familia «hymt»):
+una llamada por página, numeración `[n]`, glosario con la plantilla oficial «Reference the following
+translations» y, si hay página anterior, la plantilla oficial de «Background Information».
+
+Los tamaños son los reales de los archivos en Hugging Face (comprobados por API el 2026-12-14);
+antes de instalar, la app vuelve a consultar el repositorio y verifica tamaño y SHA-256 del archivo.
+
+**Calidad: ninguna medición propia.** Las cifras de Hy-MT3 («-43 % de errores de traducción,
+-74 % de omisiones frente a Hy-MT2», WMT/FLORES) son **del autor** ([AUTOR], arXiv 2611.27673); la
+única medida de STARBLITZ es la de Hy-MT2-1.8B en PC (39/56 segmentos ja/ko, corpus del banco de
+pruebas). Nada está validado en hardware real: versión pre-release hasta las pruebas del titular.
 
 Un modelo del catálogo no es obligatorio: el usuario puede buscar y añadir cualquier GGUF de
 Hugging Face. El catálogo solo decide qué *recomendar* según el dispositivo.
@@ -42,8 +51,9 @@ class CuratedModel:
     context_native: int
     tiers: tuple[Tier, ...]  # perfiles para los que se recomienda
     summary: str
-    languages: str = "201 idiomas, incluidos japonés, inglés y español"
+    languages: str = "102 idiomas, incluidos japonés, coreano, chino, inglés y español"
     tags: tuple[str, ...] = field(default_factory=tuple)
+    arch: str = ""           # arquitectura GGUF tal como la publica Hugging Face (factor de caché KV)
 
     @property
     def total_bytes(self) -> int:
@@ -56,88 +66,64 @@ class CuratedModel:
             "mmproj": self.mmproj.path if self.mmproj else None, "mmproj_size": self.mmproj.size if self.mmproj else 0,
             "quant": self.quant, "license": self.license, "context_native": self.context_native,
             "tiers": list(self.tiers), "summary": self.summary, "languages": self.languages, "tags": list(self.tags),
+            "arch": self.arch,
         }
 
 
 CATALOG: tuple[CuratedModel, ...] = (
     CuratedModel(
-        id="qwen3.5-2b-q4km", label="Qwen 3.5 2B", family="qwen3.5", params_b=2.0, active_b=2.0,
-        repo="unsloth/Qwen3.5-2B-GGUF", file=FileRef("Qwen3.5-2B-Q4_K_M.gguf", 1_280_835_840),
-        mmproj=FileRef("mmproj-F16.gguf", 668_227_264), quant="Q4_K_M", license="Apache-2.0", context_native=262_144,
-        tiers=("low",),
-        summary="El más ligero que recomendamos: para móviles de gama baja y equipos sin GPU. Un modelo de 2 000 M de "
-                "parámetros es limitado en diálogos largos o con mucho argot; conviene revisar más líneas.",
-        tags=("ligero", "móvil"),
+        id="hy-mt3-1.8b-q4km", label="Hy-MT3 1.8B", family="hy-mt3", params_b=1.8, active_b=1.8,
+        repo="tencent/Hy-MT3-1.8B-GGUF", file=FileRef("Hy-MT3-1.8B-Q4_K_M.gguf", 1_348_432_160),
+        mmproj=None, quant="Q4_K_M", license="Apache-2.0", context_native=8192, arch="hunyuan-dense",
+        tiers=("low", "mid"),
+        summary="El recomendado para teléfonos y equipos sin GPU: 1,35 GB de descarga. Modelo de traducción "
+                "dedicado (Tencent Hunyuan), no generalista: el autor declara un 43 % menos de errores de "
+                "traducción y un 74 % menos de omisiones que Hy-MT2, y lo ha optimizado para corregir errores "
+                "de OCR en traducción de imágenes. **Sin medición propia todavía** (pre-release). Un modelo de "
+                "1 800 M es limitado en modismos y humor: revisa más líneas.",
+        tags=("ligero", "móvil", "recomendado"),
     ),
     CuratedModel(
-        id="qwen3.5-4b-q4km", label="Qwen 3.5 4B", family="qwen3.5", params_b=4.0, active_b=4.0,
-        repo="unsloth/Qwen3.5-4B-GGUF", file=FileRef("Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888),
-        mmproj=FileRef("mmproj-F16.gguf", 672_423_616), quant="Q4_K_M", license="Apache-2.0", context_native=262_144,
-        tiers=("mid",),
-        summary="Punto de equilibrio para móviles de gama media y portátiles modestos. Familia con especial énfasis en "
-                "japonés, chino y coreano; cabe en un teléfono de 6 GB de RAM.",
-        tags=("equilibrado", "móvil"),
+        id="hy-mt3-7b-q4km", label="Hy-MT3 7B", family="hy-mt3", params_b=7.0, active_b=7.0,
+        repo="tencent/Hy-MT3-7B-GGUF", file=FileRef("Hy-MT3-7B-Q4_K_M.gguf", 5_145_531_232),
+        mmproj=None, quant="Q4_K_M", license="Apache-2.0", context_native=8192, arch="hunyuan-dense",
+        tiers=("high", "pc-gpu"),
+        summary="Para teléfonos de gama alta (10 GB de RAM o más) y PC con GPU: 5,15 GB. Entra entero en una "
+                "GPU de 8 GB y en CPU necesita unos 8 GB de memoria. El autor lo sitúa muy por encima de los "
+                "generalistas de su tamaño en traducción; **sin medición propia todavía**.",
+        tags=("equilibrado", "recomendado"),
     ),
     CuratedModel(
-        id="hy-mt2-1.8b-q4km", label="Hy-MT2 1.8B (traducción dedicada)", family="hy-mt2",
-        params_b=1.8, active_b=1.8, repo="tencent/Hy-MT2-1.8B-GGUF", file=FileRef("Hy-MT2-1.8B-Q4_K_M.gguf", 1_133_080_448),
-        mmproj=None, quant="Q4_K_M", license="Apache-2.0", context_native=8_192, tiers=(),
-        summary="Modelo de traducción dedicado de Tencent (1,1 GB) con licencia Apache-2.0 y 33 idiomas, incluidos japonés, coreano y español. "
-                "En las pruebas en PC fue más fiel y mucho más rápido que Qwen 2B. Admite terminología "
-                "(glosario). Sin medir aún en el teléfono.",
-        languages="33 idiomas (japonés, coreano, inglés, español…)", tags=("traducción dedicada", "licencia permisiva", "móvil"),
-    ),
-    CuratedModel(
-        id="qwen3.5-4b-q5km", label="Qwen 3.5 4B (Q5, más precisión)", family="qwen3.5", params_b=4.0, active_b=4.0,
-        repo="unsloth/Qwen3.5-4B-GGUF", file=FileRef("Qwen3.5-4B-Q5_K_M.gguf", 3_143_656_608),
-        mmproj=FileRef("mmproj-F16.gguf", 672_423_616), quant="Q5_K_M", license="Apache-2.0", context_native=262_144,
-        tiers=(), summary="Misma base que el 4B con cuantización Q5: un 15 % más grande y algo más fiel.",
+        id="hy-mt3-7b-q8_0", label="Hy-MT3 7B (Q8, más precisión)", family="hy-mt3", params_b=7.0, active_b=7.0,
+        repo="tencent/Hy-MT3-7B-GGUF", file=FileRef("Hy-MT3-7B-Q8_0.gguf", 8_725_748_608),
+        mmproj=None, quant="Q8_0", license="Apache-2.0", context_native=8192, arch="hunyuan-dense",
+        tiers=(),
+        summary="La misma 7B sin cuantizar a 4 bits: algo más fiel, 8,73 GB de descarga y ~11 GB de memoria. "
+                "Para PC con 12 GB de VRAM o más (o 16 GB de RAM sin GPU); en el teléfono no cabe.",
         tags=("precisión",),
     ),
     CuratedModel(
-        id="gemma4-e2b-qat", label="Gemma 4 E2B (QAT 4 bits)", family="gemma4", params_b=5.1, active_b=2.3,
-        repo="google/gemma-4-E2B-it-qat-q4_0-gguf", file=FileRef("gemma-4-E2B_q4_0-it.gguf", 3_349_516_256),
-        mmproj=FileRef("gemma-4-E2B-it-mmproj.gguf", 986_833_664), quant="Q4_0 (QAT)", license="Apache-2.0",
-        context_native=131_072, tiers=(),
-        summary="Modelo compacto de Google entrenado ya para 4 bits (QAT), que conserva más calidad que una "
-                "cuantización posterior. Ocupa más disco que su tamaño efectivo por sus tablas de embeddings.",
-        languages="Multilingüe (incluye japonés, inglés y español)", tags=("ligero", "móvil", "oficial"),
+        id="hy-mt3-30b-a3b-q4km", label="Hy-MT3 30B-A3B (MoE)", family="hy-mt3", params_b=30.0, active_b=3.0,
+        repo="tencent/Hy-MT3-30B-A3B-GGUF", file=FileRef("Hy-MT3-30B-A3B-Q4_K_M.gguf", 19_502_694_048),
+        mmproj=None, quant="Q4_K_M", license="Apache-2.0", context_native=8192, arch="hy_v3",
+        tiers=("pc-gpu",),
+        summary="El mayor del catálogo y el más exigente: mezcla de expertos con solo 3 000 M de parámetros "
+                "activos, pero 19,5 GB de descarga y ~21 GB de memoria. En un PC con GPU de 16–24 GB funciona "
+                "híbrido (parte en la RAM). El autor declara el mejor resultado global de todos los modelos "
+                "evaluados en modo sin razonamiento; **carga y rendimiento sin verificar en nuestra build de "
+                "llama.cpp: trátalo como experimental**.",
+        languages="102 idiomas, incluidos japonés, coreano, chino, inglés y español", tags=("máxima calidad", "experimental"),
     ),
     CuratedModel(
-        id="gemma4-e4b-qat", label="Gemma 4 E4B (QAT 4 bits)", family="gemma4", params_b=7.5, active_b=4.5,
-        repo="google/gemma-4-E4B-it-qat-q4_0-gguf", file=FileRef("gemma-4-E4B_q4_0-it.gguf", 5_154_941_280),
-        mmproj=FileRef("gemma-4-E4B-it-mmproj.gguf", 991_552_256), quant="Q4_0 (QAT)", license="Apache-2.0",
-        context_native=131_072, tiers=(),
-        summary="Alternativa de Google a Qwen 4B (QAT de 4 bits). Más pesada en disco; compárala con Qwen 4B en tu "
-                "propio material con «Comparar modelos».",
-        languages="Multilingüe (incluye japonés, inglés y español)", tags=("oficial",),
-    ),
-    CuratedModel(
-        id="qwen3.5-9b-q4km", label="Qwen 3.5 9B", family="qwen3.5", params_b=9.0, active_b=9.0,
-        repo="unsloth/Qwen3.5-9B-GGUF", file=FileRef("Qwen3.5-9B-Q4_K_M.gguf", 5_680_522_464),
-        mmproj=FileRef("mmproj-F16.gguf", 918_166_080), quant="Q4_K_M", license="Apache-2.0", context_native=262_144,
-        tiers=("high", "pc-gpu"),
-        summary="Recomendado para PC con GPU de 6–8 GB y móviles de gama alta (10 GB de RAM o más): el mayor modelo "
-                "denso que cabe cómodamente en esa memoria. Familia con especial énfasis en japonés, chino y coreano.",
-        tags=("recomendado",),
-    ),
-    CuratedModel(
-        id="gemma4-12b-qat", label="Gemma 4 12B (QAT 4 bits)", family="gemma4", params_b=12.0, active_b=12.0,
-        repo="google/gemma-4-12B-it-qat-q4_0-gguf", file=FileRef("gemma-4-12b-it-qat-q4_0.gguf", 6_975_879_296),
-        mmproj=FileRef("mmproj-gemma-4-12b-it-qat-q4_0.gguf", 175_115_616), quant="Q4_0 (QAT)", license="Apache-2.0",
-        context_native=131_072, tiers=("pc-gpu",),
-        summary="Modelo de Google (QAT de 4 bits) para PC con 10 GB de VRAM o más. Compáralo con Qwen 9B en tu propio "
-                "material con «Comparar modelos».",
-        languages="Multilingüe (incluye japonés, inglés y español)", tags=("calidad", "oficial"),
-    ),
-    CuratedModel(
-        id="gemma4-26b-a4b-qat", label="Gemma 4 26B‑A4B (MoE, QAT 4 bits)", family="gemma4", params_b=26.0, active_b=4.0,
-        repo="google/gemma-4-26B-A4B-it-qat-q4_0-gguf", file=FileRef("gemma-4-26B_q4_0-it.gguf", 14_439_363_584),
-        mmproj=FileRef("gemma-4-26B-it-mmproj.gguf", 1_194_828_160), quant="Q4_0 (QAT)", license="Apache-2.0",
-        context_native=262_144, tiers=("pc-gpu",),
-        summary="El modelo más grande del catálogo. Mezcla de expertos: solo 4 000 M de parámetros activos por token, "
-                "así que es ágil para su tamaño, pero ocupa ~14 GB (necesita ~16 GB de VRAM, o GPU parcial con 32 GB de RAM).",
-        languages="Multilingüe (incluye japonés, inglés y español)", tags=("máxima calidad", "oficial"),
+        id="hy-mt2-1.8b-q4km", label="Hy-MT2 1.8B", family="hy-mt2", params_b=1.8, active_b=1.8,
+        repo="tencent/Hy-MT2-1.8B-GGUF", file=FileRef("Hy-MT2-1.8B-Q4_K_M.gguf", 1_133_080_448),
+        mmproj=None, quant="Q4_K_M", license="Apache-2.0", context_native=8192, arch="hunyuan-dense",
+        tiers=(),
+        summary="Generación anterior, conservada como alternativa: **es el único modelo de traducción medido "
+                "por STARBLITZ** (39/56 segmentos de ja/ko frente a 30/56 del mejor generalista probado, PC con "
+                "CPU; banco de pruebas del 2026-11-08). Hy-MT3-1.8B es más reciente y debería ser la primera "
+                "opción; esta queda para comparar en tu propio material con «Comparar modelos».",
+        languages="33 idiomas (japonés, coreano, chino, inglés, español…)", tags=("medido", "alternativa"),
     ),
 )
 
@@ -163,13 +149,14 @@ class Profile:
 
 PROFILES: dict[Tier, Profile] = {
     "low": Profile("low", "Gama baja", "Móvil con ≤ 5 GB de RAM o PC sin GPU y con poca memoria. "
-                   "Una sola pasada de traducción y OCR ligero.", 4096, False, "balanced", "ppocr", "fast", "qwen3.5-2b-q4km"),
-    "mid": Profile("mid", "Gama media", "Móvil con 6–8 GB de RAM o portátil sin GPU dedicada.", 6144, False, "balanced",
-                   "manga-ocr", "fast", "qwen3.5-4b-q4km"),
-    "high": Profile("high", "Gama alta", "Móvil con 10 GB de RAM o más, o PC con mucha RAM sin GPU dedicada.", 8192, False, "max",
-                    "manga-ocr", "fast", "qwen3.5-9b-q4km"),
-    "pc-gpu": Profile("pc-gpu", "PC con GPU dedicada", "Equipo con tarjeta gráfica de 6 GB de VRAM o más.", 12288, True, "max",
-                      "manga-ocr", "lama", "qwen3.5-9b-q4km"),
+                   "Una sola pasada de traducción y OCR ligero.", 4096, False, "balanced", "ppocr", "fast",
+                   "hy-mt3-1.8b-q4km"),
+    "mid": Profile("mid", "Gama media", "Móvil con 6–8 GB de RAM o portátil sin GPU dedicada.", 6144, False,
+                   "balanced", "manga-ocr", "fast", "hy-mt3-1.8b-q4km"),
+    "high": Profile("high", "Gama alta", "Móvil con 10 GB de RAM o más, o PC con mucha RAM sin GPU dedicada.",
+                    8192, False, "max", "manga-ocr", "fast", "hy-mt3-7b-q4km"),
+    "pc-gpu": Profile("pc-gpu", "PC con GPU dedicada", "Equipo con tarjeta gráfica de 6 GB de VRAM o más.",
+                      12288, True, "max", "manga-ocr", "lama", "hy-mt3-7b-q4km"),
 }
 
 
@@ -198,9 +185,9 @@ def pick_default(tier: Tier, vram_gb: float = 0.0) -> str:
     """Modelo recomendado para el perfil; en PC con mucha VRAM sube de escalón."""
     if tier == "pc-gpu":
         if vram_gb >= 18:
-            return "gemma4-26b-a4b-qat"
+            return "hy-mt3-30b-a3b-q4km"
         if vram_gb >= 10:
-            return "gemma4-12b-qat"
+            return "hy-mt3-7b-q4km"
     return PROFILES[tier].default_model
 
 
@@ -208,13 +195,20 @@ def pick_default(tier: Tier, vram_gb: float = 0.0) -> str:
 # Compatibilidad con el dispositivo
 # ---------------------------------------------------------------------------
 
-# Fracción de caché KV respecto a un transformador denso clásico. Qwen 3.5 usa atención lineal en la
-# mayoría de capas y Gemma 4 atención de ventana deslizante, así que su caché es mucho menor.
-ARCH_KV_FACTOR = {"qwen35": 0.3, "qwen3": 1.0, "gemma4": 0.4, "gemma3": 0.4, "llama": 1.0}
+# Fracción de caché KV respecto a un transformador denso clásico (la fórmula de
+# ``estimate_memory_gb`` supone 0,018 GB por 1 000 tokens y por 1 000 M de parámetros).
+# Valores deducidos de las ``config.json`` publicadas (capas × cabezas KV × dimensión):
+#   - hunyuan-dense (Hy-MT 1.8B y 7B): 32 capas; 1.8B = 4 cabezas KV (KV real ≈ 0,40 GB a 6 k tokens →
+#     factor 2,0); 7B = 8 cabezas KV (≈ 1,6 GB a 12 k → factor 1,0). Se usa 2,0, el del modelo pequeño,
+#     que es el que más aprieta la memoria; la sobreestimación en la 7B no cambia ningún veredicto.
+#   - hy_v3 (Hy-MT3-30B-A3B, MoE): 48 capas y 4 cabezas KV → ≈ 1,2 GB a 12 k tokens.
+#   - llama (referencia para lo que instale el usuario a mano): transformer clásico, factor 1,0.
+# Cualquier otra arquitectura usa el valor por defecto 1,0 (estimación conservadora).
+ARCH_KV_FACTOR = {"llama": 1.0, "hunyuan-dense": 2.0, "hy_v3": 1.0}
 
 
 def estimate_memory_gb(size_bytes: int, params_b: float, context: int, mmproj_bytes: int = 0,
-                       arch: str = "") -> float:
+                        arch: str = "") -> float:
     """Memoria necesaria: pesos + caché KV (aprox. proporcional a parámetros y contexto) + búferes de cálculo."""
     weights = size_bytes / GIB
     kv = (context / 1000) * 0.018 * max(params_b, 0.5) * ARCH_KV_FACTOR.get(arch, 1.0)
@@ -246,13 +240,17 @@ def fit_model(need_gb: float, ram_gb: float, vram_gb: float, *, mobile: bool = F
 # Licencias
 # ---------------------------------------------------------------------------
 
-_PERMISSIVE = ("apache-2.0", "mit", "bsd-3-clause", "bsd-2-clause", "isc", "unlicense", "cc0-1.0", "cc-by-4.0", "openrail++")
+_PERMISSIVE = ("apache-2.0", "mit", "bsd-3-clause", "bsd-2-clause", "isc", "unlicense", "cc0-1-0", "cc-by-4.0", "openrail++")
 _WITH_TERMS = ("gemma", "llama", "openrail", "bigscience", "cc-by-sa", "mistral", "other", "creativeml", "deepseek", "qwen")
 _RESTRICTED = ("nc", "research", "non-commercial", "noncommercial")
 
 
 def license_info(license_id: str) -> dict:
-    """Clasifica la licencia de un modelo: permisiva, con condiciones de uso o restringida/desconocida."""
+    """Clasifica la licencia de un modelo: permisiva, con condiciones de uso o restringida/desconocida.
+
+    Clasifica licencias de repositorios de Hugging Face que el usuario puede instalar por su cuenta
+    (el catálogo ya no ofrece Qwen ni Gemma; esas palabras solo reconocen su licencia, no los modelos).
+    """
     lic = (license_id or "").lower().strip()
     if not lic or lic == "desconocida":
         return {"id": license_id or "desconocida", "class": "unknown",

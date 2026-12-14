@@ -1,5 +1,10 @@
 # Investigación de modelos de OCR y traducción
 
+> **⚠️ Nota de 2026-12-14:** las medidas de Qwen y Gemma de este documento son un **registro histórico real** (se
+> ejecutaron en su momento). Por decisión del titular, **Qwen y Gemma ya no están en el catálogo**: el catálogo actual es
+> solo familia Hy-MT de Tencent (ver [MODELOS](MODELOS.md)). Hy-MT3 (arXiv 2611.27673, noviembre de 2026) es la
+> generación actual de la familia: 102 idiomas y, según su autor, −43 % de errores de traducción frente a Hy-MT2.
+
 > **Actualización 2026-11-12:** investigación de candidatos nuevos (PC y Android), licencias verificadas, benchmark común y diseño de los
 > dos apartados en [MODELOS-TRADUCCION-PC-ANDROID](MODELOS-TRADUCCION-PC-ANDROID.md). Lo de abajo queda como registro de las fases anteriores.
 

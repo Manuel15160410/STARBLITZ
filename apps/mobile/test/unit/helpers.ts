@@ -20,10 +20,10 @@ import type { LlmRuntime } from '../../src/engine/translate/runtime';
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const enc = (s: string) => new Blob([s], { type: 'image/png' });
 
-export function fakeModel(id = 'qwen3.5-4b', vision = false): InstalledModel {
+export function fakeModel(id = 'modelo-generico-4b', vision = false): InstalledModel {
   return {
     id, label: id, repo: 'org/' + id, revision: 'main', files: [id + '.gguf'], mmproj: vision ? 'mmproj.gguf' : null, size: 2.5e9, quant: 'Q4_K_M',
-    license: 'apache-2.0', license_info: { id: 'apache-2.0', class: 'permissive', note: '' }, arch: 'qwen3', params_b: 4, context_native: 32768,
+    license: 'apache-2.0', license_info: { id: 'apache-2.0', class: 'permissive', note: '' }, arch: 'llama', params_b: 4, context_native: 32768,
     source: 'curated', installed_at: 1, vision, fit: { fits: 'yes', speed: 'medium', need_gb: 3, tight: false, note: '' }, active: true,
   };
 }
