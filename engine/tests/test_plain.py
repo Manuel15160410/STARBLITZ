@@ -72,10 +72,10 @@ def _go(tr, project, page, prev=None):
 def test_family_detection():
     assert mt_family("tencent/Hy-MT2-1.8B-GGUF Hy-MT2-1.8B-Q4_K_M.gguf") == "hymt"
     assert mt_family("HY-MT1.5-1.8B") == "hymt"
-    assert mt_family("qwen3.5-4b-q4km") == "generic"
+    assert mt_family("modelo-generico-4b-q4km") == "generic"
     # PLaMo NO está autorizado (D3): ya no es una familia reconocida.
     assert mt_family("pfnet/plamo-3-translate-0.8b-GGUF") == "generic"
-    assert is_dedicated_mt("hy-mt2") and not is_dedicated_mt("gemma4-e2b")
+    assert is_dedicated_mt("hy-mt2") and not is_dedicated_mt("modelo-generico-e2b")
 
 
 def test_request_formats():
@@ -162,11 +162,11 @@ def test_factory_chooses_translator_by_model_family():
 
     class Lib:
         def installed(self):
-            return [Info("modelo-x", "tencent/Hy-MT2-1.8B-GGUF", ["Hy-MT2-1.8B-Q4_K_M.gguf"]), Info("qwen3.5-4b-q4km", "unsloth/Qwen3.5-4B-GGUF", ["Qwen3.5-4B-Q4_K_M.gguf"])]
+            return [Info("modelo-x", "tencent/Hy-MT2-1.8B-GGUF", ["Hy-MT2-1.8B-Q4_K_M.gguf"]), Info("modelo-generico-4b", "fake-org/Tiny-MT-GGUF", ["Tiny-Q4_K_M.gguf"])]
 
     s = TranslationSettings()
     assert isinstance(make_translator(FakeClient(), "modelo-x", s, Lib()), PlainTranslator)
-    assert isinstance(make_translator(FakeClient(), "qwen3.5-4b-q4km", s, Lib()), ContextualTranslator)
+    assert isinstance(make_translator(FakeClient(), "modelo-generico-4b", s, Lib()), ContextualTranslator)
     assert isinstance(make_translator(FakeClient(), "hy-mt2-1.8b-q4km", s, None), PlainTranslator)
 
 
@@ -193,7 +193,7 @@ def test_default_client_without_plain_support_says_so():
 
 
 def test_external_json_requests_are_bounded_and_without_reasoning():
-    """Regresión (2026-11-09): con un servidor compatible con OpenAI, Qwen3.5 razonaba y generó >8 500 tokens en una página."""
+    """Regresión (2026-11-09): con un servidor compatible con OpenAI, un modelo generalista razonaba y generó >8 500 tokens en una página."""
     from starblitz_engine.translate.llm import JSON_MAX_TOKENS, OpenAICompatibleClient
 
     c = OpenAICompatibleClient(LLMSettings(provider="openai", base_url="http://127.0.0.1:1/v1"))

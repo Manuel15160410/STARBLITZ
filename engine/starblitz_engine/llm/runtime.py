@@ -66,6 +66,17 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+def server_threads(hw) -> int:
+    """Hilos de generación de `llama-server` en PC: núcleos FÍSICOS (los lógicos rinden menos en llama.cpp), entre 4 y 16.
+
+    `core/hardware.py` informa los dos («cores» físicos y «threads» lógicos). Si un equipo solo diera los lógicos, se usa la mitad.
+    En el móvil la cuenta es otra (los núcleos de bajo consumo frenan al conjunto): `models/runtime.ts → llamaThreads`."""
+    physical = getattr(hw, "cores", 0) or 0
+    if physical:
+        return max(4, min(physical, 16))
+    return max(4, (getattr(hw, "threads", 0) or 0) // 2)
+
+
 class LlamaRuntime:
     WATCH_INTERVAL_S = 15.0
 
@@ -200,7 +211,7 @@ class LlamaRuntime:
         need = estimate_memory_gb(model.size, model.params_b or 4.0, ctx, 0, model.arch)
         verdict = fit_model(need, hw.ram_mb / 1024, vram)
         cmd = [str(exe), "-m", str(self.library.model_path(model_id)), "--host", "127.0.0.1", "--port", str(port),
-               "--api-key", key, "-c", str(ctx), "--parallel", "1"]
+               "--api-key", key, "-c", str(ctx), "--parallel", "1", "-t", str(server_threads(hw))]
         if verdict["fits"] == "gpu":
             cmd += ["-ngl", "99"]
         elif verdict["fits"] == "cpu":
@@ -209,7 +220,9 @@ class LlamaRuntime:
         if level in ("full", "basic"):
             cmd += ["--jinja"]
         if level == "full":
-            cmd += ["--no-webui", "--reasoning-budget", "0"]
+            # KV cuantizado: con Hy-MT-1.8B baja la caché de ~0,40 GB a ~0,20 GB a 6 k tokens. En builds antiguos de llama.cpp
+            # estas opciones no existen y el reintento basic/bare las descarta. -ub 512: prefill en lotes físicos de 512 tokens.
+            cmd += ["--no-webui", "--reasoning-budget", "0", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "-ub", "512"]
             mm = self.library.mmproj_path(model_id)
             if s.use_vision and mm is not None and verdict["fits"] in ("gpu", "hybrid"):
                 cmd += ["--mmproj", str(mm)]

@@ -1,6 +1,7 @@
 """Comprobaciones automáticas de cada traducción y descripción de los problemas para la llamada de reparación.
 
-Origen (medido el 2026-11-09 con un capítulo real y Qwen3.5-4B): el traductor asignaba las respuestas solo por número, así que
+Origen (medido el 2026-11-09 con un capítulo real y un modelo generalista de la época; Qwen3.5-4B ya no está en el
+catálogo): el traductor asignaba las respuestas solo por número, así que
 cuando el modelo se confundía (p. ej. traducía la página SIGUIENTE, que va como contexto) las traducciones caían en globos que
 no les correspondían o se inventaban; además aparecía «vosotros» con es-419, nombres propios traducidos («Queens» → «Reyes») y
 mayúsculas al azar. Estas reglas son GENERALES (no dependen de ninguna página) y existen igual en `translate/quality.ts`
