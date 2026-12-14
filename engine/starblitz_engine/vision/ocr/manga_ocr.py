@@ -18,7 +18,7 @@ import numpy as np
 
 from ...core.onnx import Device, create_session
 from ..detector import DetectedBlock
-from .base import OCRResult, crop_bbox
+from .base import OCRResult, crop_bbox, white_outside_mask
 
 log = logging.getLogger(__name__)
 
@@ -49,10 +49,12 @@ class MangaOCREngine:
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------
-    def recognize(self, img_bgr: np.ndarray, block: DetectedBlock) -> OCRResult:
+    def recognize(self, img_bgr: np.ndarray, block: DetectedBlock, mask: np.ndarray | None = None) -> OCRResult:
         crop = crop_bbox(img_bgr, block.bbox, pad=max(2, int(block.line_size * 0.15)))
         if crop.size == 0:
             return OCRResult("", 0.0, self.id)
+        if mask is not None:
+            crop = white_outside_mask(crop, crop_bbox(mask, block.bbox, pad=max(2, int(block.line_size * 0.15))))
         pixel_values = _preprocess(crop)
         with self._lock:
             hidden = self.encoder.run(None, {self._enc_in: pixel_values})[0]

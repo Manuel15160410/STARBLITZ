@@ -18,7 +18,7 @@ import { guessFromBlocks, guessFromText } from './langid';
 import { detectPanels, readingOrder } from './layout';
 import { type MangaOcrFiles, MangaOcrEngine } from './ocr/mangaOcr';
 import { PaddleOcrEngine } from './ocr/ppocr';
-import type { OcrEngine } from './ocr/base';
+import { markOcrSuspect, type OcrEngine } from './ocr/base';
 import { makeRegion, separateLayouts, splitLines } from './regions';
 import { blockArea, type Box, type DetectedBlock } from './types';
 
@@ -104,10 +104,36 @@ export class VisionService implements VisionPort {
           console.error('No se pudo cargar Manga OCR; se usa PP-OCR.', e);
         }
       }
-      engine ??= await PaddleOcrEngine.create(cv, await this.assets.ppocr(lang), lang);
+      engine ??= await this.ppocrFor(lang);
       this.ocr.set(key, engine); // si Manga OCR falló, queda PP-OCR guardado bajo su clave y no se reintenta en cada página
     }
     return engine;
+  }
+
+  private async ppocrFor(lang: string): Promise<OcrEngine> {
+    const cv = await this.runtime();
+    const key = `ppocr-${lang}`;
+    let engine = this.ocr.get(key);
+    if (!engine) {
+      engine = await PaddleOcrEngine.create(cv, await this.assets.ppocr(lang), lang);
+      this.ocr.set(key, engine);
+    }
+    return engine;
+  }
+
+  /** Clave de caché del motor que se usa para este idioma (igual que `engineFor`). */
+  private async ocrKeyFor(lang: string): Promise<string> {
+    return lang === 'ja' && (await this.assets.hasMangaOcr()) ? 'manga-ocr' : `ppocr-${lang}`;
+  }
+
+  /**
+   * El OTRO motor, para reintentar UNA región que el primero dejó vacía; `null` si no hay alternativa
+   * (el móvil lleva un solo PP-OCR multilingüe, así que para el resto de idiomas no hay otro motor).
+   */
+  private async fallbackEngineFor(key: string, lang: string): Promise<OcrEngine | null> {
+    if (key === 'manga-ocr') return this.ppocrFor(lang); // Manga OCR → PP-OCR del idioma
+    if (lang === 'ja' && (await this.assets.hasMangaOcr())) return this.engineFor('ja'); // PP-OCR japonés → Manga OCR
+    return null;
   }
 
   private async lamaEngine(): Promise<LamaInpainter | null> {
@@ -173,10 +199,26 @@ export class VisionService implements VisionPort {
       const medianLine = blocks.length ? median(blocks.map((b) => b.lineSize)) : 0;
       const regions: Region[] = [];
       const centers = blocks.map((b) => [(b.bbox[0] + b.bbox[2]) / 2, (b.bbox[1] + b.bbox[3]) / 2] as [number, number]);
+      // Lote por página: una sola ronda de inferencias para todos los bloques (mismo mapa recorte → región).
+      const reads = engine.recognizeBlocks ? await engine.recognizeBlocks(img, blocks, mask)
+        : await Promise.all(blocks.map((b) => engine.recognize(img, b, mask)));
+      let fallback: OcrEngine | null = null;
+      let fallbackChecked = false;
       for (const [rank, bi] of order.entries()) {
         if (signal?.aborted) throw new CancelledError();
         const block = blocks[bi];
-        const ocr = await engine.recognize(img, block);
+        let ocr = reads[bi];
+        if (!ocr.text.trim()) {
+          if (!fallbackChecked) {
+            // Una lectura vacía puede ser del motor, no del texto: se reintenta UNA vez con el otro.
+            fallback = await this.fallbackEngineFor(await this.ocrKeyFor(input.lang), input.lang);
+            fallbackChecked = true;
+          }
+          if (fallback) {
+            const retry = await fallback.recognize(img, block, mask);
+            if (retry.text.trim()) ocr = retry;
+          }
+        }
         const region = makeRegion(cv, {
           img, mask, block, text: ocr.text, confidence: ocr.confidence, engine: ocr.engine, order: rank, medianLine, sfx: input.sfx, pageHeight: input.pageHeight,
           others: centers.filter((_, k) => k !== bi),
@@ -187,6 +229,9 @@ export class VisionService implements VisionPort {
           region.flags = [...new Set([...region.flags, 'ocr_empty'])].sort();
           region.status = 'review';
           region.note = 'El OCR no pudo leer este texto: escríbelo a mano o vuelve a leer el área.';
+        } else {
+          // Confianza baja: el traductor ya trata «ocr_suspect» como duda y no inventa la lectura.
+          [region.flags, region.note] = markOcrSuspect(region.flags, region.note, ocr.text, ocr.confidence);
         }
         regions.push(region);
       }
@@ -211,19 +256,20 @@ export class VisionService implements VisionPort {
     const detector = await this.detectorEngine();
     const cv = await this.runtime();
     const blocks: DetectedBlock[] = [];
-    let best: { img: Mat; found: DetectedBlock[] } | null = null;
+    let best: { img: Mat; mask: Mat | null; found: DetectedBlock[] } | null = null;
     try {
       for (const load of pages) {
         if (signal?.aborted) throw new CancelledError();
         const img = await decodeToBgr(cv, await load());
         const { blocks: found, mask } = await detector.detect(img);
-        mask.delete();
         blocks.push(...found);
         if (found.length && (!best || found.length > best.found.length)) {
           best?.img.delete();
-          best = { img, found };
+          best?.mask?.delete();
+          best = { img, mask, found };
         } else {
           img.delete();
+          mask.delete();
         }
         if (blocks.length >= 10) break;
       }
@@ -231,9 +277,9 @@ export class VisionService implements VisionPort {
       if (best) {
         const biggest = [...best.found].sort((a, b) => blockArea(b) - blockArea(a)).slice(0, 4);
         const engine = await this.engineFor(lang);
-        const texts: string[] = [];
-        for (const b of biggest) texts.push((await engine.recognize(best.img, b)).text);
-        const confirmed = guessFromText(texts);
+        const texts: (string | null)[] = biggest.map(() => null);
+        for (const [i, b] of biggest.entries()) texts[i] = (await engine.recognize(best.img, b, best.mask)).text;
+        const confirmed = guessFromText(texts.filter((t): t is string => t !== null)) ?? guessFromBlocks(biggest, texts).lang;
         if (confirmed && confirmed !== lang) {
           console.info(`Idioma corregido por la lectura del texto: ${lang} → ${confirmed}`);
           lang = confirmed;
@@ -242,6 +288,7 @@ export class VisionService implements VisionPort {
       return lang;
     } finally {
       best?.img.delete();
+      best?.mask?.delete();
     }
   }
 
@@ -293,11 +340,16 @@ export class VisionService implements VisionPort {
         ? median(lines.map((p) => Math.min(Math.max(...p.map((q) => q[0])) - Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1])) - Math.min(...p.map((q) => q[1])))))
         : Math.min(x2 - x1, y2 - y1) / 2;
       const block: DetectedBlock = { bbox: input.bbox, lines, vertical, confidence: 1.0, langHint: 'unknown', lineSize };
-      const ocr = await engine.recognize(img, block);
-      return makeRegion(cv, {
+      const ocr = await engine.recognize(img, block, mask);
+      const region = makeRegion(cv, {
         img, mask, block, text: ocr.text, confidence: ocr.confidence, engine: ocr.engine, order: input.order, medianLine: lineSize, sfx: input.sfx,
         pageHeight: input.pageHeight, regionId: input.regionId,
       });
+      if (ocr.text.trim()) {
+        // La relectura también se marca: la persona merece saber que la lectura es dudosa.
+        [region.flags, region.note] = markOcrSuspect([], region.note, ocr.text, ocr.confidence);
+      }
+      return region;
     } finally {
       img.delete();
       mask.delete();

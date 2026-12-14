@@ -23,6 +23,10 @@ SUPPORTED_SOURCE_LANGS = {
     "de": "Alemán",
 }
 
+# Idioma del PP-OCR genérico (PP-OCRv6 multilingüe): lectura de rescate cuando el motor
+# específico del idioma deja una región vacía.
+GENERIC_OCR_LANG = "en"
+
 
 class OCRRouter:
     """Crea y reutiliza los motores OCR (cargar un modelo cuesta segundos)."""
@@ -33,8 +37,28 @@ class OCRRouter:
         self._cache: dict[str, OCREngine] = {}
         self._lock = threading.Lock()
 
+    def key_for(self, lang: str) -> str:
+        """Clave de caché del motor que se usaría para este idioma."""
+        return "manga-ocr" if lang == "ja" and self._models.is_installed("manga-ocr") else f"ppocr-{lang}"
+
     def engine_for(self, lang: str) -> OCREngine:
-        key = "manga-ocr" if lang == "ja" and self._models.is_installed("manga-ocr") else f"ppocr-{lang}"
+        return self._engine(self.key_for(lang), lang)
+
+    def fallback_for(self, key: str, lang: str) -> OCREngine | None:
+        """El OTRO motor, para reintentar una región que el primero dejó vacía (``None`` si no hay).
+
+        Manga OCR ↔ PP-OCR del idioma en japonés; para el resto, el motor del idioma → el PP-OCR
+        genérico. Solo se usa región a región y una única vez: nunca como lectura masiva.
+        """
+        if key == "manga-ocr":
+            return self._engine(f"ppocr-{lang}", lang)
+        if lang == "ja" and self._models.is_installed("manga-ocr"):
+            return self._engine("manga-ocr", "ja")
+        if lang != GENERIC_OCR_LANG:
+            return self._engine(f"ppocr-{GENERIC_OCR_LANG}", GENERIC_OCR_LANG)
+        return None
+
+    def _engine(self, key: str, lang: str) -> OCREngine:
         with self._lock:
             if key not in self._cache:
                 self._cache[key] = self._create(key, lang)

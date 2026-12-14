@@ -37,6 +37,7 @@ from ..vision.detector import DetectedBlock, TextDetector
 from ..vision.manga_det import MangaLineDetector
 from ..vision.langid import direction_for, guess_from_blocks, guess_from_text
 from ..vision.layout import detect_panels, reading_order
+from ..vision.ocr.base import OCREngine, mark_ocr_suspect
 from ..vision.ocr.router import OCRRouter
 from .imaging import annotate_for_llm, read_bgr, read_gray, write_png
 from .runstate import STAGE_WEIGHT, RunState
@@ -335,7 +336,7 @@ class Processor:
         for pid in ids[:LANG_SAMPLE_PAGES]:
             ctx.check()
             img = read_bgr(self.store.original_path(project.id, self.store.get_page(project.id, pid)))
-            found, _mask = detector.detect(img)
+            found, mask = detector.detect(img)
             blocks += found
             if found and (best is None or len(found) > best[0]):
                 best = (len(found), img, found)
@@ -347,7 +348,8 @@ class Processor:
             _n, img, found = best
             biggest = sorted(found, key=lambda b: b.area, reverse=True)[:4]
             engine = self._ocr.engine_for(lang)
-            confirmed = guess_from_text(engine.recognize(img, b).text for b in biggest)
+            readings = [engine.recognize(img, b).text for b in biggest]
+            confirmed = guess_from_text(readings) or guess_from_blocks(biggest, readings)[0]
             if confirmed and confirmed != lang:
                 log.info("Idioma corregido por la lectura del texto: %s → %s", lang, confirmed)
                 lang = confirmed
@@ -367,12 +369,25 @@ class Processor:
         panels = detect_panels(img)
         order = reading_order([b.bbox for b in blocks], panels, project.reading_direction)
         engine = self._ocr.engine_for(project.lang)
+        key = self._ocr.key_for(project.lang)
         median_line = float(np.median([b.line_size for b in blocks])) if blocks else 0.0
         regions: list[Region] = []
         centers = [((b.bbox[0] + b.bbox[2]) / 2, (b.bbox[1] + b.bbox[3]) / 2) for b in blocks]
+        batch = getattr(engine, "recognize_blocks", None)
+        reads = batch(img, blocks, mask) if batch else [engine.recognize(img, b, mask) for b in blocks]
+        fallback: OCREngine | None = None
+        fallback_checked = False
         for rank, bi in enumerate(order):
             block = blocks[bi]
-            ocr = engine.recognize(img, block)
+            ocr = reads[bi]
+            if not ocr.text.strip():
+                if not fallback_checked:
+                    # Una lectura vacía puede ser del motor, no del texto: se reintenta UNA vez con el otro.
+                    fallback, fallback_checked = self._ocr.fallback_for(key, project.lang), True
+                if fallback is not None:
+                    retry = fallback.recognize(img, block, mask)
+                    if retry.text.strip():
+                        ocr = retry
             region = self._make_region(project, page, img, mask, block, ocr.text, ocr.confidence, ocr.engine,
                                        rank, median_line, others=[c for k, c in enumerate(centers) if k != bi])
             if not ocr.text.strip():
@@ -381,6 +396,9 @@ class Processor:
                 region.flags = sorted({*region.flags, "ocr_empty"})
                 region.status = "review"
                 region.note = "El OCR no pudo leer este texto: escríbelo a mano o vuelve a leer el área."
+            else:
+                # Confianza baja: el traductor ya trata «ocr_suspect» como duda y no inventa la lectura.
+                region.flags, region.note = mark_ocr_suspect(region.flags, region.note, ocr.text, ocr.confidence)
             regions.append(region)
         separate_layouts(regions, page.height)
         write_png(self.store.mask_path(project.id, page.id), mask, compression=6)
@@ -452,11 +470,13 @@ class Processor:
             else:
                 line_size = float(min(x2 - x1, y2 - y1)) / 2
             block = DetectedBlock(bbox=(x1, y1, x2, y2), lines=lines, vertical=vertical, confidence=1.0, line_size=line_size)
-            ocr = self._ocr.engine_for(project.lang).recognize(img, block)
+            ocr = self._ocr.engine_for(project.lang).recognize(img, block, mask)
             existing = next((r for r in page.regions if r.id == region_id), None) if region_id else None
             order = existing.order if existing else len(page.regions)
             region = self._make_region(project, page, img, mask, block, ocr.text, ocr.confidence, ocr.engine, order,
                                        line_size, region_id=existing.id if existing else None)
+            # La relectura también se marca: la persona merece saber que la lectura es dudosa.
+            region.flags, region.note = mark_ocr_suspect([], region.note, ocr.text, ocr.confidence)
             if existing:
                 region.style, region.erase, region.render = existing.style, existing.erase, existing.render
                 page.regions = [region if r.id == existing.id else r for r in page.regions]
