@@ -83,23 +83,37 @@ Un APK solo actualiza a otro si **ambos están firmados con la misma clave**. Lo
 
 ## 5. Actualizador
 
-Piezas puras (comparación SemVer, validación del manifiesto, comparación de SHA-256) ✅ ya existen en `apps/shared/src/updater.ts`
-con pruebas. Lo demás se implementa **después** de que existan el repositorio público y la clave (📐):
+**Estado (2026-12-14):** la parte de escritorio y CI están **implementadas y probadas** (detalle y pruebas en
+[updates/ACTUALIZADOR.md](updates/ACTUALIZADOR.md)); faltan el repositorio público de distribución, la clave de
+firma en CI y el certificado de código (decisiones del titular, ver abajo).
 
-1. **Consultar:** la app pide `latest.json` (+ `.sig`) por HTTPS a `STARBLITZ-RELEASES` (raw/Releases públicas): **sin credenciales**. Solo
-   si el usuario lo permite (es una conexión a Internet; la app es local por defecto) y no más de una vez al día.
-2. **Autenticidad:** el manifiesto va firmado con **Ed25519**; la app incrusta solo la **clave pública**. La clave privada de
-   manifiestos es **distinta** de la de Android y nunca entra al repositorio (secreto de Actions). Sin firma válida → se ignora.
-3. **Notas:** se muestran las notas de la versión del manifiesto.
-4. **Descarga con progreso**, reanudable, a una carpeta temporal privada; límite de tamaño igual al del manifiesto.
-5. **Verificación SHA-256** del archivo descargado frente al manifiesto **y** frente a `SHA256SUMS.txt`; si difiere, se borra y se avisa.
-6. **Completar:**
-   - **Windows:** ejecutar el instalador NSIS descargado con confirmación del usuario (UAC incluido). *No* hay actualización silenciosa
-     garantizada.
-   - **Android:** abrir el instalador de paquetes del sistema (`FileProvider` + `ACTION_VIEW`/`PackageInstaller`). **Siempre requiere
-     intervención del usuario** (permiso «instalar apps desconocidas» para STARBLITZ y pulsar *Instalar*); **no se promete instalación
-     silenciosa**. Solo funciona si el APK nuevo está firmado con la clave de producción (§4).
-7. **Fallos:** cualquier error deja la versión instalada intacta; nunca se borra nada del usuario.
+Implementado ✅ (Windows; Android sigue como 📐):
+
+1. **Consultar:** la app pide `latest.json` + `latest.json.sig` por HTTPS (endpoint por defecto: Releases públicas de este repo;
+   repuntable a `STARBLITZ-RELEASES` cuando exista). **Comprobación automática desactivada por defecto**; si el usuario la activa,
+   como mucho una vez al día (`updater.json`). Comprobación manual en Ajustes → Sistema.
+2. **Autenticidad:** el manifiesto va firmado con **Ed25519**; la app incrusta solo la **clave pública** (`UPDATER_MANIFEST_PUBLIC_KEY_B64`).
+   Sin firma válida → se ignora y se registra. Verificación en `apps/shared/src/updater.ts` (`verifyManifestSignature`, WebCrypto),
+   proceso principal en `apps/desktop/electron/updater.ts`.
+3. **Notas:** se muestran en la tarjeta de actualización y en el diálogo de confirmación.
+4. **Descarga con progreso**, reanudable (Range) a `<datos>/updates/` (privado); el archivo nunca supera el tamaño declarado en el manifiesto;
+   si el tamaño excedido se detecta leyendo el cuerpo, se descarta.
+5. **Verificación SHA-256** del archivo frente al manifiesto; si difiere, el temporal se borra y no se instala nada.
+6. **Completar (Windows):** el instalador NSIS se lanza **solo tras confirmación explícita** (diálogo con versión actual/nueva, tamaño y
+   notas; UAC incluido). **No hay actualización silenciosa garantizada.** Cualquier fallo deja la instalación intacta.
+7. **CI:** `release.yml` genera `latest.json` (versión, URL del instalador NSIS, sha256, size, notas del CHANGELOG, canal por la etiqueta)
+   y lo sube como asset; si existe el secreto `UPDATER_MANIFEST_PRIVATE_KEY_B64`, lo firma y sube `latest.json.sig`; si no, sube el
+   manifiesto sin firmar con un aviso (las apps lo ignorarán, como manda el diseño).
+
+Pendiente 📐/⛔ (titular / Android):
+
+1. **Distribución:** confirmar si el endpoint pasa del repo de código a `STARBLITZ-RELEASES` (o seguir con las Releases de este repo) y,
+   si cambia, actualizar `DEFAULT_ENDPOINT` en `apps/desktop/electron/updater.ts`.
+2. **Secreto de firma:** crear `UPDATER_MANIFEST_PRIVATE_KEY_B64` (Ed25519 PKCS#8 base64) y guardarlo en Actions; la privada nunca entra al repo.
+3. **Android:** abrir el instalador de paquetes del sistema (`FileProvider` + `ACTION_VIEW`/`PackageInstaller`). **Requiere intervención del usuario**
+   (permiso «instalar apps desconocidas» e instalar a mano); **no se promete instalación silenciosa**. Solo funciona si el APK está firmado
+   con la clave de producción (§4).
+4. **Fallos:** cualquier error deja la versión instalada intacta; nunca se borra nada del usuario.
 
 ## 6. Puertas de calidad antes de publicar una versión estable
 
@@ -114,7 +128,7 @@ Una versión **estable** no se publica mientras falte **alguna** de estas: ✅ =
 | Instalador NSIS probado: instalar, abrir, actualizar, desinstalar | ✅ en el runner de CI; ❌ en un equipo real |
 | Prueba de hardware de Windows (GPU, modelos reales) | ❌ |
 | Prueba de actualización de extremo a extremo (APK N → N+1 conservando datos y firma) | ❌ |
-| `SHA256SUMS.txt` y manifiesto firmado generados por el flujo | ❌ (no implementado) |
+| `SHA256SUMS.txt` y manifiesto firmado generados por el flujo | ✅ (manifiesto firmado si existe el secreto `UPDATER_MANIFEST_PRIVATE_KEY_B64`; sin él se sube sin firmar y las apps lo ignoran) |
 | Repositorio `STARBLITZ-RELEASES` creado con su README y sin archivos prohibidos | ❌ |
 | Logo oficial entregado y colocado (decisión D1) y licencia confirmada (D2) | ❌ |
 | Capturas **reales** de la interfaz (no maquetas) | ❌ |

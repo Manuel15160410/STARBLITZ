@@ -78,6 +78,31 @@ jobs:
           (cd assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           awk -v v="## [$VER]" 'index($0,v)==1{f=1;next} f&&/^## \[/{exit} f' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::Notas vacías para $VER."; exit 1; }
+      - name: Generar latest.json y firmarlo si existe el secreto
+        env:
+          UPDATER_MANIFEST_PRIVATE_KEY_B64: ${{ secrets.UPDATER_MANIFEST_PRIVATE_KEY_B64 }}
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          EXE="assets/STARBLITZ-Setup-${VER}.exe"
+          SHA=$(sha256sum "$EXE" | awk '{print $1}')
+          SIZE=$(stat -c%s "$EXE")
+          case "$VER" in *-*) CHANNEL=beta;; *) CHANNEL=stable;; esac
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/STARBLITZ-Setup-${VER}.exe"
+          node -e '
+            const fs = require("fs");
+            const [ver, url, sha, size, channel] = process.argv.slice(1);
+            // Las notas del manifiesto son un resumen breve de la sección del CHANGELOG (máximo 4000 caracteres).
+            const notes = fs.readFileSync("notes.md", "utf8").trim().slice(0, 4000);
+            const manifest = { version: ver, url, sha256: sha, size: Number(size), notes, channel, date: new Date().toISOString() };
+            fs.writeFileSync("assets/latest.json", JSON.stringify(manifest, null, 2) + "\n");
+          ' "$VER" "$URL" "$SHA" "$SIZE" "$CHANNEL"
+          echo "latest.json generado:"; cat assets/latest.json
+          if [ -n "$UPDATER_MANIFEST_PRIVATE_KEY_B64" ]; then
+            node tools/sign-manifest.mjs assets/latest.json --out assets/latest.json.sig
+            echo "latest.json.sig firmada con la clave del secreto UPDATER_MANIFEST_PRIVATE_KEY_B64."
+          else
+            echo "::warning::Secreto UPDATER_MANIFEST_PRIVATE_KEY_B64 no configurado: latest.json se sube SIN firmar. Las apps lo ignorarán (correcto según docs/updates/ACTUALIZADOR.md)."
+          fi
       - name: Crear el BORRADOR (no se publica)
         env:
           GH_TOKEN: ${{ github.token }}

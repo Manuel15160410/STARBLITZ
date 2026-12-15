@@ -146,6 +146,7 @@
 .tr { display: grid; grid-template-columns: 1fr 1fr 130px 1.6fr 76px; gap: 8px; padding: 8px 10px; align-items: center; border-top: 1px solid var(--line); }
 .table-3 .tr { grid-template-columns: 1fr 1fr 1.4fr 76px; }
 .credits .tr { grid-template-columns: 1.3fr 1fr 120px; }
+.updater-history .tr { grid-template-columns: 190px 1fr; }
 .tr.th { border-top: 0; background: rgba(124, 140, 255, 0.07); font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .row-actions { display: flex; gap: 2px; justify-content: flex-end; }
 .sticky-save { position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--void) 40%); }

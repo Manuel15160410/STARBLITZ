@@ -1,5 +1,5 @@
 /** Acceso al proceso principal de Electron (o modo navegador para desarrollo y pruebas). */
-import type { EngineConnection } from '@starblitz/shared';
+import type { EngineConnection, UpdaterBridge } from '@starblitz/shared';
 
 export interface EngineInfo { url: string; port: number; token: string; version: string }
 
@@ -11,6 +11,8 @@ export interface DesktopBridge {
   openDataDir(sub?: 'logs'): Promise<string>;
   saveFiles(files: { name: string; data: ArrayBuffer }[], kind: string): Promise<{ saved: string[] }>;
   onFlushBeforeClose?(flush: () => Promise<void>): void;
+  /** Actualizador (FASE 8): solo existe en la app de escritorio; en navegador es undefined. */
+  updater?: UpdaterBridge;
 }
 
 export const bridge: DesktopBridge | null = (window as unknown as { starblitz?: DesktopBridge }).starblitz ?? null;

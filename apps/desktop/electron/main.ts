@@ -10,12 +10,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EngineProcess, type EngineInfo } from './engine';
+import { registerUpdaterIpc, UpdateService } from './updater';
 
 const EXTERNAL_ALLOW = ['ollama.com', 'github.com', 'huggingface.co', 'lmstudio.ai'];
 
 let mainWindow: BrowserWindow | null = null;
 let splash: BrowserWindow | null = null;
 let engine: EngineProcess | null = null;
+let updater: UpdateService | null = null;
 
 const appRoot = app.isPackaged ? process.resourcesPath : path.resolve(__dirname, '..');
 
@@ -170,11 +172,20 @@ function registerIpc() {
   });
 }
 
+/** Actualizador (FASE 8): comprobación manual o automática (desactivada por defecto), siempre con verificación de firma. */
+function registerUpdater() {
+  updater = new UpdateService({ dataDir: dataDir(), currentVersion: app.getVersion() });
+  updater.onState((s) => mainWindow?.webContents.send('updater:state', s));
+  registerUpdaterIpc(updater);
+  updater.startAutoCheckLoop();
+}
+
 async function boot() {
   nativeTheme.themeSource = 'dark';
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'clipboard-sanitized-write'));
   registerIpc();
+  registerUpdater();
   createSplash();
   engine = new EngineProcess({
     appRoot: app.isPackaged ? process.resourcesPath : appRoot,
@@ -221,5 +232,5 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(boot);
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => { engine?.stop(); });
+  app.on('before-quit', () => { engine?.stop(); updater?.stop(); });
 }

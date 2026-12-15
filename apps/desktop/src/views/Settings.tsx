@@ -1,9 +1,9 @@
 import { CheckCircle2, Cpu, FolderOpen, HardDrive, Plus, Trash2, XCircle, Zap } from 'lucide-react';
-import { TIER_LABELS, TRANSLATION_PROFILES, VARIANTS, type GlossaryEntry, type Settings as SettingsT, type TranslationProfile } from '@starblitz/shared';
+import { TIER_LABELS, TRANSLATION_PROFILES, VARIANTS, type GlossaryEntry, type Settings as SettingsT, type TranslationProfile, type UpdateChannel } from '@starblitz/shared';
 import { useState } from 'react';
 import { bridge } from '../bridge';
 import { Toggle } from '../components/Toggle';
-import { useSettings, type UpdateSettings } from '../hooks';
+import { useSettings, useUpdater, type UpdateSettings } from '../hooks';
 import { navigate } from '../router';
 import { useApp } from '../store';
 
@@ -115,6 +115,7 @@ function SystemTab() {
         <dt>Perfil</dt><dd>{TIER_LABELS[system.profile.id]}{system.profile.auto ? ' (automático)' : ' (elegido por ti)'}</dd>
         <dt>Versión</dt><dd>STARBLITZ {system.version}</dd>
       </dl>
+      <UpdaterSection />
       <h3>Qué funciona sin Internet</h3>
       <ul className="offline-list">
         {system.offline.map((o) => (
@@ -132,6 +133,64 @@ function SystemTab() {
       )}
       <p className="small faint">Datos en: <span className="mono">{system.data_dir}</span></p>
     </div>
+  );
+}
+
+/** Actualizaciones (FASE 8): canal, comprobación automática (desactivada por defecto), comprobación manual e historial. */
+function UpdaterSection() {
+  const { canUpdate, snapshot, settings, history, check, install, postpone, saveSettings } = useUpdater();
+  if (!canUpdate) return null;
+  const phase = snapshot?.phase ?? 'idle';
+  const offer = snapshot?.offer;
+  const estado = (() => {
+    switch (phase) {
+      case 'checking': return 'Comprobando si hay versiones nuevas…';
+      case 'available': return offer ? `Nueva versión disponible: ${offer.version}. Puedes instalarla aquí o desde «Acerca de».` : 'Hay una actualización disponible.';
+      case 'downloading': return snapshot?.progress ? `Descargando la actualización… ${snapshot.progress.percent} %` : 'Descargando la actualización…';
+      case 'ready': return offer ? `Instalador de la versión ${offer.version} descargado y verificado. Pulsa «Instalar ahora» para continuar.` : 'Instalador descargado y verificado.';
+      case 'error': return `El último intento falló: ${snapshot?.error ?? 'error desconocido'}`;
+      default: return settings?.lastCheck ? `Última comprobación: ${new Date(settings.lastCheck).toLocaleString()}.` : 'Todavía no se ha comprobado si hay actualizaciones.';
+    }
+  })();
+  return (
+    <section className="stack">
+      <div className="section-head">
+        <h3>Actualizaciones</h3>
+        <button className="btn btn-sm" disabled={phase === 'checking' || phase === 'downloading' || phase === 'ready'} onClick={() => check()}>Comprobar ahora</button>
+      </div>
+      <p className="small muted">Las actualizaciones nunca se instalan solas: se verifica la firma del manifiesto y la huella SHA-256 del instalador, y tú confirmas cada instalación.</p>
+      <div className="form-grid">
+        <div className="field"><label htmlFor="upd-channel">Canal de actualizaciones</label>
+          <select id="upd-channel" className="select" value={settings?.channel ?? 'stable'} onChange={(e) => saveSettings({ channel: e.target.value as UpdateChannel })}>
+            <option value="stable">Estable (solo versiones finales)</option>
+            <option value="beta">Beta (incluye versiones de prueba)</option>
+          </select>
+          <span className="hint">El canal beta ofrece antes las versiones de prueba; puedes volver al estable cuando quieras.</span></div>
+      </div>
+      <Toggle id="upd-auto" checked={settings?.autoCheck ?? false} onChange={(v) => saveSettings({ autoCheck: v })}
+        label="Comprobar actualizaciones automáticamente" hint="Como mucho una vez al día. Solo consulta el canal de versiones en Internet; no envía ningún dato tuyo." />
+      <p className="small" style={phase === 'error' ? { color: 'var(--warn)' } : undefined}>{estado}</p>
+      {(phase === 'available' || phase === 'ready') && (
+        <div className="row">
+          <button className="btn btn-primary" onClick={() => install()}>{phase === 'ready' ? 'Instalar ahora' : 'Actualizar ahora'}</button>
+          <button className="btn btn-ghost" onClick={() => postpone()}>Recordármelo después</button>
+        </div>
+      )}
+      {phase === 'downloading' && snapshot?.progress && (
+        <div className="progress"><i style={{ width: `${snapshot.progress.percent}%` }} /></div>
+      )}
+      {history.length > 0 && (
+        <div className="table updater-history" role="table" aria-label="Historial de comprobaciones de actualizaciones">
+          <div className="tr th" role="row"><span>Fecha</span><span>Resultado</span></div>
+          {history.slice(0, 5).map((h, i) => (
+            <div className="tr" role="row" key={`${h.at}-${i}`}>
+              <span className="mono small">{new Date(h.at).toLocaleString()}</span>
+              <span className="small muted">{h.result}{h.detail ? ` — ${h.detail}` : ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
