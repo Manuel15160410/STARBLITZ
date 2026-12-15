@@ -31,6 +31,9 @@ class ModelSpec:
     files: tuple[ModelFile, ...]
     required: bool = False
     languages: tuple[str, ...] = field(default_factory=tuple)
+    # True si el modelo solo puede ejecutarse en el PC (p. ej. RT-DETRv2 con motor ONNX-DirectML
+    # de escritorio) y no debe ofrecerse en el teléfono; el export al registro móvil lo excluye.
+    desktop_only: bool = False
 
     @property
     def approx_mb(self) -> float:
@@ -80,6 +83,57 @@ REGISTRY: dict[str, ModelSpec] = {
                     1.8,
                 ),
             ),
+        ),
+        ModelSpec(
+            id="text-detector-rtdetr",
+            label="Detector de texto RT-DETR v2 S (EXPERIMENTAL)",
+            purpose="detection",
+            description="Detector de texto RT-DETRv2 (variante S int8, la que usa comic-translate por defecto). EXPERIMENTAL: no es el detector por defecto; se activa en Ajustes → Procesamiento. No da máscara ni líneas: las sintetiza STARBLITZ (Otsu por caja).",
+            license="Apache-2.0 (pesos de ogkalu/comic-text-and-bubble-detector)",
+            homepage="https://huggingface.co/ogkalu/comic-text-and-bubble-detector",
+            files=(
+                ModelFile(
+                    "detector-v4-s_int8.onnx",
+                    (f"{HF}/ogkalu/comic-text-and-bubble-detector/resolve/main/detector-v4-s_int8.onnx",),
+                    "5fe9e4f576e49d4e7e8b0e029d6d3cdc252abd4694113e1cae120e62c931ea79",
+                    10.6,
+                ),
+            ),
+            desktop_only=True,
+        ),
+        ModelSpec(
+            id="text-detector-rtdetr-r50",
+            label="Detector de texto RT-DETRv2 R50 int8 (EXPERIMENTAL)",
+            purpose="detection",
+            description="Detector de texto RT-DETRv2 (variante R50 int8, 41,8 MB). EXPERIMENTAL: alternativa de mayor capacidad a la variante S. No da máscara ni líneas: las sintetiza STARBLITZ (Otsu por caja).",
+            license="Apache-2.0 (pesos de ogkalu/comic-text-and-bubble-detector)",
+            homepage="https://huggingface.co/ogkalu/comic-text-and-bubble-detector",
+            files=(
+                ModelFile(
+                    "detector_int8.onnx",
+                    (f"{HF}/ogkalu/comic-text-and-bubble-detector/resolve/main/detector_int8.onnx",),
+                    "b5022ad46416b6fe4f88b0cc082cfd2ff5b1cfc624088c2f19879485493f5913",
+                    41.8,
+                ),
+            ),
+            desktop_only=True,
+        ),
+        ModelSpec(
+            id="text-detector-rtdetr-fp32",
+            label="Detector de texto RT-DETRv2 fp32 (EXPERIMENTAL)",
+            purpose="detection",
+            description="Detector de texto RT-DETRv2 (variante fp32 r50vd, 160 MB). EXPERIMENTAL: referencia de máxima fidelidad para comparar contra las variantes int8. No da máscara ni líneas: las sintetiza STARBLITZ (Otsu por caja).",
+            license="Apache-2.0 (pesos de ogkalu/comic-text-and-bubble-detector)",
+            homepage="https://huggingface.co/ogkalu/comic-text-and-bubble-detector",
+            files=(
+                ModelFile(
+                    "detector.onnx",
+                    (f"{HF}/ogkalu/comic-text-and-bubble-detector/resolve/main/detector.onnx",),
+                    "065744e91c0594ad8663aa8b870ce3fb27222942eded5a3cc388ce23421bd195",
+                    160.7,
+                ),
+            ),
+            desktop_only=True,
         ),
         ModelSpec(
             id="manga-ocr",

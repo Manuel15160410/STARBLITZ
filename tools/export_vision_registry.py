@@ -16,6 +16,8 @@ OUT = ROOT / "apps" / "mobile" / "src" / "engine" / "models" / "vision-registry.
 
 
 def export() -> list[dict]:
+    # Los modelos desktop_only (p. ej. RT-DETRv2 con motor ONNX-DirectML de escritorio) no se exportan:
+    # el teléfono no tiene el motor que los ejecuta, así que no deben aparecer en su catálogo.
     return [
         {
             "id": s.id, "label": s.label, "purpose": s.purpose, "description": s.description, "license": s.license,
@@ -23,6 +25,7 @@ def export() -> list[dict]:
             "files": [{"rel": f.rel_path, "url": f.urls[0], "sha256": f.sha256, "approx_mb": f.approx_mb} for f in s.files],
         }
         for s in REGISTRY.values()
+        if not s.desktop_only
     ]
 
 

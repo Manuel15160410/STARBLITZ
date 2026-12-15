@@ -178,7 +178,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="PDF/ZIP/carpeta del capítulo (no se modifica)")
     ap.add_argument("--lang", default="en")
-    ap.add_argument("--detector", choices=["default", "manga-det"], default="default")
+    ap.add_argument("--detector", choices=["default", "manga-det", "rtdetr"], default="default")
     ap.add_argument("--model", action="append", default=[], help="id=ruta de un modelo de visión ya descargado")
     ap.add_argument("--llm-url", default="", help="servidor compatible con OpenAI (vacío = solo análisis y reconstrucción)")
     ap.add_argument("--llm-model", default="")

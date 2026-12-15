@@ -172,3 +172,54 @@ Cadena: `pipeline/block_detection.py` → `modules/detection/processor.py` (`Tex
 8. **Uso que hace comic-translate de la máscara para inpainting** (`pipeline/inpainting.py`, 46 KB): no leído; si STARBLITZ quisiera otra técnica de máscara, ahí hay material sin examinar.
 9. **Herramientas restantes de `tools/bench/`** (`make_bench_pages.py`, `report_md.py`, `corpus_compare.py`, `compare_versions.py`, `run_matrix.py`): listadas pero no leídas en detalle; el plan asume que `report_md.py`/`corpus_compare.py` consumen el JSON de `corpus_eval.py` (a confirmar al implementar el paso 5).
 10. **UI/TypeScript**: no inspeccioné el frontend; el enum del ajuste `detector` seguramente vive también en el esquema compartido TS (el comentario de `processor.py` :49 menciona «esquema compartido con TypeScript») — hay que localizarlo al implementar el paso 3.
+
+---
+
+## 7. Estado de implementación (2026-12-15, detector-impl)
+
+Alcance ejecutado: **pasos 0 (infra, sin ejecución), 1, 2 y 3**. Pasos 4–7 NO ejecutados. Sin commit (pendiente de revisión del lead). El detector clásico sigue siendo el default y no se tocó su comportamiento.
+
+### Paso 0 — Bench generalizado (sin ejecutar benchmarks)
+- `tools/bench/detector_ab.py` reescrito: N detectores vía `--detectors default,manga-det,rtdetr`, factoría `DETECTORS`, intercalado con orden alterno y mínimo de N repeticiones (como antes), y **métricas de calidad** contra un detector de referencia (`--reference`, por defecto el primero): emparejamiento voraz de cajas por IoU ≥ 0,5 (patrón de `manga_det_compare.py`), precisión/cobertura aproximada e IoU de máscara por página. JSON de salida con mediana/min por detector y bloque de calidad.
+- Rutas de pesos: `--model nombre=ruta` o `~/models/<archivo>` por defecto.
+- **Verificado**: `--help` OK, import del módulo OK. **No ejecutado** contra pesos reales (no hay modelos descargados; ver paso 4). `tools/bench/corpus_eval.py` ahora acepta `--detector rtdetr` (queda listo para el paso 5).
+
+### Paso 1 — Registro del modelo (hecho, con matiz en hashes)
+- Nuevos specs en `engine/starblitz_engine/models/registry.py` (todos `required=False`, `license="Apache-2.0"`, `homepage` = HF):
+  - `text-detector-rtdetr` → `detector-v4-s_int8.onnx` (10,6 MB, la variante por defecto de comic-translate). **SHA-256 verificado**: `5fe9e4f576e49d4e7e8b0e029d6d3cdc252abd4694113e1cae120e62c931ea79`.
+  - `text-detector-rtdetr-r50` → `detector_int8.onnx` (41,8 MB, R50 int8). **SHA-256**: `b5022ad46416b6fe4f88b0cc082cfd2ff5b1cfc624088c2f19879485493f5913` (ver discrepancia abajo).
+  - `text-detector-rtdetr-fp32` → `detector.onnx` (160,7 MB). **SHA-256**: `065744e91c0594ad8663aa8b870ce3fb27222942eded5a3cc388ce23421bd195`.
+- Los tres hashes son los **LFS oids** (= sha256 del blob) del árbol `https://huggingface.co/api/models/ogkalu/comic-text-and-bubble-detector/tree/main`, consultado el 2026-12-15 (el documento solo trae prefijos truncados; **no se inventó ningún valor**).
+- **Discrepancia detectada en el doc**: el prefijo `1d617ca3…` asignado en §2.2/§4-paso-1 a `detector_int8.onnx` coincide con el **xetHash** del archivo, **no** con su sha256/LFS oid (`b5022ad4…`). Los otros dos prefijos del doc sí coinciden con los LFS oids (`065744e9…`, `5fe9e4f5…`). Se registró el LFS oid (lo que verifica `sha256_file` al descargar) y queda pendiente la decisión del lead.
+- Sincronizado `apps/mobile/src/engine/models/vision-registry.json` con `tools/export_vision_registry.py` (el test `engine/tests/test_vision_registry_export.py` lo exige) y actualizada la lista de ids esperada en `apps/mobile/test/unit/models.test.ts`. Aviso: la app móvil **no** implementa RT-DETRv2 (no hay inferencia TS); los modelos aparecen en su registro pero son inutilizables allí — ver «Pendiente».
+
+### Paso 2 — Adaptador `engine/starblitz_engine/vision/rtdetr.py` (hecho)
+- `RtdetrTextDetector` implementa la interfaz de `TextDetector.detect`: `(img_bgr) -> (blocks, mask uint8 0/255 a resolución original)`.
+- Preprocesado upstream: resize directo 640×640 + /255 + `orig_target_sizes` int64 `[w,h]`; sin normalización ImageNet; sin letterbox (documentado; el A/B letterbox vs resize queda para el paso 4).
+- Post-procesado: umbral 0,3; **sin NMS**; clase 0 (globo) descartada de los bloques (el pipeline sigue resolviendo globos con `bubbles.py`); cajas XYXY en píxeles del tamaño original, recortadas a la página. Salidas localizadas por nombre con respaldo posicional (`labels, boxes, scores`).
+- Webtoon: reutiliza `tile_spans` + dedupe inter-tramo `_dedupe_across` (contención ≥ 0,7), con filtro de propiedad por centro como el clásico. Las líneas se sintetizan **tras** fusionar tramos (evita duplicados).
+- Líneas sintéticas dentro de cada caja: Otsu minoritaria sobre la caja, dilatación a lo largo del eje largo (≈8 % del lado) para fundir caracteres en líneas, componentes → `minAreaRect` → cuadriláteros ordenados. Fallback: la caja entera como una línea.
+- Máscara: Otsu por caja vía `manga_det.line_mask` (dilatada 2 px, misma técnica que el adaptador manga-det; plan §3-A).
+- `lang_hint="unknown"` siempre (degradación aceptada, ver §3/§5). `line_size` = mediana del grosor de las líneas. `vertical` por orientación de las líneas (o aspecto de la caja si no hay líneas elongadas).
+- Bloques con `confidence ≥ 0,3` de clases 1/2; área mínima 4 px de lado; sin NMS intra-trama (fiel a DETR, igual que upstream).
+- Pruebas (`engine/tests/test_rtdetr.py`, sesión ONNX simulada, sin pesos): umbral y filtro de clases, recorte a página, contrato de preprocesado (`images`/`orig_target_sizes`), máscara no vacía y ceñida a trazos, líneas sintéticas, caja vertical → `vertical=True`, dedupe entre tramos, página solo-globos → sin bloques, `ModelMissingError` estándar con el modelo ausente, selección por `detector="rtdetr"` con sesión simulada. 12/12 OK.
+
+### Paso 3 — Flag de selección (hecho)
+- `core/settings.py`: `detector: Literal["default", "manga-det", "rtdetr"] = "default"` (el clásico sigue por defecto).
+- `pipeline/processor.py`: rama `rtdetr` en `detector()` con `ModelMissingError("text-detector-rtdetr", …)`; `refresh_settings` la invalida como las demás.
+- `apps/shared/src/types.ts`: `DetectorKind = 'default' | 'manga-det' | 'rtdetr'`; `npm run typecheck` (3 workspaces) OK; `npm test -w @starblitz/shared` 45/45 OK.
+- NO se tocó la UI (el toggle de Ajustes sigue ofreciendo solo default/manga-det); el valor nuevo es válido en el enum y lo honra el backend.
+
+### Paso 4 — A/B de tiempo: PREPARADO, NO EJECUTADO
+Requiere descargar pesos (S int8, 10,6 MB) y páginas de prueba; no se descargó nada (fuera de alcance de esta tarea). Comando listo:
+`PYTHONPATH=engine python tools/bench/detector_ab.py <carpeta_paginas> out.json --detectors default,rtdetr --model rtdetr=/ruta/detector-v4-s_int8.onnx`
+Criterios pendientes: latencia mediana/min por página en CPU y DirectML, y estabilidad DirectML con int8 (NO VERIFICADO, §6.2).
+
+### Pendiente / riesgos abiertos
+1. **Paso 4** (A/B de tiempo) y **pasos 5–7** (A/B de calidad, gate de promoción, retirada) — sin ejecutar.
+2. **Hash del R50 int8**: discrepancia doc-vs-API explicada arriba; confirmar con comic-translate `modules/utils/download.py` o aceptar el LFS oid.
+3. **Móvil**: `apps/mobile` no implementa RT-DETRv2; el JSON de registro se sincronizó (test lo exige) pero la app no puede usarlo. `apps/mobile/src/engine/core/settings.ts` sigue validando solo `default|manga-det` (fuera del alcance: solo se pidió el enum compartido).
+4. **UI de escritorio**: sin toggle para `rtdetr` (el enum compartido ya lo admite).
+5. **DirectML con int8**: sin probar; `create_session` ya aplica `enable_mem_pattern=False` + secuencial, pero no hay evidencia RT-DETRv2-en-DML.
+6. **Máscara Otsu vs U-Net**: calidad pendiente de medir (paso 5); `_region_mask` conserva su red de seguridad con polígonos.
+7. `corpus_eval.py --detector rtdetr` acepta el valor pero **no se ejecutó** (no hay corpus real ni pesos).

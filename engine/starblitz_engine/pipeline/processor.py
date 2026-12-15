@@ -35,6 +35,7 @@ from ..translate.llm import create_client
 from ..vision.bubbles import find_bubble_exclusive, text_ring_stats, text_tone
 from ..vision.detector import DetectedBlock, TextDetector
 from ..vision.manga_det import MangaLineDetector
+from ..vision.rtdetr import RtdetrTextDetector
 from ..vision.langid import direction_for, guess_from_blocks, guess_from_text
 from ..vision.layout import detect_panels, reading_order
 from ..vision.ocr.base import OCREngine, mark_ocr_suspect
@@ -67,7 +68,7 @@ class Processor:
         self.library = library
         self.runtime = runtime
         self._publish = publish or (lambda _e: None)
-        self._detector: TextDetector | MangaLineDetector | None = None
+        self._detector: TextDetector | MangaLineDetector | RtdetrTextDetector | None = None
         self._detector_kind = settings.value.processing.detector
         self._device = settings.value.processing.device
         self._ocr = OCRRouter(models, self._device)
@@ -96,14 +97,18 @@ class Processor:
             else:
                 self._inpainter.mode = self._inpaint_mode()
 
-    def detector(self) -> TextDetector | MangaLineDetector:
-        """Detector elegido. El experimental (PP-OCRv6 Manga) solo se usa si se activó en los ajustes."""
+    def detector(self) -> TextDetector | MangaLineDetector | RtdetrTextDetector:
+        """Detector elegido. Los experimentales (PP-OCRv6 Manga, RT-DETRv2) solo se usan si se activaron en los ajustes."""
         with self._lock:
             if self._detector is None:
                 if self._detector_kind == "manga-det":
                     if not self.models.is_installed("text-detector-manga"):
                         raise ModelMissingError("text-detector-manga", "Detector ligero PP-OCRv6 Manga (experimental)")
                     self._detector = MangaLineDetector(self.models.path("text-detector-manga", "manga_det.onnx"), self._device)
+                elif self._detector_kind == "rtdetr":
+                    if not self.models.is_installed("text-detector-rtdetr"):
+                        raise ModelMissingError("text-detector-rtdetr", "Detector RT-DETRv2 (experimental)")
+                    self._detector = RtdetrTextDetector(self.models.path("text-detector-rtdetr", "detector-v4-s_int8.onnx"), self._device)
                 else:
                     if not self.models.is_installed("text-detector"):
                         raise ModelMissingError("text-detector", "Detector de texto")

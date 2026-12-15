@@ -73,7 +73,8 @@ class ProcessingSettings(BaseModel):
     inpaint: Literal["auto", "lama", "fast"] = "auto"
     profile: Literal["auto", "low", "mid", "high", "pc-gpu"] = "auto"  # perfil de rendimiento (auto = según el equipo)
     # EXPERIMENTAL: «manga-det» usa el detector ligero PP-OCRv6 Manga (si está instalado). Por defecto, el de siempre.
-    detector: Literal["default", "manga-det"] = "default"
+    # EXPERIMENTAL: «rtdetr» usa RT-DETRv2 (docs/DETECTOR-RTDETR-MIGRACION.md). Tampoco es el predeterminado.
+    detector: Literal["default", "manga-det", "rtdetr"] = "default"
 
 
 class Settings(BaseModel):
