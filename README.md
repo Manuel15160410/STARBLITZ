@@ -10,7 +10,7 @@
 Traductor contextual de mangas, manhwas, manhuas y cómics al español, **100 % local y gratuito**.
 
 ![Estado](https://img.shields.io/badge/estado-pre--release%20%C2%B7%20validaci%C3%B3n%20en%20hardware%20pendiente-5461D3?labelColor=0D142A)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-0.0.1%20(pre--release)-A169E0?labelColor=0D142A)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-0.0.2%20(pre--release)-A169E0?labelColor=0D142A)
 ![Plataformas](https://img.shields.io/badge/plataformas-Windows%20x64%20%C2%B7%20Android%20arm64-84B3F5?labelColor=0D142A)
 ![Privacidad](https://img.shields.io/badge/telemetr%C3%ADa-ninguna-0D2759?labelColor=0D142A)
 
@@ -31,7 +31,7 @@ de modelos.
 ## Estado y versión
 
 > [!WARNING]
-> **Versión 0.0.1 (pre-release).** El código está completo y probado con pruebas automáticas, pero **nada está validado
+> **Versión 0.0.2 (pre-release).** El código está completo y probado con pruebas automáticas, pero **nada está validado
 > todavía en hardware real**: la calidad de traducción con modelos reales no se ha medido y nadie ha instalado el APK ni
 > el ejecutable de Windows en un equipo de uso normal. Los binarios se publican para poder probarlos.
 > Ver [LIMITACIONES](docs/LIMITACIONES.md) y [PRUEBAS-HARDWARE](docs/PRUEBAS-HARDWARE.md).
@@ -152,7 +152,7 @@ Detalle: [INSTALACION](docs/INSTALACION.md).
 <details>
 <summary><b>Windows</b></summary>
 
-1. Abre `STARBLITZ.exe` (versión portátil) o el instalador `STARBLITZ-Setup-0.0.1.exe` de la Release v0.0.1. Windows SmartScreen avisará porque
+1. Abre `STARBLITZ.exe` (versión portátil) o el instalador `STARBLITZ-Setup-0.0.2.exe` de la Release v0.0.2. Windows SmartScreen avisará porque
    el ejecutable no está firmado.
 2. En **Inicio** pulsa **Descargar lo necesario**: detector de texto, Manga OCR, LaMa y el modelo de traducción
    recomendado para tu equipo. Es una descarga única.
@@ -195,7 +195,7 @@ Más en [COMPILAR](docs/COMPILAR.md) y [CONTRIBUTING](CONTRIBUTING.md).
 ## Descargas y versiones
 
 Las versiones se distribuyen con [GitHub Releases](../../releases), nunca dentro del historial de Git.
-La actual es la **pre-release [v0.0.1](../../releases/tag/v0.0.1)** (2026-12-14), publicada para poder probarla;
+La actual es la **pre-release [v0.0.2](../../releases/tag/v0.0.2)** (2026-12-15), publicada para poder probarla;
 **no es una versión estable** y no ha sido validada en hardware real.
 
 > **Las releases seguirán siendo PRE-RELEASE hasta que haya pruebas contundentes en hardware real**: calidad de
@@ -206,15 +206,15 @@ La actual es la **pre-release [v0.0.1](../../releases/tag/v0.0.1)** (2026-12-14)
 
 | Archivo | Contenido |
 |---|---|
-| `STARBLITZ-Setup-0.0.1.exe` | Instalador de Windows (sin firma digital) |
+| `STARBLITZ-Setup-0.0.2.exe` | Instalador de Windows (sin firma digital) |
 | `STARBLITZ-win-x64-portable.zip` | Versión portátil de Windows |
-| `STARBLITZ-0.0.1-android-arm64.apk` | APK de Android (arm64-v8a) |
+| `STARBLITZ-0.0.2-android-arm64.apk` | APK de Android (arm64-v8a) |
 | `SHA256SUMS.txt` | Sumas SHA-256 de todos los archivos |
 
 Verifica siempre la descarga:
 
 ```powershell
-Get-FileHash .\STARBLITZ-Setup-0.0.1.exe -Algorithm SHA256   # compara con SHA256SUMS.txt
+Get-FileHash .\STARBLITZ-Setup-0.0.2.exe -Algorithm SHA256   # compara con SHA256SUMS.txt
 ```
 
 Historial de cambios: [CHANGELOG](CHANGELOG.md).
@@ -252,7 +252,8 @@ Detalle y política de seguridad: [ARQUITECTURA](docs/ARQUITECTURA.md#seguridad)
 
 Resumen (detalle en [ROADMAP](docs/ROADMAP.md)):
 
-- ⏳ Ejecutar las pruebas en hardware real ([PRUEBAS-HARDWARE](docs/PRUEBAS-HARDWARE.md)) sobre la v0.0.1.
+- ⏳ Ejecutar las pruebas en hardware real ([PRUEBAS-HARDWARE](docs/PRUEBAS-HARDWARE.md)) sobre la v0.0.2 (la primera
+  con el catálogo Hy-MT).
 - ⏳ Medir la calidad de traducción con modelos reales: el catálogo pasó a la familia Hy-MT (Hy-MT3, dedicada) sin
   ninguna medida propia todavía salvo Hy-MT2-1.8B en PC.
 - ⏳ Capturas verificadas, banner con el logo oficial y licencia confirmada.

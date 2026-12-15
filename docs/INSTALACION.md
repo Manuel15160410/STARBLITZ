@@ -31,7 +31,7 @@ bibliotecas de llama.cpp arm64 28 MB sin comprimir.
 ## Windows
 
 1. Portátil (disponible): abre `dist\STARBLITZ-win-x64\STARBLITZ.exe` (los datos se guardan en su carpeta `data` si existe
-   `portable.txt`). Instalador (opcional): `bash scripts/build-installer.sh` lo genera como `dist/STARBLITZ-Setup-0.0.1.exe`
+   `portable.txt`). Instalador (opcional): `bash scripts/build-installer.sh` lo genera como `dist/STARBLITZ-Setup-0.0.2.exe`
    (por usuario, sin administrador); **no se ha generado ni probado en esta sesión**.
    Es el instalador canónico: en GitHub Actions lo genera y lo prueba `windows.yml` (artefacto `STARBLITZ-Windows`);
    ver [COMPILAR](COMPILAR.md#github-actions).
