@@ -1,0 +1,133 @@
+{
+ "actualizado": "2026-12-15 04:57:31 UTC",
+ "repos": {
+  "PaddlePaddle/PaddleOCR": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "Apache-2.0",
+   "pushed_at": "2026-12-03T07:14:18Z",
+   "release": {
+    "fecha": "2026-12-03T06:06:06Z",
+    "nombre": "v3.8.0",
+    "prerelease": false,
+    "tag": "v3.8.0",
+    "url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.8.0"
+   }
+  },
+  "RapidAI/RapidOCR": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "Apache-2.0",
+   "pushed_at": "2026-12-14T11:36:50Z",
+   "release": {
+    "fecha": "2026-12-08T03:03:06Z",
+    "nombre": "Release v3.10.1",
+    "prerelease": false,
+    "tag": "v3.10.1",
+    "url": "https://github.com/RapidAI/RapidOCR/releases/tag/v3.10.1"
+   },
+   "tag": {
+    "nombre": "v3.10.1",
+    "sha": "b6aaed126997"
+   }
+  },
+  "advimman/lama": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "Apache-2.0",
+   "pushed_at": "2025-02-05T08:41:52Z",
+   "release": null,
+   "tag": null
+  },
+  "dmMaze/BallonsTranslator": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "GPL-3.0",
+   "pushed_at": "2026-12-14T04:48:50Z",
+   "release": {
+    "fecha": "2026-12-14T03:23:25Z",
+    "nombre": "v1.5.27",
+    "prerelease": false,
+    "tag": "v1.5.27",
+    "url": "https://github.com/dmMaze/BallonsTranslator/releases/tag/v1.5.27"
+   }
+  },
+  "ggml-org/llama.cpp": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "MIT",
+   "pushed_at": "2026-12-15T04:22:09Z",
+   "tag": {
+    "nombre": "v1.1.1",
+    "sha": "1579b0254527"
+   }
+  },
+  "kha-white/manga-ocr": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "Apache-2.0",
+   "pushed_at": "2026-07-19T08:43:43Z",
+   "release": {
+    "fecha": "2026-07-19T08:44:54Z",
+    "nombre": "v0.1.16",
+    "prerelease": false,
+    "tag": "v0.1.16",
+    "url": "https://github.com/kha-white/manga-ocr/releases/tag/v0.1.16"
+   },
+   "tag": {
+    "nombre": "v0.1.16",
+    "sha": "c333b5d36e88"
+   }
+  },
+  "koharu-rs/koharu": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "Apache-2.0",
+   "pushed_at": "2026-12-15T02:20:35Z",
+   "release": {
+    "fecha": "2026-12-14T12:32:50Z",
+    "nombre": "0.122.3",
+    "prerelease": false,
+    "tag": "0.122.3",
+    "url": "https://github.com/koharu-rs/koharu/releases/tag/0.122.3"
+   },
+   "tag": {
+    "nombre": "v0.1.1",
+    "sha": "efc51148cc41"
+   }
+  },
+  "ogkalu/comic-text-and-bubble-detector": {
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "last_modified": "2026-05-15T04:38:36.000Z",
+   "licencia": "apache-2.0"
+  },
+  "tencent/Hy-MT3-1.8B": {
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "last_modified": "2026-11-27T09:50:06.000Z",
+   "licencia": "apache-2.0"
+  },
+  "tencent/Hy-MT3-1.8B-GGUF": {
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "last_modified": "2026-11-27T09:50:10.000Z",
+   "licencia": "apache-2.0"
+  },
+  "zyddnys/manga-image-translator": {
+   "archivado": false,
+   "consultado": "2026-12-15 04:57:31 UTC",
+   "licencia": "GPL-3.0",
+   "pushed_at": "2026-12-14T05:16:39Z",
+   "release": {
+    "fecha": "2022-04-23T17:55:18Z",
+    "nombre": "beta-0.3",
+    "prerelease": false,
+    "tag": "beta-0.3",
+    "url": "https://github.com/zyddnys/manga-image-translator/releases/tag/beta-0.3"
+   },
+   "tag": {
+    "nombre": "beta-0.3",
+    "sha": "27d52a194d46"
+   }
+  }
+ },
+ "version": 1
+}

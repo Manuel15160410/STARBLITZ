@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-14",
+  "nota": "Matriz de repos upstream vigilados por tools/upstream_sync/sync.py (FASE 7). Las licencias SPDX son las declaradas por cada publicador, registradas en la auditoría de Fase 0 del 2026-12-14 (ver docs/LICENCIAS-TERCEROS.md y docs/MODELOS-INVESTIGACION.md); no son asesoramiento legal. Esta herramienta SOLO detecta y reporta: nunca descarga ni integra nada automáticamente.",
+  "repos": [
+    {
+      "repo": "koharu-rs/koharu",
+      "api": "github",
+      "vigilar": ["release", "tags"],
+      "licencia": "MIT OR Apache-2.0",
+      "rol": "Referencia de arquitectura (proyecto comparable en Rust); solo lectura, no se deriva código",
+      "url": "https://github.com/koharu-rs/koharu",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "dmMaze/BallonsTranslator",
+      "api": "github",
+      "vigilar": ["release"],
+      "licencia": "GPL-3.0",
+      "rol": "Solo lectura (producto comparable). GPL-3.0: nada de su código ni sus binarios se redistribuyen ni se incorporan",
+      "url": "https://github.com/dmMaze/BallonsTranslator",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "zyddnys/manga-image-translator",
+      "api": "github",
+      "vigilar": ["release", "tags"],
+      "licencia": "GPL-3.0",
+      "rol": "Pesos del detector comic-textdetector (los descarga el usuario desde su publicación original; la app lo trata como componente independiente en tiempo de ejecución). Código GPL-3.0: solo lectura",
+      "url": "https://github.com/zyddnys/manga-image-translator",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "kha-white/manga-ocr",
+      "api": "github",
+      "vigilar": ["release", "tags"],
+      "licencia": "Apache-2.0",
+      "rol": "Componente OCR actual (pesos descargados por el usuario)",
+      "url": "https://github.com/kha-white/manga-ocr",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "PaddlePaddle/PaddleOCR",
+      "api": "github",
+      "vigilar": ["release"],
+      "licencia": "Apache-2.0",
+      "rol": "OCR multilingüe (base de PP-OCR, que llega vía RapidOCR)",
+      "url": "https://github.com/PaddlePaddle/PaddleOCR",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "advimman/lama",
+      "api": "github",
+      "vigilar": ["release", "tags"],
+      "licencia": "Apache-2.0",
+      "rol": "Inpainting (repositorio original de LaMa; las exportaciones ONNX de terceros se vigilan y auditan aparte)",
+      "url": "https://github.com/advimman/lama",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "tencent/Hy-MT3-1.8B",
+      "api": "huggingface",
+      "vigilar": ["lastModified"],
+      "licencia": "Apache-2.0",
+      "rol": "Modelo de traducción: pesos originales (familia Hy-MT, catálogo actual desde 2026-12-14)",
+      "url": "https://huggingface.co/tencent/Hy-MT3-1.8B",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "tencent/Hy-MT3-1.8B-GGUF",
+      "api": "huggingface",
+      "vigilar": ["lastModified"],
+      "licencia": "Apache-2.0",
+      "rol": "Modelo de traducción: GGUF oficiales (los que usa la app tras verificar SHA-256 y licencia)",
+      "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "ggml-org/llama.cpp",
+      "api": "github",
+      "vigilar": ["tags"],
+      "licencia": "MIT",
+      "rol": "Motor de inferencia (llama-server, ggml); versión empaquetada hoy: b12017. Vigilar tags para detectar releases nuevas del motor",
+      "url": "https://github.com/ggml-org/llama.cpp",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "RapidAI/RapidOCR",
+      "api": "github",
+      "vigilar": ["release", "tags"],
+      "licencia": "Apache-2.0",
+      "rol": "Runtime OCR incluido en APK y escritorio (PP-OCR en apps/mobile/public/models/PPOCR-*)",
+      "url": "https://github.com/RapidAI/RapidOCR",
+      "verificado": "2026-12-14"
+    },
+    {
+      "repo": "ogkalu/comic-text-and-bubble-detector",
+      "api": "huggingface",
+      "vigilar": ["lastModified"],
+      "licencia": "Apache-2.0",
+      "rol": "Detector candidato de texto y globos (modelo en Hugging Face; se vigila con la API de HF, campo lastModified, sin token)",
+      "url": "https://huggingface.co/ogkalu/comic-text-and-bubble-detector",
+      "verificado": "2026-12-14"
+    }
+  ]
+}

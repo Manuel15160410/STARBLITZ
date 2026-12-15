@@ -1,0 +1,77 @@
+# Vigilancia diaria de repositorios upstream (FASE 7: Upstream Sync Manager).
+# SOLO detecta y reporta: genera un informe y, si hay novedades, actualiza un
+# issue único. NUNCA descarga ni integra nada automáticamente: incorporar
+# upstream exige el procedimiento manual de 15 pasos de docs/updates/UPSTREAM-SYNC.md.
+# El estado (state.json) NO se actualiza aquí: el lead lo renueva en local con
+# `--update-state` y lo sube revisado, como el resto del repositorio.
+name: upstream-sync
+
+on:
+  schedule:
+    - cron: '17 3 * * *'  # 03:17 UTC: minuto poco concurrido (evita los picos del inicio de hora)
+  workflow_dispatch:
+
+permissions:
+  contents: read   # solo lectura del repositorio: esta tarea jamás escribe código
+  issues: write    # necesario para crear/actualizar el issue único de novedades
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false  # una ejecución programada no pisa a otra en curso
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: '3.12' }
+      - name: "Caché ETag de las consultas (If-None-Match: sin cambios → 304, ahorra cuota)"
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .cache/upstream-sync
+          key: upstream-sync-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            upstream-sync-
+      - name: "Consultar upstream y generar el informe (sin --update-state: el estado lo renueva el lead)"
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # sube el límite de la API; sin él: anónimo (60 peticiones/h)
+        run: |
+          python tools/upstream_sync/sync.py --ci --cache-dir .cache/upstream-sync --out informe-upstream.md
+      - name: Subir el informe como artefacto
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: informe-upstream
+          path: informe-upstream.md
+          if-no-files-found: error
+      - name: Crear o actualizar el issue único de novedades
+        if: steps.sync.outputs.hay_novedades == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "Novedades upstream detectadas el $(date -u '+%Y-%m-%d %H:%M UTC') (ejecución ${{ github.run_id }})."
+            echo ""
+            echo "> 🔒 **Solo se notifica.** No se descarga ni se integra nada automáticamente: incorporar"
+            echo "> upstream exige el procedimiento manual de 15 pasos de \`docs/updates/UPSTREAM-SYNC.md\`."
+            echo ""
+            cat informe-upstream.md
+          } > cuerpo-issue.md
+          gh label create upstream --color D93F0B --description "Novedades de repositorios upstream (solo notificación)" --force || true
+          # UN issue único abierto: si existe se comenta (se actualiza); si no, se crea.
+          NUM=$(gh issue list --state open --label upstream --json number --jq '.[0].number // ""')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file cuerpo-issue.md
+            echo "Issue #$NUM actualizado con un comentario."
+          else
+            gh issue create --title "Upstream: novedades detectadas" --body-file cuerpo-issue.md --label upstream \
+              || gh issue create --title "Upstream: novedades detectadas" --body-file cuerpo-issue.md
+          fi
