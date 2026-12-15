@@ -70,7 +70,8 @@ jobs:
           done
           # El instalador que se publica es exactamente el que windows.yml compiló y probó.
           (cd out/STARBLITZ-Windows && sha256sum -c STARBLITZ-Setup.sha256)
-          mkdir assets
+          # `assets` puede existir ya (los artefactos descargados traen esa carpeta en algunas builds): se vacía.
+          rm -rf assets && mkdir assets
           cp "$EXE" "$ZIP" assets/
           cp "$APK" "assets/STARBLITZ-${VER}-android-arm64.apk"
           [ "$(ls assets | wc -l)" = 3 ] || { echo "::error::Se esperaban exactamente 3 archivos."; exit 1; }
