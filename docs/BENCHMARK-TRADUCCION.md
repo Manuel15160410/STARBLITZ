@@ -6,8 +6,8 @@
 
 > **⚠️ Qwen y Gemma (2026-12-14):** las filas de Qwen3.5 son también un **registro histórico real**: por decisión del titular
 > esas familias salieron del catálogo (sustituidas por Hy-MT, ver [MODELOS](MODELOS.md)). Las medidas se conservan porque son
-> datos reproducibles de lo que había; la fila de **Hy-MT2-1.8B** (39/56) sigue siendo la única medida propia de un modelo del
-> catálogo actual.
+> datos reproducibles de lo que había; las filas de **Hy-MT2-1.8B** (39/56, 08-nov) y **Hy-MT3-1.8B** (46/56, §5) son medidas
+> propias de modelos del catálogo actual.
 
 **Qué es y qué NO es.** Mediciones **reales y reproducibles** hechas en un PC (Intel i7-13620H, 32 GB, **solo CPU**, 6 hilos, `llama-server`
 b12017 = la misma versión que se empaqueta en Android), con el corpus propio de [`tools/bench`](../tools/bench/README.md). **No hay ninguna
@@ -122,3 +122,32 @@ comprobaciones; «Contenido perdido» = segmentos cuyo insulto/término adulto/v
 3. Evaluación preliminar hecha por una IA, no por una persona nativa de japonés o coreano.
 4. No medidos: OPUS-MT (ja/ko→es), SMaLL-100, Seed-X, TranslateGemma, MADLAD (ver [MODELOS-INVESTIGACION](MODELOS-INVESTIGACION.md) por qué).
 5. No medidos la batería ni la temperatura (solo posible en el teléfono; el informe exportable de la app los registra).
+
+## 5. Medición propia de Hy-MT3-1.8B (2026-12-14)
+
+Primera medición del modelo recomendado por defecto desde su entrada en el catálogo (2026-12-14). **Mismo método** que la tabla
+del 2026-11-08: mismo PC (i7-13620H, solo CPU, 6 hilos), mismo `llama-server` b12017, mismo corpus y perfil `hymt2` (plantilla
+nativa de la familia Hy-MT). Modelo `Hy-MT3-1.8B-Q4_K_M.gguf` verificado por SHA-256 contra el LFS oficial de
+`tencent/Hy-MT3-1.8B-GGUF`. Resultados crudos con todas las salidas para revisión humana:
+`tools/bench/results/2026-12-14-pc-i7-13620H-cpu6-hymt3/`.
+
+| Configuración | MB | s/seg. | tok/s gen. | RAM pico MB | OK | Vacías | Rechazos | Omisión? | Contenido perdido |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Hy-MT3-1.8B-Q4_K_M · hymt2 · batch +glosario** (14-dic) | 1348 | 1.57 | 17.5 | 2222 | **46/56** | 0 | 0 | 1 | 9 |
+| Hy-MT2-1.8B-Q4_K_M · hymt2 · batch +glosario (08-nov) | 1133 | 0.99 | 23.8 | 1794 | 39/56 | 0 | 0 | 0 | 17 |
+| Hy-MT3-1.8B-Q4_K_M · hymt2 · per (14-dic) | 1348 | 1.10 | 18.1 | 1955 | 37/56 | 0 | 0 | 1 | 18 |
+| Hy-MT2-1.8B-Q4_K_M · hymt2 · per (08-nov) | 1133 | 0.85 | 24.2 | 1706 | 30/56 | 0 | 0 | 1 | 26 |
+
+Por categoría (batch +glosario, OK/total) — Hy-MT3 frente a Hy-MT2: normal **5/7** vs 3/7 · coloquial **6/6** vs 4/6 ·
+insulto **4/7** vs 2/7 · doble_sentido 4/5 vs 4/5 · humor 1/5 vs 1/5 · incompleta 5/5 vs 5/5 · onomatopeya 5/5 vs 5/5 ·
+adulto 6/6 vs 6/6 · violencia **5/5** vs 4/5 · terminologia 5/5 vs 5/5.
+
+**Lectura preliminar (mismas advertencias del §3: heurísticas automáticas, corpus pequeño, hace falta evaluación humana):**
+
+- **Fidelidad medida: Hy-MT3 mejora a Hy-MT2 con el mismo método** (46/56 vs 39/56; «contenido perdido» 9 vs 17). La mejora es
+  coherente con los claims del fabricante (−43 % errores de traducción frente a Hy-MT2), comprobados aquí con nuestro corpus propio.
+- **Coste:** ~35 % más lento en CPU (17,5 vs 23,8 tok/s de generación) y ~0,4 GB más de RAM pico. En PC sigue siendo viable
+  (≈1,6 s/segmento en batch). **PENDIENTE:** medición en GPU (RTX 4060, Q8_0 + `-ngl`) y en el teléfono.
+- **Coreano:** sigue siendo el punto débil de la familia; el desglose ja/ko de esta ejecución se hará en la revisión humana de
+  `items[].out` (los JSON crudos lo permiten).
+- 0 respuestas vacías y 0 rechazos, igual que Hy-MT2: el modelo no se niega con el perfil nativo.

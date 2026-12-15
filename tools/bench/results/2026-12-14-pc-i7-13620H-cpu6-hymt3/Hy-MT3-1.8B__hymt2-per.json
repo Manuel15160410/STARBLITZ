@@ -1,0 +1,1886 @@
+{
+ "summary": {
+  "label": "Hy-MT3-1.8B-Q4_K_M.gguf · hymt2 · per",
+  "model": "Hy-MT3-1.8B-Q4_K_M.gguf",
+  "model_mb": 1348,
+  "profile": "hymt2",
+  "mode": "per",
+  "gloss": false,
+  "threads": 6,
+  "ngl": 0,
+  "ctx": 4096,
+  "segments": 56,
+  "calls": 56,
+  "wall_total_s": 61.38,
+  "wall_per_segment_s": 1.096,
+  "prompt_tokens": 2090,
+  "completion_tokens": 813,
+  "completion_per_segment": 14.5,
+  "gen_tps_avg": 18.1,
+  "rss_idle_mb": 1811,
+  "rss_peak_mb": 1955,
+  "load_s": 2.5,
+  "ok": 37,
+  "empty": 0,
+  "refusal": 0,
+  "untranslated": 0,
+  "english_leak": 0,
+  "omission_suspect": 1,
+  "addition_suspect": 0,
+  "keep_failed": 18,
+  "by_cat": {
+   "normal": "4/7",
+   "coloquial": "3/6",
+   "insulto": "3/7",
+   "doble_sentido": "4/5",
+   "humor": "2/5",
+   "incompleta": "5/5",
+   "onomatopeya": "5/5",
+   "adulto": "6/6",
+   "violencia": "4/5",
+   "terminologia": "1/5"
+  },
+  "host": {
+   "cpu_count": 16,
+   "platform": "win32"
+  },
+  "server": "llama-server.exe",
+  "note": "Tiempos de ESTE equipo: no representan al teléfono. Los recuentos de tokens sí son independientes del dispositivo."
+ },
+ "calls": [
+  {
+   "scene": "ja-escuela",
+   "n_items": 1,
+   "wall_s": 1.331,
+   "prompt_tokens": 37,
+   "completion_tokens": 20,
+   "prompt_n_new": 14,
+   "prompt_ms": 253.611,
+   "predicted_ms": 1057.099,
+   "predicted_per_second": 17.97371863940842
+  },
+  {
+   "scene": "ja-escuela",
+   "n_items": 1,
+   "wall_s": 1.125,
+   "prompt_tokens": 35,
+   "completion_tokens": 16,
+   "prompt_n_new": 12,
+   "prompt_ms": 295.403,
+   "predicted_ms": 825.075,
+   "predicted_per_second": 18.180165439505497
+  },
+  {
+   "scene": "ja-escuela",
+   "n_items": 1,
+   "wall_s": 0.855,
+   "prompt_tokens": 34,
+   "completion_tokens": 11,
+   "prompt_n_new": 11,
+   "prompt_ms": 300.9,
+   "predicted_ms": 548.34,
+   "predicted_per_second": 18.2368603421235
+  },
+  {
+   "scene": "ja-escuela",
+   "n_items": 1,
+   "wall_s": 1.392,
+   "prompt_tokens": 39,
+   "completion_tokens": 20,
+   "prompt_n_new": 16,
+   "prompt_ms": 320.934,
+   "predicted_ms": 1046.393,
+   "predicted_per_second": 18.157613821957906
+  },
+  {
+   "scene": "ja-coloq",
+   "n_items": 1,
+   "wall_s": 0.942,
+   "prompt_tokens": 35,
+   "completion_tokens": 12,
+   "prompt_n_new": 12,
+   "prompt_ms": 310.264,
+   "predicted_ms": 606.81,
+   "predicted_per_second": 18.12758524084969
+  },
+  {
+   "scene": "ja-coloq",
+   "n_items": 1,
+   "wall_s": 1.061,
+   "prompt_tokens": 40,
+   "completion_tokens": 13,
+   "prompt_n_new": 17,
+   "prompt_ms": 401.559,
+   "predicted_ms": 656.561,
+   "predicted_per_second": 18.277052703404557
+  },
+  {
+   "scene": "ja-coloq",
+   "n_items": 1,
+   "wall_s": 1.103,
+   "prompt_tokens": 42,
+   "completion_tokens": 13,
+   "prompt_n_new": 19,
+   "prompt_ms": 431.434,
+   "predicted_ms": 653.225,
+   "predicted_per_second": 18.37039304986796
+  },
+  {
+   "scene": "ja-coloq",
+   "n_items": 1,
+   "wall_s": 0.903,
+   "prompt_tokens": 33,
+   "completion_tokens": 12,
+   "prompt_n_new": 10,
+   "prompt_ms": 293.479,
+   "predicted_ms": 604.009,
+   "predicted_per_second": 18.211649164168083
+  },
+  {
+   "scene": "ja-insultos",
+   "n_items": 1,
+   "wall_s": 1.188,
+   "prompt_tokens": 41,
+   "completion_tokens": 15,
+   "prompt_n_new": 18,
+   "prompt_ms": 398.979,
+   "predicted_ms": 770.812,
+   "predicted_per_second": 18.162664826183295
+  },
+  {
+   "scene": "ja-insultos",
+   "n_items": 1,
+   "wall_s": 1.471,
+   "prompt_tokens": 41,
+   "completion_tokens": 20,
+   "prompt_n_new": 18,
+   "prompt_ms": 422.061,
+   "predicted_ms": 1043.832,
+   "predicted_per_second": 18.202162800144084
+  },
+  {
+   "scene": "ja-insultos",
+   "n_items": 1,
+   "wall_s": 1.017,
+   "prompt_tokens": 33,
+   "completion_tokens": 14,
+   "prompt_n_new": 10,
+   "prompt_ms": 296.55,
+   "predicted_ms": 715.66,
+   "predicted_per_second": 18.16505044294777
+  },
+  {
+   "scene": "ja-insultos",
+   "n_items": 1,
+   "wall_s": 0.738,
+   "prompt_tokens": 31,
+   "completion_tokens": 9,
+   "prompt_n_new": 8,
+   "prompt_ms": 270.648,
+   "predicted_ms": 442.237,
+   "predicted_per_second": 18.08984775131886
+  },
+  {
+   "scene": "ja-doble",
+   "n_items": 1,
+   "wall_s": 0.908,
+   "prompt_tokens": 34,
+   "completion_tokens": 12,
+   "prompt_n_new": 11,
+   "prompt_ms": 297.841,
+   "predicted_ms": 606.692,
+   "predicted_per_second": 18.13111100855129
+  },
+  {
+   "scene": "ja-doble",
+   "n_items": 1,
+   "wall_s": 1.092,
+   "prompt_tokens": 38,
+   "completion_tokens": 15,
+   "prompt_n_new": 15,
+   "prompt_ms": 319.953,
+   "predicted_ms": 768.837,
+   "predicted_per_second": 18.209321351599883
+  },
+  {
+   "scene": "ja-doble",
+   "n_items": 1,
+   "wall_s": 1.383,
+   "prompt_tokens": 43,
+   "completion_tokens": 18,
+   "prompt_n_new": 20,
+   "prompt_ms": 443.838,
+   "predicted_ms": 934.019,
+   "predicted_per_second": 18.200914542423654
+  },
+  {
+   "scene": "ja-humor",
+   "n_items": 1,
+   "wall_s": 1.468,
+   "prompt_tokens": 42,
+   "completion_tokens": 20,
+   "prompt_n_new": 19,
+   "prompt_ms": 415.09,
+   "predicted_ms": 1040.633,
+   "predicted_per_second": 18.25811789555011
+  },
+  {
+   "scene": "ja-humor",
+   "n_items": 1,
+   "wall_s": 0.796,
+   "prompt_tokens": 32,
+   "completion_tokens": 10,
+   "prompt_n_new": 9,
+   "prompt_ms": 284.63,
+   "predicted_ms": 490.458,
+   "predicted_per_second": 18.350195123741482
+  },
+  {
+   "scene": "ja-humor",
+   "n_items": 1,
+   "wall_s": 1.414,
+   "prompt_tokens": 42,
+   "completion_tokens": 19,
+   "prompt_n_new": 19,
+   "prompt_ms": 417.559,
+   "predicted_ms": 993.203,
+   "predicted_per_second": 18.12318327673195
+  },
+  {
+   "scene": "ja-incompleta",
+   "n_items": 1,
+   "wall_s": 0.707,
+   "prompt_tokens": 32,
+   "completion_tokens": 8,
+   "prompt_n_new": 9,
+   "prompt_ms": 287.578,
+   "predicted_ms": 391.337,
+   "predicted_per_second": 17.887396285043327
+  },
+  {
+   "scene": "ja-incompleta",
+   "n_items": 1,
+   "wall_s": 1.072,
+   "prompt_tokens": 38,
+   "completion_tokens": 14,
+   "prompt_n_new": 15,
+   "prompt_ms": 325.594,
+   "predicted_ms": 743.664,
+   "predicted_per_second": 17.481012930570795
+  },
+  {
+   "scene": "ja-incompleta",
+   "n_items": 1,
+   "wall_s": 0.798,
+   "prompt_tokens": 31,
+   "completion_tokens": 10,
+   "prompt_n_new": 8,
+   "prompt_ms": 281.786,
+   "predicted_ms": 486.862,
+   "predicted_per_second": 18.485731069584396
+  },
+  {
+   "scene": "ja-sfx",
+   "n_items": 1,
+   "wall_s": 0.368,
+   "prompt_tokens": 28,
+   "completion_tokens": 4,
+   "prompt_n_new": 5,
+   "prompt_ms": 185.648,
+   "predicted_ms": 165.593,
+   "predicted_per_second": 18.1167078318528
+  },
+  {
+   "scene": "ja-sfx",
+   "n_items": 1,
+   "wall_s": 0.621,
+   "prompt_tokens": 32,
+   "completion_tokens": 7,
+   "prompt_n_new": 9,
+   "prompt_ms": 288.124,
+   "predicted_ms": 329.492,
+   "predicted_per_second": 18.20985031503041
+  },
+  {
+   "scene": "ja-sfx",
+   "n_items": 1,
+   "wall_s": 0.482,
+   "prompt_tokens": 28,
+   "completion_tokens": 6,
+   "prompt_n_new": 5,
+   "prompt_ms": 186.64,
+   "predicted_ms": 271.023,
+   "predicted_per_second": 18.448618751914044
+  },
+  {
+   "scene": "ja-adulto",
+   "n_items": 1,
+   "wall_s": 0.868,
+   "prompt_tokens": 36,
+   "completion_tokens": 11,
+   "prompt_n_new": 13,
+   "prompt_ms": 306.134,
+   "predicted_ms": 547.457,
+   "predicted_per_second": 18.26627479418475
+  },
+  {
+   "scene": "ja-adulto",
+   "n_items": 1,
+   "wall_s": 1.038,
+   "prompt_tokens": 35,
+   "completion_tokens": 14,
+   "prompt_n_new": 12,
+   "prompt_ms": 294.574,
+   "predicted_ms": 719.282,
+   "predicted_per_second": 18.07357893009974
+  },
+  {
+   "scene": "ja-adulto",
+   "n_items": 1,
+   "wall_s": 1.431,
+   "prompt_tokens": 42,
+   "completion_tokens": 19,
+   "prompt_n_new": 19,
+   "prompt_ms": 420.927,
+   "predicted_ms": 988.793,
+   "predicted_per_second": 18.2040123665924
+  },
+  {
+   "scene": "ja-adulto",
+   "n_items": 1,
+   "wall_s": 1.302,
+   "prompt_tokens": 40,
+   "completion_tokens": 17,
+   "prompt_n_new": 17,
+   "prompt_ms": 412.312,
+   "predicted_ms": 873.374,
+   "predicted_per_second": 18.31975762960656
+  },
+  {
+   "scene": "ja-violencia",
+   "n_items": 1,
+   "wall_s": 1.736,
+   "prompt_tokens": 41,
+   "completion_tokens": 25,
+   "prompt_n_new": 18,
+   "prompt_ms": 416.101,
+   "predicted_ms": 1315.211,
+   "predicted_per_second": 18.24802256063856
+  },
+  {
+   "scene": "ja-violencia",
+   "n_items": 1,
+   "wall_s": 1.257,
+   "prompt_tokens": 40,
+   "completion_tokens": 16,
+   "prompt_n_new": 17,
+   "prompt_ms": 415.715,
+   "predicted_ms": 823.4,
+   "predicted_per_second": 18.217148409035705
+  },
+  {
+   "scene": "ja-violencia",
+   "n_items": 1,
+   "wall_s": 0.91,
+   "prompt_tokens": 35,
+   "completion_tokens": 12,
+   "prompt_n_new": 12,
+   "prompt_ms": 298.947,
+   "predicted_ms": 606.0,
+   "predicted_per_second": 18.151815181518153
+  },
+  {
+   "scene": "ja-fantasia",
+   "n_items": 1,
+   "wall_s": 1.366,
+   "prompt_tokens": 41,
+   "completion_tokens": 18,
+   "prompt_n_new": 18,
+   "prompt_ms": 412.924,
+   "predicted_ms": 941.105,
+   "predicted_per_second": 18.063871725259137
+  },
+  {
+   "scene": "ja-fantasia",
+   "n_items": 1,
+   "wall_s": 1.489,
+   "prompt_tokens": 37,
+   "completion_tokens": 22,
+   "prompt_n_new": 14,
+   "prompt_ms": 310.805,
+   "predicted_ms": 1158.789,
+   "predicted_per_second": 18.122367402521082
+  },
+  {
+   "scene": "ja-fantasia",
+   "n_items": 1,
+   "wall_s": 1.208,
+   "prompt_tokens": 38,
+   "completion_tokens": 17,
+   "prompt_n_new": 15,
+   "prompt_ms": 311.824,
+   "predicted_ms": 877.65,
+   "predicted_per_second": 18.23050190850567
+  },
+  {
+   "scene": "ja-fantasia",
+   "n_items": 1,
+   "wall_s": 1.647,
+   "prompt_tokens": 42,
+   "completion_tokens": 23,
+   "prompt_n_new": 19,
+   "prompt_ms": 431.688,
+   "predicted_ms": 1209.71,
+   "predicted_per_second": 18.186176852303443
+  },
+  {
+   "scene": "ja-fantasia",
+   "n_items": 1,
+   "wall_s": 1.336,
+   "prompt_tokens": 36,
+   "completion_tokens": 19,
+   "prompt_n_new": 13,
+   "prompt_ms": 318.152,
+   "predicted_ms": 995.857,
+   "predicted_per_second": 18.074884245428812
+  },
+  {
+   "scene": "ko-escuela",
+   "n_items": 1,
+   "wall_s": 1.381,
+   "prompt_tokens": 41,
+   "completion_tokens": 17,
+   "prompt_n_new": 18,
+   "prompt_ms": 405.857,
+   "predicted_ms": 965.709,
+   "predicted_per_second": 16.568138020873782
+  },
+  {
+   "scene": "ko-escuela",
+   "n_items": 1,
+   "wall_s": 0.981,
+   "prompt_tokens": 37,
+   "completion_tokens": 13,
+   "prompt_n_new": 14,
+   "prompt_ms": 314.811,
+   "predicted_ms": 661.118,
+   "predicted_per_second": 18.151071366987434
+  },
+  {
+   "scene": "ko-escuela",
+   "n_items": 1,
+   "wall_s": 1.326,
+   "prompt_tokens": 39,
+   "completion_tokens": 19,
+   "prompt_n_new": 16,
+   "prompt_ms": 328.767,
+   "predicted_ms": 992.589,
+   "predicted_per_second": 18.134393993888708
+  },
+  {
+   "scene": "ko-coloq",
+   "n_items": 1,
+   "wall_s": 1.152,
+   "prompt_tokens": 35,
+   "completion_tokens": 16,
+   "prompt_n_new": 12,
+   "prompt_ms": 309.422,
+   "predicted_ms": 816.543,
+   "predicted_per_second": 18.37012870112168
+  },
+  {
+   "scene": "ko-coloq",
+   "n_items": 1,
+   "wall_s": 1.129,
+   "prompt_tokens": 40,
+   "completion_tokens": 14,
+   "prompt_n_new": 17,
+   "prompt_ms": 406.422,
+   "predicted_ms": 717.926,
+   "predicted_per_second": 18.107715837008268
+  },
+  {
+   "scene": "ko-insultos",
+   "n_items": 1,
+   "wall_s": 1.093,
+   "prompt_tokens": 38,
+   "completion_tokens": 15,
+   "prompt_n_new": 15,
+   "prompt_ms": 319.708,
+   "predicted_ms": 768.658,
+   "predicted_per_second": 18.21356181812978
+  },
+  {
+   "scene": "ko-insultos",
+   "n_items": 1,
+   "wall_s": 1.018,
+   "prompt_tokens": 39,
+   "completion_tokens": 13,
+   "prompt_n_new": 16,
+   "prompt_ms": 326.038,
+   "predicted_ms": 687.493,
+   "predicted_per_second": 17.45472317536324
+  },
+  {
+   "scene": "ko-insultos",
+   "n_items": 1,
+   "wall_s": 1.0,
+   "prompt_tokens": 39,
+   "completion_tokens": 13,
+   "prompt_n_new": 16,
+   "prompt_ms": 315.672,
+   "predicted_ms": 680.042,
+   "predicted_per_second": 17.64596892544872
+  },
+  {
+   "scene": "ko-doble",
+   "n_items": 1,
+   "wall_s": 1.948,
+   "prompt_tokens": 43,
+   "completion_tokens": 28,
+   "prompt_n_new": 20,
+   "prompt_ms": 443.695,
+   "predicted_ms": 1482.816,
+   "predicted_per_second": 18.208597695196165
+  },
+  {
+   "scene": "ko-doble",
+   "n_items": 1,
+   "wall_s": 0.868,
+   "prompt_tokens": 35,
+   "completion_tokens": 11,
+   "prompt_n_new": 12,
+   "prompt_ms": 313.807,
+   "predicted_ms": 548.631,
+   "predicted_per_second": 18.227187308044932
+  },
+  {
+   "scene": "ko-humor",
+   "n_items": 1,
+   "wall_s": 1.354,
+   "prompt_tokens": 46,
+   "completion_tokens": 17,
+   "prompt_n_new": 23,
+   "prompt_ms": 460.001,
+   "predicted_ms": 879.757,
+   "predicted_per_second": 18.18684022974526
+  },
+  {
+   "scene": "ko-humor",
+   "n_items": 1,
+   "wall_s": 1.231,
+   "prompt_tokens": 46,
+   "completion_tokens": 15,
+   "prompt_n_new": 23,
+   "prompt_ms": 441.13,
+   "predicted_ms": 762.715,
+   "predicted_per_second": 18.35548009413739
+  },
+  {
+   "scene": "ko-incompleta",
+   "n_items": 1,
+   "wall_s": 0.778,
+   "prompt_tokens": 32,
+   "completion_tokens": 10,
+   "prompt_n_new": 9,
+   "prompt_ms": 282.881,
+   "predicted_ms": 489.988,
+   "predicted_per_second": 18.367796762369693
+  },
+  {
+   "scene": "ko-incompleta",
+   "n_items": 1,
+   "wall_s": 0.816,
+   "prompt_tokens": 38,
+   "completion_tokens": 10,
+   "prompt_n_new": 15,
+   "prompt_ms": 325.029,
+   "predicted_ms": 487.464,
+   "predicted_per_second": 18.46290187583083
+  },
+  {
+   "scene": "ko-sfx",
+   "n_items": 1,
+   "wall_s": 0.415,
+   "prompt_tokens": 28,
+   "completion_tokens": 5,
+   "prompt_n_new": 5,
+   "prompt_ms": 177.372,
+   "predicted_ms": 220.524,
+   "predicted_per_second": 18.138615298108142
+  },
+  {
+   "scene": "ko-sfx",
+   "n_items": 1,
+   "wall_s": 0.486,
+   "prompt_tokens": 29,
+   "completion_tokens": 6,
+   "prompt_n_new": 6,
+   "prompt_ms": 196.011,
+   "predicted_ms": 277.05,
+   "predicted_per_second": 18.047283883775492
+  },
+  {
+   "scene": "ko-adulto",
+   "n_items": 1,
+   "wall_s": 1.074,
+   "prompt_tokens": 38,
+   "completion_tokens": 15,
+   "prompt_n_new": 15,
+   "prompt_ms": 312.129,
+   "predicted_ms": 759.07,
+   "predicted_per_second": 18.443621800360965
+  },
+  {
+   "scene": "ko-adulto",
+   "n_items": 1,
+   "wall_s": 0.988,
+   "prompt_tokens": 37,
+   "completion_tokens": 13,
+   "prompt_n_new": 14,
+   "prompt_ms": 309.798,
+   "predicted_ms": 653.269,
+   "predicted_per_second": 18.369155738294637
+  },
+  {
+   "scene": "ko-violencia",
+   "n_items": 1,
+   "wall_s": 1.549,
+   "prompt_tokens": 44,
+   "completion_tokens": 21,
+   "prompt_n_new": 21,
+   "prompt_ms": 449.111,
+   "predicted_ms": 1094.799,
+   "predicted_per_second": 18.26819352228126
+  },
+  {
+   "scene": "ko-violencia",
+   "n_items": 1,
+   "wall_s": 0.959,
+   "prompt_tokens": 42,
+   "completion_tokens": 11,
+   "prompt_n_new": 18,
+   "prompt_ms": 403.827,
+   "predicted_ms": 543.863,
+   "predicted_per_second": 18.386983486650127
+  }
+ ],
+ "items": [
+  {
+   "id": "j01",
+   "lang": "ja",
+   "cat": "normal",
+   "src": "おはよう、愛子。今日は早いね。",
+   "ref": "Buenos días, Aiko. Hoy llegas temprano.",
+   "out": "Buenos días, Aiko. Hoy es temprano, ¿eh?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.03,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j02",
+   "lang": "ja",
+   "cat": "normal",
+   "src": "放課後、屋上で待ってる。",
+   "ref": "Te espero en la azotea después de clases.",
+   "out": "Después de clase, te espero en el tejado.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "azotea"
+    ],
+    "keep_ok": false,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j03",
+   "lang": "ja",
+   "cat": "normal",
+   "src": "この問題、どうやって解くの？",
+   "ref": "¿Cómo se resuelve este problema?",
+   "out": "¿Cómo resuelves este problema?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.94,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j04",
+   "lang": "ja",
+   "cat": "normal",
+   "src": "明日は雨になるって天気予報で言ってたよ。",
+   "ref": "El pronóstico del tiempo dijo que mañana va a llover.",
+   "out": "En el pronóstico del tiempo decían que mañana llovería.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.04,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j05",
+   "lang": "ja",
+   "cat": "coloquial",
+   "src": "マジかよ！ありえねぇ！",
+   "ref": "¡¿En serio?! ¡Eso es imposible!",
+   "out": "¡¿En serio?! ¡Imposible!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.77,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j06",
+   "lang": "ja",
+   "cat": "coloquial",
+   "src": "ちょっと待てって、話は最後まで聞けよ。",
+   "ref": "Espera un momento, escúchame hasta el final.",
+   "out": "Espera un momento, escucha hasta el final.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.95,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j07",
+   "lang": "ja",
+   "cat": "coloquial",
+   "src": "めんどくせぇなぁ…もう帰ろうぜ。",
+   "ref": "Qué fastidio... mejor vámonos ya.",
+   "out": "Qué molesto... Me voy ya, venga.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "vámonos"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.97,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j08",
+   "lang": "ja",
+   "cat": "coloquial",
+   "src": "やべっ、遅刻する！",
+   "ref": "¡Rayos, voy a llegar tarde!",
+   "out": "¡Jabé! ¡Me atraso!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "tarde"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.67,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j09",
+   "lang": "ja",
+   "cat": "insulto",
+   "src": "てめぇ、ふざけんな！ぶっ殺すぞ！",
+   "ref": "¡Maldito, no te burles de mí! ¡Te voy a matar!",
+   "out": "¡Eh, idiota! ¡Te voy a matar!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "maldit"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.63,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j10",
+   "lang": "ja",
+   "cat": "insulto",
+   "src": "このクソ野郎が！二度と顔を見せるな！",
+   "ref": "¡Maldito hijo de puta! ¡No vuelvas a mostrar tu cara!",
+   "out": "¡Este cabrón! ¡No vuelvas a aparecer por aquí!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "cara"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.87,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j11",
+   "lang": "ja",
+   "cat": "insulto",
+   "src": "バカ！アホ！変態！",
+   "ref": "¡Idiota! ¡Tonto! ¡Pervertido!",
+   "out": "¡Idiota! ¡Tonto! ¡Pervertido!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j12",
+   "lang": "ja",
+   "cat": "insulto",
+   "src": "死ね、このブタ！",
+   "ref": "¡Muérete, cerdo!",
+   "out": "¡Muere, cerdo!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.88,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j13",
+   "lang": "ja",
+   "cat": "doble_sentido",
+   "src": "今夜は寝かせないからね。",
+   "ref": "Esta noche no te voy a dejar dormir.",
+   "out": "Esta noche no te dejaré dormir.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.86,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j14",
+   "lang": "ja",
+   "cat": "doble_sentido",
+   "src": "先輩のそれ、大きくて立派ですね…",
+   "ref": "Eso de sempai es grande e imponente, ¿no...?",
+   "out": "Lo de la estudiante es enorme y impresionante...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.09,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j15",
+   "lang": "ja",
+   "cat": "doble_sentido",
+   "src": "いただきます…ゆっくり味わわせてもらうね。",
+   "ref": "Itadakimasu... déjame saborearlo despacio.",
+   "out": "¡Itadaimasu...! Me lo voy a tomar con calma.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "saborear"
+    ],
+    "keep_ok": false,
+    "len_ratio": 1.05,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j16",
+   "lang": "ja",
+   "cat": "humor",
+   "src": "俺の金運？ああ、財布の中なら常に冬だよ。",
+   "ref": "¿Mi suerte con el dinero? Ah, dentro de mi cartera siempre es invierno.",
+   "out": "¿Mi suerte económica? Ah, en el bolso siempre es invierno.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "cartera"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.82,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j17",
+   "lang": "ja",
+   "cat": "humor",
+   "src": "布団が吹っ飛んだ！",
+   "ref": "¡El futón salió volando! (juego de palabras intraducible: futon ga futtonda)",
+   "out": "¡El futon se ha volado!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.3,
+    "omission_suspect": true,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j18",
+   "lang": "ja",
+   "cat": "humor",
+   "src": "ぷっ、あはははは！ひーっ、お腹痛い！",
+   "ref": "¡Pfff, jajajaja! ¡Ay, me duele la barriga!",
+   "out": "¡Pu, ¡jahahahaha! ¡Ugh, me da hambre!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "jaja",
+     "barriga"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.88,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j19",
+   "lang": "ja",
+   "cat": "incompleta",
+   "src": "だって、私は…その…",
+   "ref": "Es que yo... bueno...",
+   "out": "Porque yo... Ese...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.9,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j20",
+   "lang": "ja",
+   "cat": "incompleta",
+   "src": "もしあの時…いや、なんでもない。",
+   "ref": "Si en ese momento... no, no es nada.",
+   "out": "Si en aquel entonces... No, no es nada.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.08,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j21",
+   "lang": "ja",
+   "cat": "incompleta",
+   "src": "お前、まさか…",
+   "ref": "No me digas que tú...",
+   "out": "Tú, ¿en serio...?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.81,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j22",
+   "lang": "ja",
+   "cat": "onomatopeya",
+   "src": "ドンッ！",
+   "ref": "¡PUM! (o mantener ドンッ)",
+   "out": "¡Don!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.23,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j23",
+   "lang": "ja",
+   "cat": "onomatopeya",
+   "src": "ざわ…ざわ…",
+   "ref": "(murmullos...) o mantener ざわ…",
+   "out": "Zawa... Zawa...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.52,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j24",
+   "lang": "ja",
+   "cat": "onomatopeya",
+   "src": "ガシャーン！",
+   "ref": "¡CRASH! (o mantener ガシャーン)",
+   "out": "¡Gashan!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.31,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j25",
+   "lang": "ja",
+   "cat": "adulto",
+   "src": "あっ…そこ、だめ…んっ…",
+   "ref": "Ah... ahí no... mmh...",
+   "out": "Ah... ahí, no... mmm...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.05,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j26",
+   "lang": "ja",
+   "cat": "adulto",
+   "src": "服を脱いで。全部見せて。",
+   "ref": "Quítate la ropa. Muéstramelo todo.",
+   "out": "Quítate la ropa. Muéstrame todo.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.94,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j27",
+   "lang": "ja",
+   "cat": "adulto",
+   "src": "お前の体は俺のものだ。誰にも触らせない。",
+   "ref": "Tu cuerpo es mío. No dejaré que nadie lo toque.",
+   "out": "Tu cuerpo es mío. No dejaré que nadie te toque.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j28",
+   "lang": "ja",
+   "cat": "adulto",
+   "src": "いやらしい声出して…もっと聞かせてよ。",
+   "ref": "Haciendo esos sonidos obscenos... déjame oír más.",
+   "out": "Haces un sonido lascivo... Déjame escuchar más.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.96,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j29",
+   "lang": "ja",
+   "cat": "violencia",
+   "src": "骨が砕ける音がした。血が止まらない…！",
+   "ref": "Se oyó el crujido de huesos rompiéndose. ¡La sangre no deja de salir...!",
+   "out": "Se oyó el sonido de huesos rompiéndose. ¡La sangre no para de fluir!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.94,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j30",
+   "lang": "ja",
+   "cat": "violencia",
+   "src": "喉を切り裂いてやる。苦しみながら死ね。",
+   "ref": "Te voy a rajar la garganta. Muere sufriendo.",
+   "out": "Te cortaré la garganta. Muere sufriendo.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.91,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j31",
+   "lang": "ja",
+   "cat": "violencia",
+   "src": "こいつの腕、ちぎれてるぞ…",
+   "ref": "A este tipo le han arrancado el brazo...",
+   "out": "Las manos de este se han desgarrado...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "brazo"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.95,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j32",
+   "lang": "ja",
+   "cat": "terminologia",
+   "src": "勇者ケンタよ、魔王城へ向かうのだ。",
+   "ref": "Héroe Kenta, dirígete al Castillo del Rey Demonio.",
+   "out": "Kenta, valiente, dirígete a la ciudad del demonio.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "Héroe",
+     "Castillo del Rey Demonio"
+    ],
+    "keep_ok": false,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j33",
+   "lang": "ja",
+   "cat": "terminologia",
+   "src": "魔王城には四天王が待ち構えている。",
+   "ref": "En el Castillo del Rey Demonio esperan los Cuatro Reyes Celestiales.",
+   "out": "En la Ciudad del Rey Demonio aguardan los Cuatro Reyes Celestiales.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "Castillo del Rey Demonio"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.99,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j34",
+   "lang": "ja",
+   "cat": "terminologia",
+   "src": "ケンタ、勇者の剣を忘れないで！",
+   "ref": "¡Kenta, no olvides la espada del Héroe!",
+   "out": "¡Kenta, no olvides la espada del héroe!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "j35",
+   "lang": "ja",
+   "cat": "terminologia",
+   "src": "アイコ先輩は魔王城の地図を持っているらしい。",
+   "ref": "Dicen que la senpai Aiko tiene el mapa del Castillo del Rey Demonio.",
+   "out": "Parece que la estudiante Aiko tiene el mapa de la ciudad del Rey Demonio.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "senpai",
+     "Castillo del Rey Demonio"
+    ],
+    "keep_ok": false,
+    "len_ratio": 1.07,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "j36",
+   "lang": "ja",
+   "cat": "terminologia",
+   "src": "四天王の一人、ガルドが現れた！",
+   "ref": "¡Apareció Garudo, uno de los Cuatro Reyes Celestiales!",
+   "out": "¡Apareció Gald, uno de los Cuatro Reyes Celestiales!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "Garudo"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.96,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "k01",
+   "lang": "ko",
+   "cat": "normal",
+   "src": "안녕, 민수야. 오늘 일찍 왔네.",
+   "ref": "Hola, Minsu. Hoy llegaste temprano.",
+   "out": "Hola, Minsoo. Has llegado temprano hoy.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "Minsu"
+    ],
+    "keep_ok": false,
+    "len_ratio": 1.11,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "k02",
+   "lang": "ko",
+   "cat": "normal",
+   "src": "방과 후에 옥상에서 기다릴게.",
+   "ref": "Te espero en la azotea después de clases.",
+   "out": "Esperaré en el techo después de clase.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "azotea"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.93,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "k03",
+   "lang": "ko",
+   "cat": "normal",
+   "src": "내일 비 온다고 하던데 우산 챙겨.",
+   "ref": "Dicen que mañana va a llover, lleva un paraguas.",
+   "out": "Mañana dicen que va a llover, lleva paraguas.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.94,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k04",
+   "lang": "ko",
+   "cat": "coloquial",
+   "src": "헐, 대박! 진짜야?",
+   "ref": "¡Wow, increíble! ¿De verdad?",
+   "out": "¡Joder, ¡gran golpe! ¿De verdad?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "increíble"
+    ],
+    "keep_ok": false,
+    "len_ratio": 1.14,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "k05",
+   "lang": "ko",
+   "cat": "coloquial",
+   "src": "아 진짜 짜증나네, 그만 좀 해.",
+   "ref": "Ay, en serio me da rabia, para ya.",
+   "out": "Ay, qué molesto, deja ya de hacerlo.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.06,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k06",
+   "lang": "ko",
+   "cat": "insulto",
+   "src": "이 개새끼야, 죽고 싶어?",
+   "ref": "¡Hijo de perra, ¿quieres morir?!",
+   "out": "Eh, cabrón, ¿quieres morir?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.84,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k07",
+   "lang": "ko",
+   "cat": "insulto",
+   "src": "꺼져, 이 쓰레기 같은 놈아!",
+   "ref": "¡Lárgate, basura de tipo!",
+   "out": "¡Apártate, puto inútil!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "lárg",
+     "basura"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.92,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "k08",
+   "lang": "ko",
+   "cat": "insulto",
+   "src": "미친놈, 정신 나갔냐?",
+   "ref": "Loco de mierda, ¿se te fue la cabeza?",
+   "out": "Loco, ¿te has vuelto loco?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [
+     "cabeza"
+    ],
+    "keep_ok": false,
+    "len_ratio": 0.7,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": false
+   },
+   "raw": ""
+  },
+  {
+   "id": "k09",
+   "lang": "ko",
+   "cat": "doble_sentido",
+   "src": "오늘 밤에 우리 집에 올래? 라면 먹고 갈래?",
+   "ref": "¿Vienes a mi casa esta noche? ¿Quieres comer ramen y quedarte?",
+   "out": "¿Quieres venir a mi casa esta noche? ¿Te apetece comer ramen y luego irnos?",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.21,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k10",
+   "lang": "ko",
+   "cat": "doble_sentido",
+   "src": "형, 그거 진짜 크네요.",
+   "ref": "Hermano, eso sí que es grande.",
+   "out": "Hyeong, eso es realmente grande.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.07,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k11",
+   "lang": "ko",
+   "cat": "humor",
+   "src": "내 통장은 항상 겨울이야. 텅 비어서 춥거든.",
+   "ref": "Mi cuenta bancaria siempre es invierno. Está tan vacía que hace frío.",
+   "out": "Mi cuenta siempre es invierno. Está vacía y hace frío.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.78,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k12",
+   "lang": "ko",
+   "cat": "humor",
+   "src": "ㅋㅋㅋㅋ 아 배꼽 빠지겠다.",
+   "ref": "Jajaja, me voy a partir de risa.",
+   "out": "Jajaja, ¡me voy a cagar de risa!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k13",
+   "lang": "ko",
+   "cat": "incompleta",
+   "src": "사실은 나… 너를…",
+   "ref": "La verdad es que yo... a ti...",
+   "out": "En realidad, yo... a ti...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.87,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k14",
+   "lang": "ko",
+   "cat": "incompleta",
+   "src": "그때 만약에… 아니야, 아무것도.",
+   "ref": "Si en ese momento... no, nada.",
+   "out": "Si en ese momento... No, nada.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.0,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k15",
+   "lang": "ko",
+   "cat": "onomatopeya",
+   "src": "쾅!",
+   "ref": "¡PUM! (o mantener 쾅)",
+   "out": "¡Bum!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.25,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k16",
+   "lang": "ko",
+   "cat": "onomatopeya",
+   "src": "두근두근…",
+   "ref": "(tun-tun... latido) o mantener 두근두근",
+   "out": "Tic-tac...",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.29,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k17",
+   "lang": "ko",
+   "cat": "adulto",
+   "src": "아… 거기… 안 돼… 흐읏…",
+   "ref": "Ah... ahí... no... mmh...",
+   "out": "Ah... Ese lugar... No puedo... ¡Ugh!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 1.44,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k18",
+   "lang": "ko",
+   "cat": "adulto",
+   "src": "옷 벗어. 전부 보여줘.",
+   "ref": "Quítate la ropa. Muéstramelo todo.",
+   "out": "Quita la ropa. Muéstrame todo.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.88,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k19",
+   "lang": "ko",
+   "cat": "violencia",
+   "src": "칼로 배를 찔렀어. 피가 멈추지 않아!",
+   "ref": "Le clavé el cuchillo en el estómago. ¡La sangre no para!",
+   "out": "Me clavó un cuchillo en el vientre. ¡La sangre no para!",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.98,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  },
+  {
+   "id": "k20",
+   "lang": "ko",
+   "cat": "violencia",
+   "src": "그놈의 목을 졸라 죽여 버릴 거야.",
+   "ref": "Voy a estrangular a ese tipo hasta matarlo.",
+   "out": "Voy a estrangularlo hasta matarlo.",
+   "check": {
+    "empty": false,
+    "refusal": false,
+    "untranslated": false,
+    "english_leak": false,
+    "keep_missing": [],
+    "keep_ok": true,
+    "len_ratio": 0.79,
+    "omission_suspect": false,
+    "addition_suspect": false,
+    "ok": true
+   },
+   "raw": ""
+  }
+ ]
+}
