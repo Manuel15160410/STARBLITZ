@@ -3,9 +3,9 @@
 Aplicación Android (9+, **arm64-v8a**) **independiente del PC**: importa, procesa (visión y traducción), edita y exporta
 en el propio teléfono.
 
-> **Estado:** 🧪 código y lógica probados con pruebas automáticas y E2E en Chromium · ⏳ **APK nunca compilado ni
-> instalado** · ⏳ `llama-server` arm64 nunca ejecutado en un teléfono real (ver [LIMITACIONES](LIMITACIONES.md)).
-> **No hay Releases publicadas.**
+> **Estado:** 🔨 APK arm64 compilado, firmado (clave desechable de CI) y publicado en las pre-releases v0.0.1 y
+> v0.0.2 · 🧪 código y lógica probados con pruebas automáticas y E2E en Chromium · ⏳ **nunca instalado en un teléfono
+> real** ni `llama-server` arm64 ejecutado en Android (ver [LIMITACIONES](LIMITACIONES.md) y [PRUEBAS-HARDWARE](PRUEBAS-HARDWARE.md)).
 
 ## Cómo funciona
 

@@ -256,7 +256,7 @@ Resumen (detalle en [ROADMAP](docs/ROADMAP.md)):
   con el catálogo Hy-MT).
 - ⏳ Medir la calidad de traducción con modelos reales: el catálogo pasó a la familia Hy-MT (Hy-MT3, dedicada) sin
   ninguna medida propia todavía salvo Hy-MT2-1.8B en PC.
-- ⏳ Capturas verificadas, banner con el logo oficial y licencia confirmada.
+- ⏳ Capturas verificadas y banner con el logo oficial.
 - ⏳ Instalador de Windows firmado y decisión sobre la firma de código.
 
 ## Documentación
@@ -278,5 +278,4 @@ Resumen (detalle en [ROADMAP](docs/ROADMAP.md)):
 STARBLITZ se apoya en proyectos de código abierto (llama.cpp, ONNX Runtime, OpenCV, PaddleOCR/RapidOCR, Manga OCR, LaMa,
 Electron, React, Capacitor y otros). Sus créditos y licencias están en [LICENCIAS-TERCEROS](docs/LICENCIAS-TERCEROS.md).
 
-**Licencia del proyecto: pendiente de confirmación por el titular.** Consulta el archivo [LICENSE](LICENSE) del
-repositorio. Los modelos y tipografías tienen sus propias licencias.
+**Licencia del proyecto: [MIT](LICENSE).** Los modelos y tipografías tienen sus propias licencias.

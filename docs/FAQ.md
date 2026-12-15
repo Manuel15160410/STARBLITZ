@@ -43,5 +43,5 @@ Todavía no. El código está completo y probado con pruebas automáticas, pero 
 **pendientes**. Ver [PRUEBAS-HARDWARE](PRUEBAS-HARDWARE.md) y [ROADMAP](ROADMAP.md).
 
 ## ¿Con qué licencia se distribuye?
-Está pendiente de confirmación por el titular. Las licencias de modelos y componentes de terceros están en
+Bajo licencia [MIT](../LICENSE). Las licencias de modelos y componentes de terceros están en
 [LICENCIAS-TERCEROS](LICENCIAS-TERCEROS.md).

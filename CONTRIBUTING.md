@@ -7,8 +7,8 @@ subirse al repositorio.
 
 - Abre un *issue* (plantilla de error o de mejora) para cambios grandes antes de escribir código.
 - Para vulnerabilidades **no** abras un issue público: sigue [SECURITY.md](SECURITY.md).
-- La licencia del proyecto está pendiente de confirmación por el titular; los términos para las contribuciones se
-  aclararán cuando se confirme (ver `LICENSE` y [docs/LICENCIAS-TERCEROS.md](docs/LICENCIAS-TERCEROS.md)).
+- El proyecto se distribuye bajo licencia **MIT** (ver `LICENSE`): al contribuir aceptas que tus aportaciones se
+  publiquen bajo esa misma licencia (ver [docs/LICENCIAS-TERCEROS.md](docs/LICENCIAS-TERCEROS.md)).
 
 ## Entorno de desarrollo
 

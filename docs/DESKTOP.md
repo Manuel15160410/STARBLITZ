@@ -3,9 +3,9 @@
 Aplicación de escritorio para Windows 10 21H2 / 11 x64: Electron + React para la interfaz y el motor Python
 ([ENGINE](ENGINE.md)) como servicio local.
 
-> **Estado:** 🔨 versión portátil generada en el equipo del titular · ⏳ instalador NSIS no generado ni probado ·
-> ⏳ no verificado en Windows con GPU y modelos reales (ver [LIMITACIONES](LIMITACIONES.md)).
-> **No hay Releases publicadas.**
+> **Estado:** 🔨 instalador NSIS y versión portátil publicados (pre-releases v0.0.1 y v0.0.2); el instalador se probó
+> (instalación/desinstalación) en el runner de CI · ⏳ no verificado en un Windows real con GPU y modelos reales
+> (ver [LIMITACIONES](LIMITACIONES.md) y [PRUEBAS-HARDWARE](PRUEBAS-HARDWARE.md)).
 
 ## Qué incluye
 
