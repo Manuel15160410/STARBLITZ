@@ -137,6 +137,8 @@ nativa de la familia Hy-MT). Modelo `Hy-MT3-1.8B-Q4_K_M.gguf` verificado por SHA
 | Hy-MT2-1.8B-Q4_K_M · hymt2 · batch +glosario (08-nov) | 1133 | 0.99 | 23.8 | 1794 | 39/56 | 0 | 0 | 0 | 17 |
 | Hy-MT3-1.8B-Q4_K_M · hymt2 · per (14-dic) | 1348 | 1.10 | 18.1 | 1955 | 37/56 | 0 | 0 | 1 | 18 |
 | Hy-MT2-1.8B-Q4_K_M · hymt2 · per (08-nov) | 1133 | 0.85 | 24.2 | 1706 | 30/56 | 0 | 0 | 1 | 26 |
+| **Hy-MT3-1.8B-Q8_0 · hymt2 · batch +glosario — GPU RTX 4060 (Vulkan, `-ngl 99`)** (14-dic) | 1909 | 0.19 | 96.8 | 2337 | **46/56** | 0 | 0 | 1 | 9 |
+| Hy-MT3-1.8B-Q8_0 · hymt2 · per — GPU RTX 4060 (14-dic) | 1909 | 0.17 | 97.0 | 2292 | 39/56 | 0 | 0 | 1 | 16 |
 
 Por categoría (batch +glosario, OK/total) — Hy-MT3 frente a Hy-MT2: normal **5/7** vs 3/7 · coloquial **6/6** vs 4/6 ·
 insulto **4/7** vs 2/7 · doble_sentido 4/5 vs 4/5 · humor 1/5 vs 1/5 · incompleta 5/5 vs 5/5 · onomatopeya 5/5 vs 5/5 ·
@@ -147,7 +149,10 @@ adulto 6/6 vs 6/6 · violencia **5/5** vs 4/5 · terminologia 5/5 vs 5/5.
 - **Fidelidad medida: Hy-MT3 mejora a Hy-MT2 con el mismo método** (46/56 vs 39/56; «contenido perdido» 9 vs 17). La mejora es
   coherente con los claims del fabricante (−43 % errores de traducción frente a Hy-MT2), comprobados aquí con nuestro corpus propio.
 - **Coste:** ~35 % más lento en CPU (17,5 vs 23,8 tok/s de generación) y ~0,4 GB más de RAM pico. En PC sigue siendo viable
-  (≈1,6 s/segmento en batch). **PENDIENTE:** medición en GPU (RTX 4060, Q8_0 + `-ngl`) y en el teléfono.
+  (≈1,6 s/segmento en batch). **En GPU (RTX 4060 8 GB, Vulkan, `-ngl 99`): ≈8× más rápido** (96,8 vs 17,5 tok/s; 0,19
+  s/segmento; 56 segmentos en 10,8 s) con **la misma fidelidad heurística** (46/56 en batch +glosario) — Q8_0 entra de sobra
+  en 8 GB (RAM pico del proceso 2,3 GB). El Q8_0 se verificó por SHA-256 contra el LFS oficial (el primer intento de descarga
+  llegó truncado y fue detectado por el control, como debe ser). **PENDIENTE:** medición en el teléfono.
 - **Coreano:** sigue siendo el punto débil de la familia; el desglose ja/ko de esta ejecución se hará en la revisión humana de
   `items[].out` (los JSON crudos lo permiten).
 - 0 respuestas vacías y 0 rechazos, igual que Hy-MT2: el modelo no se niega con el perfil nativo.
