@@ -12,9 +12,9 @@
     "e2e": "bash e2e/run.sh"
   },
   "dependencies": {
-    "@capacitor/android": "7.4.3",
+    "@capacitor/android": "7.6.11",
     "@capacitor/app": "7.1.0",
-    "@capacitor/core": "7.4.3",
+    "@capacitor/core": "7.6.11",
     "@capacitor/haptics": "7.0.2",
     "@capacitor/share": "7.0.2",
     "@capacitor/splash-screen": "7.0.3",
@@ -29,7 +29,7 @@
     "zustand": "5.0.8"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.4.3",
+    "@capacitor/cli": "7.6.11",
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
     "@vitejs/plugin-react": "4.7.0",
