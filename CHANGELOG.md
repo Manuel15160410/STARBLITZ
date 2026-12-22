@@ -6,6 +6,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 > parte está en [docs/PRUEBAS.md](docs/PRUEBAS.md), [docs/LIMITACIONES.md](docs/LIMITACIONES.md) y
 > [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
 
+## [Sin publicar]
+
+### Corregido
+
+- **Traducciones que no llegaban a la exportación** (PC y Android): si un globo conservó su original y después se tradujo a mano,
+  la traducción no se veía ni se exportaba, sin aviso. Ahora el editor lo avisa y la exportación reconstruye antes esas páginas.
+  Al retraducir o releer uno de esos globos, la traducción ya no se dibuja encima del original.
+- **Un proyecto o una página dañados ya no ocultan toda la biblioteca** (PC): el resto de proyectos sigue visible.
+- **Actualizador**: el SHA-256 se comprueba también al reutilizar un instalador ya descargado y justo antes de ejecutarlo (antes
+  bastaba con que coincidieran nombre y tamaño), y un corte de red ya no borra lo descargado.
+
+### Seguridad
+
+- Capacitor (`android`, `core`, `cli`) 7.4.3 → 7.6.11: corrige el aviso crítico
+  [GHSA-rvm3-566m-v7fv](https://github.com/advisories/GHSA-rvm3-566m-v7fv).
+
+### Documentación
+
+- ROADMAP, LIMITACIONES y MODELOS reflejan las Releases publicadas y las mediciones existentes.
+
 ## [0.0.2] — 2026-12-14 · pre-release
 
 **Pre-release de la fase de pruebas**: los binarios de esta Release (`STARBLITZ-Setup-0.0.2.exe`,

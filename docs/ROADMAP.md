@@ -3,27 +3,27 @@
 Leyenda de estado: 🔨 compilado · 🧪 pruebas automáticas o simuladas · ✅ verificado en hardware real · ⏳ pendiente.
 **Hoy no hay nada marcado como ✅.** Esta página no promete fechas.
 
-## Estado actual (v0.0.1, pre-release publicada el 2026-12-13)
+## Estado actual (v0.0.2, pre-release publicada el 2026-12-15)
 
 | Área | Estado |
 |---|---|
 | Motor Python (importación, visión, OCR, traducción, reconstrucción) | 🧪 + capítulo real en PC (CPU) con Hy-MT2-1.8B: [EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md) |
-| Desktop: versión portátil | 🔨 compilada y **publicada** en la Release v0.0.1 |
-| Desktop: instalador NSIS | 🔨 generado e instalado/desinstalado en el runner Windows de CI (`windows.yml` #1, `a35c252`); ⏳ en un PC real |
+| Desktop: versión portátil | 🔨 compilada y **publicada** en las Releases v0.0.1 y v0.0.2 |
+| Desktop: instalador NSIS | 🔨 generado e instalado/desinstalado en el runner Windows de CI (`windows.yml` #1, `a35c252`) y **publicado** en las Releases v0.0.1 y v0.0.2; ⏳ en un PC real |
 | Desktop en Windows con GPU y modelos reales | ⏳ |
 | Mobile: motor TypeScript, E2E en Chromium | 🧪 |
-| Mobile: APK compilado | 🔨 compilado y firmado localmente, y **publicado** en la Release v0.0.1 (arm64-v8a); ⏳ instalado en un teléfono real |
+| Mobile: APK compilado | 🔨 compilado y **publicado** en las Releases v0.0.1 y v0.0.2 (arm64-v8a); ⏳ instalado en un teléfono real |
 | Mobile: `llama-server` arm64 en teléfono real | ⏳ |
 | Calidad de traducción con modelos reales | ⏳ sin evaluación humana (revisión preliminar no nativa en [EVALUACION-CORPUS-USM](EVALUACION-CORPUS-USM.md)) |
-| Repositorio de código | **público**; rama por defecto `main`; Release **v0.0.1** (pre-release) con APK, portátil de Windows y SHA-256 |
+| Repositorio de código | **público**; rama por defecto `main`; Releases **v0.0.1** y **v0.0.2** (pre-release) con APK, instalador y portátil de Windows, y SHA-256 |
 
 ## Próximos hitos de entrega
 
 1. ⏳ Ejecutar la lista de [PRUEBAS-HARDWARE](PRUEBAS-HARDWARE.md) en equipos reales y documentar los resultados.
-2. ⏳ Compilar el APK firmado y generar el instalador de Windows; publicar Releases con SHA-256 (ver [COMPILAR](COMPILAR.md)).
+2. 🔨 APK, instalador y portátil de Windows publicados con SHA-256 (v0.0.1 y v0.0.2; ver [COMPILAR](COMPILAR.md)).
 3. ⏳ Medir calidad de traducción con material propio y modelos reales.
 4. ⏳ Capturas verificadas de la interfaz para el README.
-5. ⏳ Confirmar la licencia del proyecto y el logo oficial del repositorio.
+5. ⏳ Entregar el logo oficial del repositorio (la licencia MIT ya está confirmada).
 6. ⏳ Decidir la firma de código del ejecutable de Windows.
 
 ## Mejora del motor de traducción (en curso)
@@ -48,7 +48,7 @@ Detalle y estado por etapa en [MOTOR-AUDITORIA](MOTOR-AUDITORIA.md), [MODELOS-IN
 | Modelo de traducción para PC con GPU | 🔨 catálogo actualizado a la familia Hy-MT (Hy-MT3, dedicada; Qwen y Gemma fuera del catálogo el 2026-12-14); ⏳ medir Hy-MT3-7B en la RTX 4060 y revisión humana antes de recomendarlo |
 | Segundo plano en Android (servicio en primer plano) | ⏳ diseño (no implementado) |
 | Estilo visual del texto | ⏳ diseño |
-| Actualizador integrado | 🧪 comparación de versiones y validación del manifiesto; ⏳ descarga e instalación (decisiones pendientes) |
+| Actualizador integrado (escritorio) | 🧪 firma, descarga reanudable, SHA-256 e instalación con confirmación ([ACTUALIZADOR](updates/ACTUALIZADOR.md)); ⏳ no encontrará versiones mientras solo haya pre-releases (`releases/latest` responde 404); ⏳ recuperación de la versión anterior |
 | Comparativa de modelos de traducción | 🧪 medida en PC (CPU) con corpus propio, 4 familias; ⏳ sin medir en el teléfono ni evaluada por personas; sin modelo por defecto nuevo ([BENCHMARK](BENCHMARK-TRADUCCION.md)) |
 | Traducción en texto plano por lotes (modelos dedicados) | 🧪 implementada (móvil y PC) y probada con modelo simulado; ⏳ falta medir en el teléfono |
 | Comparativa de modelos de OCR | ⏳ metadatos recopilados; sin mediciones |

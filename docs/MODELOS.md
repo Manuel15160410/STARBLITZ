@@ -37,10 +37,10 @@ a consultar en el repositorio antes de instalar**.
 | **Hy-MT3 7B** (`tencent/Hy-MT3-7B-GGUF`) | Q4_K_M · `Hy-MT3-7B-Q4_K_M.gguf` | 5,15 GB | **Gama alta (móvil ≥ 10 GB) y PC con GPU de 6 GB** |
 | Hy-MT3 7B (Q8) | Q8_0 · `Hy-MT3-7B-Q8_0.gguf` | 8,73 GB | PC con ≥ 12 GB de VRAM (o 16 GB de RAM sin GPU): algo más fiel |
 | Hy-MT3 30B-A3B (MoE) | Q4_K_M · `Hy-MT3-30B-A3B-Q4_K_M.gguf` | 19,5 GB | PC con GPU de 16–24 GB o 32 GB de RAM (híbrido). **Experimental** |
-| Hy-MT2 1.8B | Q4_K_M · `Hy-MT2-1.8B-Q4_K_M.gguf` | 1,13 GB | Alternativa: el único modelo medido por STARBLITZ (ver abajo) |
+| Hy-MT2 1.8B | Q4_K_M · `Hy-MT2-1.8B-Q4_K_M.gguf` | 1,13 GB | Alternativa de la generación anterior, medida por STARBLITZ (39/56; ver abajo) |
 
 Ventajas de la familia, todas **declaradas por su autor** ([Hy-MT3, arXiv 2611.27673](https://arxiv.org/abs/2611.27673);
- [Hy-MT2, arXiv 2605.22064](https://arxiv.org/abs/2605.22064)) y **sin medición propia todavía**: 102 idiomas (ja, ko, zh,
+ [Hy-MT2, arXiv 2605.22064](https://arxiv.org/abs/2605.22064)) y con una sola medición propia, del 1.8B en PC (46/56 segmentos ja/ko, sin revisión humana): 102 idiomas (ja, ko, zh,
  en, es…); frente a Hy-MT2, un 43 % menos de errores de traducción, un 74 % menos de omisiones/adiciones y un 40 % menos
  de fallos al seguir instrucciones; Hy-MT3 está optimizada además para **tolerar errores de OCR** en la traducción de
  imágenes en cascada (nuestro caso de uso). Ninguno usa proyector de imágenes: los modelos del catálogo no llevan
