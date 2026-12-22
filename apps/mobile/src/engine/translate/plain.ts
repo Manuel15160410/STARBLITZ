@@ -159,6 +159,27 @@ export function buildPlainRequest(family: MtFamily, i: PlainInput): PlainRequest
   return { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], maxTokens, extra: { chat_template_kwargs: { enable_thinking: false } } };
 }
 
+/** Marcador entre corchetes en mitad de una línea («… [2] …»). */
+const INLINE_MARKER = /\[([0-9]+)\]/g;
+
+/**
+ * Reparte una línea que empieza por el número `first` y trae dentro los textos siguientes («[1] A [2] B [3] C»).
+ *
+ * Solo se parte si los marcadores [k] de 1..n que contiene son EXACTAMENTE los que faltan hasta el siguiente número con línea propia
+ * (o hasta n), en orden y sin repetir. En cualquier otro caso los corchetes pueden ser parte del diálogo y no se tocan.
+ */
+function splitInline(first: number, body: string, n: number, leading: Set<number>): [number, string][] {
+  const expected: number[] = [];
+  for (let k = first + 1; k <= n && !leading.has(k); k++) expected.push(k);
+  const marks = [...body.matchAll(INLINE_MARKER)]
+    .map((m) => ({ k: Number(m[1]), start: m.index, end: m.index + m[0].length }))
+    .filter((m) => m.k >= 1 && m.k <= n);
+  if (!expected.length || marks.length !== expected.length || marks.some((m, i) => m.k !== expected[i])) return [[first, body.trim()]];
+  const starts = [0, ...marks.map((m) => m.end)];
+  const ends = [...marks.map((m) => m.start), body.length];
+  return [first, ...expected].map((k, i) => [k, body.slice(starts[i], ends[i]).trim()]);
+}
+
 /** Separa la respuesta en `n` traducciones alineadas con las entradas; lo que no se pueda asignar queda vacío (nunca se inventa). */
 export function parsePlain(family: MtFamily, content: string, n: number, batch: boolean): string[] {
   const text = (content ?? '').replace(THINK_RE, '').trim();
@@ -167,11 +188,14 @@ export function parsePlain(family: MtFamily, content: string, n: number, batch: 
     return [n === 1 ? text.replace(LEADING_NUMBER, '') : text];
   }
   void family; // todas las familias admitidas usan la numeración [n]
-  const got = new Map<number, string>();
+  const lines: [number, string][] = [];
   for (const line of text.split('\n')) {
     const m = /^\s*\[?(\d+)[\]\.\):]\s*(.*)$/.exec(line);
-    if (m) got.set(Number(m[1]), m[2].trim());
+    if (m) lines.push([Number(m[1]), m[2]]);
   }
+  const leading = new Set(lines.map(([k]) => k));
+  const got = new Map<number, string>();
+  for (const [k, body] of lines) for (const [i, part] of splitInline(k, body, n, leading)) got.set(i, part);
   return Array.from({ length: n }, (_, k) => got.get(k + 1) ?? '');
 }
 

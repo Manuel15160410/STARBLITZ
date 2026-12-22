@@ -6,6 +6,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 > parte está en [docs/PRUEBAS.md](docs/PRUEBAS.md), [docs/LIMITACIONES.md](docs/LIMITACIONES.md) y
 > [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
 
+## [Sin publicar]
+
+### Corregido
+
+- **Traducción en texto plano (Hy-MT): globos con el texto de los demás.** Cuando el modelo devolvía varias frases
+  numeradas en una sola línea («[1] … [2] … [3] …»), el primer globo se quedaba con todas. Ahora se reparten entre sus
+  globos, en el motor Python y en el móvil, solo si los marcadores entre corchetes forman la secuencia esperada
+  completa; si no, se consideran parte del diálogo y no se tocan. Probado con la respuesta real de Hy-MT2-1.8B
+  Q4_K_M como texto fijo, sin volver a ejecutar el modelo.
+
 ## [0.0.2] — 2026-12-14 · pre-release
 
 **Pre-release de la fase de pruebas**: los binarios de esta Release (`STARBLITZ-Setup-0.0.2.exe`,

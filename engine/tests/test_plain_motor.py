@@ -162,6 +162,43 @@ def test_parse_quita_la_numeracion_de_un_texto_suelto():
     assert parse_plain("hymt", "[1] Hola\n[2] Adiós", 2, True) == ["Hola", "Adiós"]  # el lote se reparte como siempre
 
 
+# Respuesta real de Hy-MT2-1.8B Q4_K_M (2026-12-22, página japonesa de 4 globos): las cuatro frases numeradas en UNA sola línea.
+EN_UNA_LINEA = ("[1] No hay problema. Deja todo en mis manos. [2] ¿De verdad vas a ir? Ya no puedes regresar. "
+                "[3] ¡Buenos días hoy! Hoy hace un clima maravilloso. [4] Maestro, espera un momento!! Ya estoy llegando.")
+EN_CUATRO_GLOBOS = ["No hay problema. Deja todo en mis manos.", "¿De verdad vas a ir? Ya no puedes regresar.",
+                    "¡Buenos días hoy! Hoy hace un clima maravilloso.", "Maestro, espera un momento!! Ya estoy llegando."]
+
+
+def test_parse_reparte_varias_frases_numeradas_en_una_sola_linea():
+    assert parse_plain("hymt", EN_UNA_LINEA, 4, True) == EN_CUATRO_GLOBOS
+
+
+def test_parse_reparte_lineas_unidas_solo_en_parte():
+    assert parse_plain("hymt", "[1] A [2] B\n[3] C", 3, True) == ["A", "B", "C"]
+    assert parse_plain("hymt", "[1] A\n[2] B [3] C", 3, True) == ["A", "B", "C"]
+    assert parse_plain("hymt", "[1] A [2] [3] C", 3, True) == ["A", "", "C"]  # la vacía se vuelve a pedir
+
+
+@pytest.mark.parametrize("content, n, expected", [
+    ("[1] Mira la nota [2] del libro\n[2] Adiós", 2, ["Mira la nota [2] del libro", "Adiós"]),  # el 2 ya tiene su línea
+    ("[1] Mira la nota [2] del libro", 3, ["Mira la nota [2] del libro", "", ""]),  # la secuencia no llega a n
+    ("[1] Primero [3] y luego [2]", 3, ["Primero [3] y luego [2]", "", ""]),  # desordenada
+    ("[1] Nota [2] aquí [2] Adiós", 2, ["Nota [2] aquí [2] Adiós", ""]),  # repetida: no se sabe cuál es el marcador
+    ("[1] Son 2. No, 3) o 2: da igual", 3, ["Son 2. No, 3) o 2: da igual", "", ""]),  # cifras sin corchetes
+    ("[1] En [1999] pasó [2] Adiós", 2, ["En [1999] pasó", "Adiós"]),  # fuera de 1..n es texto
+])
+def test_parse_no_rompe_dialogos_con_corchetes_o_cifras(content, n, expected):
+    assert parse_plain("hymt", content, n, True) == expected
+
+
+def test_pagina_respondida_en_una_linea_se_traduce_en_una_sola_llamada():
+    res, client = _translate(_page("問題ない。全部俺に任せろ。", "本当に行くの？もう戻れないよ。",
+                                    "おはよう！今日はいい天気だね。", "先生、ちょっと待って！今行きます。"),
+                              lambda *a: EN_UNA_LINEA)
+    assert [r.translation for r in res.updated] == EN_CUATRO_GLOBOS
+    assert len(client.calls) == 1
+
+
 def test_tope_de_tokens_de_salida_nunca_pasa_de_1024():
     corto = build_plain_request("hymt", lang="ja", texts=["おはよう"], glossary=[], history=[], batch=False)
     largo = build_plain_request("hymt", lang="ja", texts=["あ" * 80] * 200, glossary=[], history=[], batch=True)

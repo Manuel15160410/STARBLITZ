@@ -173,17 +173,38 @@ def build_plain_request(family: str, *, lang: str, texts: list[str], glossary: l
                         {"chat_template_kwargs": {"enable_thinking": False}}, max_tokens)
 
 
+# Marcador entre corchetes en mitad de una línea («… [2] …»).
+_INLINE_MARKER = re.compile(r"\[([0-9]+)\]")
+
+
+def _split_inline(first: int, body: str, n: int, leading: set[int]) -> dict[int, str]:
+    """Reparte una línea que empieza por el número `first` y trae dentro los textos siguientes («[1] A [2] B [3] C»).
+
+    Solo se parte si los marcadores [k] de 1..n que contiene son EXACTAMENTE los que faltan hasta el siguiente número con línea propia
+    (o hasta n), en orden y sin repetir. En cualquier otro caso los corchetes pueden ser parte del diálogo y no se tocan."""
+    expected: list[int] = []
+    while (k := first + len(expected) + 1) <= n and k not in leading:
+        expected.append(k)
+    marks = [m for m in _INLINE_MARKER.finditer(body) if 1 <= int(m.group(1)) <= n]
+    if not expected or [int(m.group(1)) for m in marks] != expected:
+        return {first: body.strip()}
+    starts = [0, *(m.end() for m in marks)]
+    ends = [*(m.start() for m in marks), len(body)]
+    return {k: body[a:b].strip() for k, a, b in zip([first, *expected], starts, ends)}
+
+
 def parse_plain(family: str, content: str, n: int, batch: bool) -> list[str]:
     """Reparte la respuesta en `n` traducciones alineadas; lo que no se pueda asignar queda vacío (nunca se inventa)."""
     text = _THINK.sub("", content or "").strip()
     if not batch or n == 1:
         # Un solo texto: puede venir con el número de línea que se pidió («[1] Hola», «[1]. Hola», «[1]: Hola»); se quita.
         return [_LEADING_NUMBER.sub("", text) if n == 1 else text]
+    lines = [(int(m.group(1)), m.group(2)) for m in
+             (re.match(r"^\s*\[?(\d+)[\]\.\):]\s*(.*)$", line) for line in text.split("\n")) if m]
+    leading = {k for k, _ in lines}
     got: dict[int, str] = {}
-    for line in text.split("\n"):
-        m = re.match(r"^\s*\[?(\d+)[\]\.\):]\s*(.*)$", line)
-        if m:
-            got[int(m.group(1))] = m.group(2).strip()
+    for k, body in lines:
+        got.update(_split_inline(k, body, n, leading))
     return [got.get(k + 1, "") for k in range(n)]
 
 
