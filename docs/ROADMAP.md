@@ -21,7 +21,7 @@ Leyenda de estado: 🔨 compilado · 🧪 pruebas automáticas o simuladas · �
 
 1. ⏳ Ejecutar la lista de [PRUEBAS-HARDWARE](PRUEBAS-HARDWARE.md) en equipos reales y documentar los resultados.
 2. 🔨 APK, instalador y portátil de Windows publicados con SHA-256 (v0.0.1 y v0.0.2; ver [COMPILAR](COMPILAR.md)).
-3. ⏳ Medir calidad de traducción con material propio y modelos reales.
+3. ⏳ Medir calidad de traducción con material propio y modelos reales (herramienta lista: [MEDICION-CAPITULO](MEDICION-CAPITULO.md)).
 4. ⏳ Capturas verificadas de la interfaz para el README.
 5. ⏳ Entregar el logo oficial del repositorio (la licencia MIT ya está confirmada).
 6. ⏳ Decidir la firma de código del ejecutable de Windows.

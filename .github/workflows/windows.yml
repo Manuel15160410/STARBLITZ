@@ -5,6 +5,11 @@ name: windows
 
 on:
   workflow_dispatch:
+    inputs:
+      medidor:
+        description: 'Ejecutar también scripts/Medir-Capitulo-Windows.bat (modelos reales en CPU, descarga ~2,2 GB)'
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -89,3 +94,43 @@ jobs:
       - name: Resumen
         if: always()
         run: '[ -f informe-windows/windows-instalador.md ] && cat informe-windows/windows-instalador.md >> "$GITHUB_STEP_SUMMARY" || true'
+
+  # Solo a mano: comprueba que el medidor de capítulos funciona en Windows con la aplicación portátil recién compilada.
+  # Los tiempos de este servidor (sin GPU) no significan nada: lo que se prueba es el recorrido completo.
+  medidor:
+    name: "PRUEBA REAL · medidor de capítulos en Windows (CPU, páginas sintéticas)"
+    if: ${{ inputs.medidor }}
+    needs: compilar
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 # v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 # v4
+        with: { name: STARBLITZ-Windows, path: instalador }
+      - name: Extraer la aplicación portátil y dibujar un capítulo sintético (carpeta con espacios y paréntesis)
+        shell: pwsh
+        run: |
+          Expand-Archive instalador/STARBLITZ-win-x64-portable.zip dist
+          New-Item -ItemType Directory 'cap (prueba) 1' | Out-Null
+          & dist/STARBLITZ-win-x64/resources/engine/python/python.exe -X utf8 -c "import sys; sys.path.insert(0, 'tools'); import probar_real as p; [open(f'cap (prueba) 1/{i}.png', 'wb').write(p.make_page(b, False)) for i, b in enumerate((p.PAGE_EN, p.PAGE_EN[::-1]), 1)]"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Medir
+        shell: cmd
+        run: call scripts\Medir-Capitulo-Windows.bat "%CD%\cap (prueba) 1" --idioma en --rapida --out "%CD%\resultado" --modelos tencent/Hy-MT3-1.8B-GGUF:Hy-MT3-1.8B-Q4_K_M.gguf < nul & exit /b 0
+      - name: Comprobar los resultados
+        run: |
+          cat resultado/resumen.json
+          python - <<'PY'
+          import json, pathlib
+          out = pathlib.Path("resultado")
+          r = json.loads((out / "resumen.json").read_text(encoding="utf-8"))
+          assert len(r["detectores"]) == 3, "faltan detectores"
+          t = r["traduccion"][0]
+          assert t["textos"] and t["tokens_s"] and not t["paginas_error"], t
+          assert r["avisos"] == 1, "solo se espera el aviso de que no hay GPU NVIDIA"
+          assert (out / "revision.html").stat().st_size > 50_000
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 # v4
+        if: always()
+        with: { name: medidor-windows, path: resultado, retention-days: 7, if-no-files-found: warn }
