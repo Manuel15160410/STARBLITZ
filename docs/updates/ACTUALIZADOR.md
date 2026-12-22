@@ -8,8 +8,8 @@ Estado: implementado en la app (client + CI); pendiente de las decisiones del ti
 1. **Comprobar.** Bajo demanda (*Ajustes → Sistema → Comprobar ahora*) o, si el usuario lo activa, **una vez al día como máximo** (`updater.json` en la carpeta de datos; nunca más de una vez por 24 h). Por defecto la comprobación automática está **desactivada**.
 2. **Verificar antes de ofrecer.** La app descarga `latest.json` y `latest.json.sig` y **verifica la firma Ed25519** con la clave pública incrustada en la app (`UPDATER_MANIFEST_PUBLIC_KEY_B64` en `apps/shared/src/updater.ts`). Sin firma válida, **se ignora la actualización** y queda registrado el motivo.
 3. **Decidir.** Nunca se ofrece un downgrade ni la misma versión. Los `prerelease` solo se ofrecen en el canal «beta». `minAppVersion` puede exigir un salto previo.
-4. **Descargar con progreso y reanudación** (Range) a `<datos>/updates/` (carpeta privada de la app). El archivo nunca supera el tamaño declarado en el manifiesto; si lo supera se aborta.
-5. **SHA-256** del archivo contra el manifiesto. Si no coincide, el temporal **se borra** y no se instala nada.
+4. **Descargar con progreso y reanudación** (Range) a `<datos>/updates/` (carpeta privada de la app). Un corte de red conserva lo recibido y el siguiente intento continúa desde ahí. El archivo nunca supera el tamaño declarado en el manifiesto; si lo supera se aborta y se descarta.
+5. **SHA-256** del archivo contra el manifiesto. Si no coincide, el temporal **se borra** y no se instala nada. La huella se comprueba también al reutilizar un instalador ya descargado y **justo antes de ejecutarlo**.
 6. **Instalar SOLO con confirmación explícita.** El diálogo muestra versión actual, versión nueva, tamaño y notas. El instalador NSIS se lanza tal cual; Windows pedirá confirmación/UAC. **No hay actualización silenciosa garantizada.** Cualquier fallo deja la instalación intacta y **nunca** borra los datos del usuario (la app solo toca su propia carpeta de datos).
 
 ## 2. Flujo completo

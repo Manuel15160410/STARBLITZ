@@ -352,6 +352,14 @@ export class UpdateService {
     });
   }
 
+  /** ¿El archivo es exactamente el del manifiesto firmado? El tamaño solo no basta: hay que comprobar la huella. */
+  private async matchesManifest(file: string, m: LatestManifest): Promise<boolean> {
+    if (!existsSync(file) || statSync(file).size !== m.size) return false;
+    const hash = createHash('sha256');
+    await this.hashFileInto(file, hash);
+    return sameDigest(hash.digest('hex'), m.sha256);
+  }
+
   private emitProgress(received: number, total: number): void {
     const percent = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
     const at = this.now();
@@ -370,8 +378,8 @@ export class UpdateService {
     const finalPath = path.join(dir, baseName);
     const partPath = `${finalPath}.part`;
 
-    if (existsSync(finalPath) && statSync(finalPath).size === m.size) {
-      // Ya descargado y verificado en una sesión anterior: no se baja de nuevo.
+    if (await this.matchesManifest(finalPath, m)) {
+      // Ya descargado en una sesión anterior y verificado ahora: no se baja de nuevo.
       this.installerPath = finalPath;
       this.emitProgress(m.size, m.size);
       this.setPhase('ready');
@@ -385,13 +393,21 @@ export class UpdateService {
     }
     this.setPhase('downloading');
     this.emitProgress(offset, m.size);
+    if (offset === m.size) {
+      // Descarga completa que no llegó a renombrarse: pedir «bytes=<total>-» daría siempre HTTP 416.
+      const hash = createHash('sha256');
+      await this.hashFileInto(partPath, hash);
+      return this.finishDownload(m, partPath, finalPath, baseName, hash);
+    }
     this.log(`Descargando ${m.version} desde ${m.url}${offset > 0 ? ` (reanudando desde ${offset} bytes)` : ''}.`);
 
+    let keepPart = true; // lo recibido antes de un corte de red sirve para continuar en el siguiente intento
     try {
       if (m.size > MAX_DOWNLOAD_BYTES) throw new Error('El archivo supera el límite de tamaño permitido.');
       const headers: Record<string, string> = {};
       if (offset > 0) headers.Range = `bytes=${offset}-`;
       const res = await this.fetchImpl(m.url, { redirect: 'follow', headers });
+      if (res.status === 416) keepPart = false; // el servidor no puede continuar este temporal
       if (!res.ok || !res.body) throw new Error(`La descarga falló (HTTP ${res.status}).`);
       const resumed = offset > 0 && res.status === 206;
       if (!resumed) {
@@ -408,7 +424,10 @@ export class UpdateService {
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
-          if (received + value.byteLength > m.size) throw new Error('El archivo descargado supera el tamaño del manifiesto.');
+          if (received + value.byteLength > m.size) {
+            keepPart = false;
+            throw new Error('El archivo descargado supera el tamaño del manifiesto.');
+          }
           await handle.write(value);
           hash.update(value);
           received += value.byteLength;
@@ -418,10 +437,10 @@ export class UpdateService {
         await handle.close();
       }
       if (received !== m.size) throw new Error(`Descarga incompleta: ${received} de ${m.size} bytes.`);
-      return this.finishDownload(m, partPath, finalPath, baseName, hash);
+      return await this.finishDownload(m, partPath, finalPath, baseName, hash);
     } catch (err) {
-      // Descarga fallida: se borra solo el temporal propio; el instalador anterior queda intacto.
-      rmSync(partPath, { force: true });
+      // Solo se descarta un temporal que ya no sirve (finishDownload borra el de huella incorrecta).
+      if (!keepPart) rmSync(partPath, { force: true });
       throw err;
     }
   }
@@ -482,6 +501,12 @@ export class UpdateService {
     if (!ok) {
       this.log('Instalación cancelada por el usuario: no se ejecuta nada.');
       return;
+    }
+    // Última comprobación, justo antes de ejecutarlo: el archivo pudo cambiar desde que se descargó.
+    if (!(await this.matchesManifest(file, m))) {
+      rmSync(file, { force: true });
+      this.installerPath = undefined;
+      throw new Error('El instalador ya no coincide con el manifiesto firmado: se ha borrado y no se ejecuta nada. Vuelve a comprobar actualizaciones.');
     }
     const launch = this.opts.launch ?? ((f: string) => shell.openPath(f));
     await launch(file);
