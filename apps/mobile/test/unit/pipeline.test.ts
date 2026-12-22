@@ -306,6 +306,16 @@ describe('edición manual', () => {
     expect(after.regions[0].source_text).toBe('leído:20,20,120,100');
   });
 
+  it('releer un texto cuyo original se conservó no olvida que sigue dibujado', async () => {
+    const env = makeEnv(BOOK);
+    const project = await seedProject(env, KEYS);
+    await waitJob(env, startRun(env, project.id, { stages: ['analyze', 'clean'] }).id);
+    const pg = (await pagesOf(env, project))[0];
+    expect(pg.regions[0].flags).toContain('original_kept');
+    const fixed = await env.processor.reocrRegion(project.id, pg.id, pg.regions[0].id, [20, 20, 120, 100]);
+    expect(fixed.flags).toContain('original_kept');
+  });
+
   it('retraduce solo los textos pedidos con el contexto de su página', async () => {
     const env = makeEnv(BOOK);
     const project = await seedProject(env, KEYS);

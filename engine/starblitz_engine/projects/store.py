@@ -65,20 +65,18 @@ class ProjectStore:
     def list(self) -> list[dict]:
         out = []
         for d in sorted(self.root.iterdir()) if self.root.exists() else []:
-            data = read_json(d / "project.json") if d.is_dir() else None
-            if not data:
-                continue
             try:
-                project = Project.model_validate(data)
-            except Exception:
-                log.warning("Proyecto ilegible ignorado: %s", d.name)
-                continue
-            out.append(self.summary(project))
+                data = read_json(d / "project.json") if d.is_dir() else None
+                if data is None:
+                    continue
+                out.append(self.summary(Project.model_validate(data)))
+            except Exception as exc:  # un proyecto dañado no puede ocultar los demás
+                log.warning("Proyecto ilegible ignorado: %s (%s)", d.name, type(exc).__name__)
         out.sort(key=lambda p: p["updated"], reverse=True)
         return out
 
     def summary(self, project: Project) -> dict:
-        pages = [self.get_page(project.id, pid) for pid in project.page_ids if self._page_exists(project.id, pid)]
+        pages = self._readable_pages(project)
         regions = [r for p in pages for r in p.regions]
         review = sum(1 for r in regions if r.status == "review")
         translated = sum(1 for r in regions if r.translation.strip())
@@ -99,6 +97,16 @@ class ProjectStore:
             "cleaned_pages": sum(1 for p in pages if p.has_clean),
             "last_job": project.last_job,
         }
+
+    def _readable_pages(self, project: Project) -> list[Page]:
+        pages = []
+        for pid in project.page_ids:
+            try:
+                if self._page_exists(project.id, pid):
+                    pages.append(self.get_page(project.id, pid))
+            except Exception as exc:  # una página dañada no puede ocultar su proyecto
+                log.warning("Página ilegible en %s: %s (%s)", project.id, pid, type(exc).__name__)
+        return pages
 
     def create(self, project: Project) -> Project:
         d = self.project_dir(project.id)

@@ -603,6 +603,7 @@ export class Processor {
       });
       if (existing) {
         Object.assign(region, { style: existing.style, erase: existing.erase, render: existing.render });
+        carryOriginalKept(existing, region);
         page.regions = page.regions.map((r) => (r.id === existing.id ? region : r));
       } else {
         page.regions.push(region);
@@ -713,7 +714,13 @@ export function snapshotRegions(regions: Region[]): Map<string, string> {
  */
 export function mergeUnchanged(current: Region[], updated: Region[], seen: Map<string, string>): Region[] {
   const byId = new Map(updated.map((r) => [r.id, r]));
-  return current.map((r) => (byId.has(r.id) && seen.get(r.id) === JSON.stringify(r) ? byId.get(r.id)! : r));
+  return current.map((r) => (byId.has(r.id) && seen.get(r.id) === JSON.stringify(r) ? carryOriginalKept(r, byId.get(r.id)!) : r));
+}
+
+/** La marca describe la imagen limpia: solo la quita una reconstrucción (paridad con `_carry_original_kept`). */
+function carryOriginalKept(old: Region, next: Region): Region {
+  if (old.flags.includes('original_kept')) next.flags = [...new Set([...next.flags, 'original_kept'])].sort();
+  return next;
 }
 
 export function iou(a: readonly number[], b: readonly number[]): number {

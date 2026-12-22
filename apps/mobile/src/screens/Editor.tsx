@@ -1,7 +1,7 @@
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowLeft, Check, ChevronLeft, ChevronRight, Flag, MoreVertical, Minus, Move, Plus, PlusSquare, Redo2, RefreshCw, ScanText, Trash2, Undo2,
 } from 'lucide-react';
-import { FLAG_LABELS, History, KIND_LABELS, layoutRegion, regionFits, type BBox, type Page, type Region } from '@starblitz/shared';
+import { FLAG_LABELS, History, KIND_LABELS, layoutRegion, needsReclean, regionFits, type BBox, type Page, type Region } from '@starblitz/shared';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PageCanvas } from '../components/images';
 import { Sheet } from '../components/ui';
@@ -224,6 +224,10 @@ export function MobileEditor({ id, start }: { id: string; start: number }) {
       </header>
 
       {processing && <p className="m-banner" role="status">Se está procesando el proyecto: las páginas que aún no terminaron pueden cambiar.</p>}
+
+      {!processing && !busy && needsReclean(page) && (
+        <p className="m-banner" role="status">Hay textos traducidos cuyo original sigue en la imagen: por eso aún no se ven. <button className="btn btn-sm" onClick={rebuild}>Reconstruir</button></p>
+      )}
 
       <div className={`m-edit-stage ${mode}`} ref={stageRef} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={() => { void onTouchEnd(); }}>
         <div className="m-edit-sheet" style={{ height: page.height * scale }}>

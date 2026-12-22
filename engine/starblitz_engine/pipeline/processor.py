@@ -483,6 +483,7 @@ class Processor:
             # La relectura también se marca: la persona merece saber que la lectura es dudosa.
             region.flags, region.note = mark_ocr_suspect([], region.note, ocr.text, ocr.confidence)
             if existing:
+                _carry_original_kept(existing, region)
                 region.style, region.erase, region.render = existing.style, existing.erase, existing.render
                 page.regions = [region if r.id == existing.id else r for r in page.regions]
             else:
@@ -705,7 +706,15 @@ def _merge_unchanged(current: list[Region], updated: list[Region], seen: dict[st
     """Aplica las regiones traducidas solo donde la región guardada sigue igual que al empezar: una edición del usuario
     hecha durante la traducción (texto, estado aprobado, estilo…) gana a la del modelo en vez de perderse."""
     by_id = {r.id: r for r in updated}
-    return [by_id[r.id] if r.id in by_id and seen.get(r.id) == r.model_dump() else r for r in current]
+    return [_carry_original_kept(r, by_id[r.id]) if r.id in by_id and seen.get(r.id) == r.model_dump() else r for r in current]
+
+
+def _carry_original_kept(old: Region, new: Region) -> Region:
+    """La marca describe la imagen limpia, no el texto: solo la quita una reconstrucción. Si se perdía al retraducir o releer,
+    la traducción se dibujaba encima del original, que sigue ahí."""
+    if "original_kept" in old.flags:
+        new.flags = sorted({*new.flags, "original_kept"})
+    return new
 
 
 def _iou(a, b) -> float:

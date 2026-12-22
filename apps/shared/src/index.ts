@@ -2,6 +2,7 @@ export * from './types';
 export * from './api';
 export * from './history';
 export * from './labels';
+export * from './clean';
 export * from './export';
 export * from './typeset/layout';
 export * from './typeset/fonts';
