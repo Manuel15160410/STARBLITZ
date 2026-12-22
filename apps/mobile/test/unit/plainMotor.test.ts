@@ -143,6 +143,41 @@ describe('lectura de la respuesta y tope de tokens', () => {
     expect(parsePlain('hymt', '[1] Hola\n[2] Adiós', 2, true)).toEqual(['Hola', 'Adiós']); // el lote se reparte como siempre
   });
 
+  // Respuesta real de Hy-MT2-1.8B Q4_K_M (2026-12-22, página japonesa de 4 globos): las cuatro frases numeradas en UNA sola línea.
+  const EN_UNA_LINEA = '[1] No hay problema. Deja todo en mis manos. [2] ¿De verdad vas a ir? Ya no puedes regresar. '
+    + '[3] ¡Buenos días hoy! Hoy hace un clima maravilloso. [4] Maestro, espera un momento!! Ya estoy llegando.';
+  const EN_CUATRO_GLOBOS = ['No hay problema. Deja todo en mis manos.', '¿De verdad vas a ir? Ya no puedes regresar.',
+    '¡Buenos días hoy! Hoy hace un clima maravilloso.', 'Maestro, espera un momento!! Ya estoy llegando.'];
+
+  it('reparte varias frases numeradas en una sola línea', () => {
+    expect(parsePlain('hymt', EN_UNA_LINEA, 4, true)).toEqual(EN_CUATRO_GLOBOS);
+  });
+
+  it('reparte líneas unidas solo en parte', () => {
+    expect(parsePlain('hymt', '[1] A [2] B\n[3] C', 3, true)).toEqual(['A', 'B', 'C']);
+    expect(parsePlain('hymt', '[1] A\n[2] B [3] C', 3, true)).toEqual(['A', 'B', 'C']);
+    expect(parsePlain('hymt', '[1] A [2] [3] C', 3, true)).toEqual(['A', '', 'C']); // la vacía se vuelve a pedir
+  });
+
+  it.each<[string, number, string[]]>([
+    ['[1] Mira la nota [2] del libro\n[2] Adiós', 2, ['Mira la nota [2] del libro', 'Adiós']], // el 2 ya tiene su línea
+    ['[1] Mira la nota [2] del libro', 3, ['Mira la nota [2] del libro', '', '']], // la secuencia no llega a n
+    ['[1] Primero [3] y luego [2]', 3, ['Primero [3] y luego [2]', '', '']], // desordenada
+    ['[1] Nota [2] aquí [2] Adiós', 2, ['Nota [2] aquí [2] Adiós', '']], // repetida: no se sabe cuál es el marcador
+    ['[1] Son 2. No, 3) o 2: da igual', 3, ['Son 2. No, 3) o 2: da igual', '', '']], // cifras sin corchetes
+    ['[1] En [1999] pasó [2] Adiós', 2, ['En [1999] pasó', 'Adiós']], // fuera de 1..n es texto
+  ])('no rompe diálogos con corchetes o cifras: %j', (content, n, expected) => {
+    expect(parsePlain('hymt', content, n, true)).toEqual(expected);
+  });
+
+  it('una página respondida en una línea se traduce en una sola llamada', async () => {
+    let calls = 0;
+    const out = await translate(['問題ない。全部俺に任せろ。', '本当に行くの？もう戻れないよ。',
+      'おはよう！今日はいい天気だね。', '先生、ちょっと待って！今行きます。'], () => { calls += 1; return EN_UNA_LINEA; });
+    expect(out.map((r) => r.translation)).toEqual(EN_CUATRO_GLOBOS);
+    expect(calls).toBe(1);
+  });
+
   it('el tope de salida nunca pasa de 1024', () => {
     const corto = buildPlainRequest('hymt', { lang: 'ja', texts: ['おはよう'], glossary: [], history: [], batch: false });
     expect(corto.maxTokens).toBe(96 + Math.max(24, [...'おはよう'].length * 3));
