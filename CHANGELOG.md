@@ -22,6 +22,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Actualizador**: el SHA-256 se comprueba también al reutilizar un instalador ya descargado y justo antes de ejecutarlo (antes
   bastaba con que coincidieran nombre y tamaño), y un corte de red ya no borra lo descargado.
 
+- **Español menos literal** (PC y Android): la instrucción de estilo del perfil («Natural», «Coloquial»…) se perdía cuando se enviaba
+  contexto de la página anterior o de los personajes, es decir, en casi todas las páginas. Ahora se envían las dos. Falta medir el
+  efecto con modelos reales.
+
 ### Seguridad
 
 - Capacitor (`android`, `core`, `cli`) 7.4.3 → 7.6.11: corrige el aviso crítico

@@ -104,11 +104,22 @@ def test_hymt_perfil_anade_la_plantilla_de_estilo_y_sin_perfil_no_la_fuerza():
     sin = build_plain_request("hymt", lang="ja", texts=["おはよう"], glossary=[], history=[], batch=False,
                               variant="es-419", profile="").messages[0].content
     assert "translation style must strictly conform" not in sin
-    # El historial manda sobre el estilo (las dos plantillas no se encadenan).
+
+
+def test_hymt_el_contexto_no_borra_el_estilo():
+    """Antes el fondo sustituía al estilo: desde la segunda página se perdía «natural and idiomatic» y salía español literal."""
     ambos = build_plain_request("hymt", lang="ja", texts=["x"], glossary=[], history=[Pair("a", "b")], batch=False,
-                                variant="es-419", profile="fiel").messages[0].content
-    assert "taking the provided background information into consideration" in ambos
-    assert "translation style must strictly conform" not in ambos
+                                variant="es-419", profile="natural").messages[0].content
+    assert ambos == ("*[Background Information]*\na → b\n\nPlease translate the following text into Latin American Spanish, "
+                     "taking the provided background information into consideration. Note that the translation style must strictly "
+                     "conform to [natural and idiomatic Spanish].\n\n[Source Text]\nx")
+    personaje = Character(source="愛子", target="Aiko", gender="f", speech="informal")
+    lote = build_plain_request("hymt", lang="ja", texts=["x", "y"], glossary=[Pair("k", "v")], history=[], batch=True,
+                               variant="es-419", profile="coloquial", characters=[personaje]).messages[0].content
+    assert "k translates to v" in lote and "愛子 → Aiko" in lote and "conform to [colloquial and natural spoken Spanish]" in lote
+    sin_perfil = build_plain_request("hymt", lang="ja", texts=["x"], glossary=[], history=[Pair("a", "b")], batch=False,
+                                     variant="es-419", profile="").messages[0].content
+    assert "translation style" not in sin_perfil
 
 
 def test_hymt_fondo_con_personajes_solo_con_lo_que_existe():

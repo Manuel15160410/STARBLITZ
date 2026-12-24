@@ -95,6 +95,15 @@ describe('plantillas oficiales de Hy-MT', () => {
     expect(sin).not.toContain('translation style');
   });
 
+  it('el contexto no borra el estilo (paridad con Python)', () => {
+    const base = { lang: 'ja', texts: ['x'], glossary: [], history: [{ source: 'a', target: 'b' }], batch: false, variant: 'es-419' as const };
+    expect(buildPlainRequest('hymt', { ...base, profile: 'natural' }).messages[0].content).toBe(
+      '*[Background Information]*\na → b\n\nPlease translate the following text into Latin American Spanish, '
+      + 'taking the provided background information into consideration. Note that the translation style must strictly '
+      + 'conform to [natural and idiomatic Spanish].\n\n[Source Text]\nx');
+    expect(buildPlainRequest('hymt', { ...base, profile: '' }).messages[0].content).not.toContain('translation style');
+  });
+
   it('el fondo lleva los personajes con ficha y solo lo que existe', () => {
     const characters = [
       { source: '愛子', target: 'Aiko', gender: 'f' as const, speech: 'informal' },

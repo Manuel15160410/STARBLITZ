@@ -127,8 +127,10 @@ function hymtPrompt(i: PlainInput): string {
   const style = HYMT_STYLE[i.profile ?? ''];
   let body: string;
   if (background) {
+    // El estilo se añade con su frase oficial: si el fondo lo sustituye, casi todas las páginas pierden «natural and idiomatic».
+    const note = style ? ` Note that the translation style must strictly conform to [${style}].` : '';
     body = `*[Background Information]*\n${background}\n\nPlease translate the following text into ${target}, `
-      + 'taking the provided background information into consideration.\n\n[Source Text]\n' + source;
+      + `taking the provided background information into consideration.${note}\n\n[Source Text]\n${source}`;
   } else if (style) {
     body = `Please translate the following text into ${target}. Note that the translation style must strictly conform to [${style}]:\n\n${source}`;
   } else if (i.glossary.length) {

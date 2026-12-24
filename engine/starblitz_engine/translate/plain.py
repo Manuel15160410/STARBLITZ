@@ -136,8 +136,10 @@ def _hymt_prompt(*, texts: list[str], glossary: list[Pair], history: list[Pair],
     background = _hymt_background(history, characters)
     style = HYMT_STYLE.get(profile or "")
     if background:
+        # El estilo se añade con su frase oficial: si el fondo lo sustituye, casi todas las páginas pierden «natural and idiomatic».
+        note = f" Note that the translation style must strictly conform to [{style}]." if style else ""
         body = (f"*[Background Information]*\n{background}\n\nPlease translate the following text into {target}, "
-                f"taking the provided background information into consideration.\n\n[Source Text]\n{source}")
+                f"taking the provided background information into consideration.{note}\n\n[Source Text]\n{source}")
     elif style:
         body = (f"Please translate the following text into {target}. Note that the translation style must strictly "
                 f"conform to [{style}]:\n\n{source}")
