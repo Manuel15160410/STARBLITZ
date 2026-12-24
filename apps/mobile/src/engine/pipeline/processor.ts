@@ -694,6 +694,7 @@ export function keepReviewed(regions: Region[], keep: Region[]): Region[] {
         matched.add(old.id);
         r.translation = old.translation; r.status = old.status; r.style = old.style; r.speaker = old.speaker;
         r.source_text = old.source_text; r.erase = old.erase; r.render = old.render; r.layout_box = old.layout_box;
+        r.emphasis = old.emphasis ?? [];
         break;
       }
     }

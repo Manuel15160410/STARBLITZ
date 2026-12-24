@@ -12,9 +12,10 @@ import { hashBytes, hashText, type DocCache } from '../pipeline/cache';
 import { effectiveLang } from '../core/schema';
 import { InvalidJsonError, salvageItems, type ChatMessage, type LLMClient } from './llm';
 import {
-  ECHO_NOTE, KIND_LABELS, LANG_NAMES, RECOVER, RECOVER_HEADER, RECOVER_NOTE, REFUSAL_PATTERN, REPAIR_HEADER, REVIEW_SCHEMA, SHORTEN,
+  ECHO_NOTE, EMPHASIS_LINE, EMPHASIS_SCHEMA, EMPHASIS_SYSTEM, KIND_LABELS, LANG_NAMES, RECOVER, RECOVER_HEADER, RECOVER_NOTE, REFUSAL_PATTERN, REPAIR_HEADER, REVIEW_SCHEMA, SHORTEN,
   SHORTEN_HEADER, SUMMARY_NOTE, TRANSLATION_SCHEMA, reviewerSystem, translatorSystem,
 } from './prompts';
+import { applyEmphasis, type EmphasisAsk } from './emphasis';
 import * as quality from './quality';
 import { fitChars, regionFits } from './fit';
 
@@ -92,6 +93,21 @@ export class ContextualTranslator implements PageTranslator {
   readonly stats = { llm_calls: 0, cache_hits: 0 };
 
   constructor(readonly client: LLMClient, readonly model: string, private s: Settings['translation'], private o: TranslatorOptions = {}) {}
+
+  private async askEmphasis(items: Parameters<EmphasisAsk>[0], signal?: AbortSignal): Promise<string[][]> {
+    const user = items.map(({ region, phrases }, i) => {
+      const values: Record<string, string> = { n: String(i + 1), source: region.source_text, phrases: phrases.join(' | '), translation: region.translation };
+      return EMPHASIS_LINE.replace(/\{(\w+)\}/g, (_, k: string) => values[k]);
+    }).join('');
+    this.stats.llm_calls += 1;
+    const result = await this.client.chatJson([{ role: 'system', content: EMPHASIS_SYSTEM }, { role: 'user', content: user }], EMPHASIS_SCHEMA,
+      { model: this.model, temperature: 0, signal });
+    const list = Array.isArray(result.items) ? result.items.filter(isObj) : [];
+    return items.map((_, i) => {
+      const words = list.find((it) => Number(it.n) === i + 1)?.words;
+      return Array.isArray(words) ? words.filter((w): w is string => typeof w === 'string') : [];
+    });
+  }
 
   /** Llama al modelo, o devuelve la respuesta guardada si el MISMO mensaje completo (con todo su contexto) ya se tradujo. */
   private async callJson(kind: 'translate' | 'review', messages: ChatMessage[], schema: object, opts: { model: string; temperature?: number; signal?: AbortSignal; maxTokens?: number }, sources: string[]): Promise<Record<string, unknown>> {
@@ -229,6 +245,8 @@ export class ContextualTranslator implements PageTranslator {
       region.status = needsReview ? 'review' : 'translated';
       updated.push(region);
     }
+
+    await applyEmphasis(updated, [...effectiveGlossary(project, this.s.dictionary ?? []), ...project.characters], (items) => this.askEmphasis(items, o.signal));
 
     const ownTerms = new Set((this.s.dictionary ?? []).map((d) => d.source.toLowerCase())); // ya están en el diccionario personal: no se vuelven a proponer
     const newTerms: GlossaryEntry[] = (Array.isArray(result.new_terms) ? result.new_terms : [])

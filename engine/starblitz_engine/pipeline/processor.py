@@ -36,6 +36,7 @@ from ..vision.bubbles import find_bubble_exclusive, ink_strokes, original_ink, t
 from ..vision.detector import DetectedBlock, TextDetector
 from ..vision.manga_det import MangaLineDetector
 from ..vision.rtdetr import RtdetrTextDetector
+from ..vision.emphasis import emphasized_words
 from ..vision.lettering import match_lettering
 from ..vision.langid import direction_for, guess_from_blocks, guess_from_text
 from ..vision.layout import detect_panels, reading_order
@@ -443,10 +444,15 @@ class Processor:
         if dark_bg:
             style.color, style.stroke_color = "#ffffff", "#000000"
         style.color = original_ink(img, mask, block.bbox, bubble, bg, spread) or style.color  # el de la obra, si es fiable y legible
+        emphasis: list[str] = []
         if kind != "sfx":  # la tipografía más parecida a la original (grosor, inclinación y anchura), si se puede medir
-            face = match_lettering(ink_strokes(img, mask, block.bbox, bubble, bg, spread), text, block.vertical, style.font)
+            strokes = ink_strokes(img, mask, block.bbox, bubble, bg, spread)
+            face = match_lettering(strokes, text, block.vertical, style.font)
             if face:
                 style.font, style.bold, style.italic = face["font"], face["bold"], face["italic"]
+            emphasis = emphasized_words(strokes, text, block.vertical)
+            if emphasis:
+                style.bold = False  # la negrita es de unas palabras, no de todo el texto
         if not bubble and spread >= 12:
             style.stroke_width = _stroke_width(block.line_size)  # legibilidad sobre dibujo
         if kind == "sfx":
@@ -456,6 +462,7 @@ class Processor:
         return Region(
             id=region_id or new_id("r"), order=order, kind=kind, bbox=block.bbox,
             lines=[p.astype(int).tolist() for p in block.lines], vertical=block.vertical, line_size=round(block.line_size, 1),
+            emphasis_source=emphasis,
             bubble=Bubble(polygon=bubble.polygon, bbox=bubble.bbox, fill=bubble.fill, uniform=bubble.uniform) if bubble else None,
             layout_box=tuple(int(v) for v in layout), source_text=text, ocr_confidence=round(conf, 3), ocr_engine=engine,
             max_chars=estimate_max_chars(layout, block.line_size, page.height, bubble is not None),
@@ -696,6 +703,7 @@ def _keep_reviewed(regions: list[Region], keep: list[Region]) -> list[Region]:
                 matched.add(old.id)
                 r.translation, r.status, r.style, r.speaker = old.translation, old.status, old.style, old.speaker
                 r.source_text, r.erase, r.render, r.layout_box = old.source_text, old.erase, old.render, old.layout_box
+                r.emphasis = old.emphasis
                 break
     out = regions + [old for old in keep if old.id not in matched]
     for i, r in enumerate(out):

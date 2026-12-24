@@ -20,10 +20,11 @@ from dataclasses import dataclass, field
 from ..core.settings import TranslationSettings
 from ..projects.schema import Character, GlossaryEntry, Page, Project, Region
 from . import quality
+from .emphasis import apply_emphasis
 from .fit import fit_chars, region_fits
 from .llm import ChatMessage, InvalidJSONError, LLMClient, salvage_items
 from .prompts import (
-    DEFAULT_PROFILE, ECHO_NOTE, HONORIFICS, KIND_LABELS, LANG_NAMES, PROFILES, RECOVER_ATTEMPTS, RECOVER_HEADER, RECOVER_MAX_SEGMENTS,
+    DEFAULT_PROFILE, ECHO_NOTE, EMPHASIS_LINE, EMPHASIS_SCHEMA, EMPHASIS_SYSTEM, HONORIFICS, KIND_LABELS, LANG_NAMES, PROFILES, RECOVER_ATTEMPTS, RECOVER_HEADER, RECOVER_MAX_SEGMENTS,
     RECOVER_MAX_TOKENS, RECOVER_NOTE, REPAIR_HEADER, REVIEW_SCHEMA, REVIEWER_SYSTEM, SHORTEN_HEADER, SHORTEN_MAX_RATIO,
     SHORTEN_MIN_KEEP, SUMMARY_NOTE, TRANSLATION_SCHEMA, TRANSLATOR_SYSTEM, VARIANTS,
 )
@@ -190,6 +191,9 @@ class ContextualTranslator:
             region.status = "review" if needs_review else "translated"
             updated.append(region)
 
+        terms = [(g.source, g.target) for g in effective_glossary(project, self.s.dictionary)]
+        apply_emphasis(updated, terms + [(c.source, c.target) for c in project.characters], lambda items: self._ask_emphasis(items, cancel))
+
         own_terms = {d.source.lower() for d in self.s.dictionary}  # lo que ya está en el diccionario personal no se vuelve a proponer
         new_terms = [GlossaryEntry(source=str(t.get("source", "")).strip(), target=str(t.get("target", "")).strip(),
                                    note=str(t.get("note", ""))[:200])
@@ -209,6 +213,14 @@ class ContextualTranslator:
                                condensed=stats["condensed"])
 
     # ------------------------------------------------------------------
+    def _ask_emphasis(self, items: list[tuple[Region, list[str]]], cancel: threading.Event | None) -> list[list[str]]:
+        user = "".join(EMPHASIS_LINE.format(n=i + 1, source=r.source_text, phrases=" | ".join(phrases), translation=r.translation)
+                       for i, (r, phrases) in enumerate(items))
+        result = self.client.chat_json([ChatMessage("system", EMPHASIS_SYSTEM), ChatMessage("user", user)], EMPHASIS_SCHEMA,
+                                       model=self.model, temperature=0.0, cancel=cancel)
+        by_n = {_item_n(it.get("n")): it.get("words") for it in result.get("items", []) if isinstance(it, dict)}
+        return [[w for w in (by_n.get(i + 1) or []) if isinstance(w, str)] for i in range(len(items))]
+
     def _shorten(self, project: Project, page: Page, targets: list[Region], numbering: dict[str, int], drafts: dict[str, dict],
                  names: list[tuple[str, str]], user_context: str, cancel: threading.Event | None, stats: dict[str, int]) -> None:
         """Reformulación breve de las traducciones que no caben en su globo al cuerpo mínimo legible (`fit.region_fits`, con las

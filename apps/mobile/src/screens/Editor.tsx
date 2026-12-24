@@ -1,7 +1,7 @@
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowLeft, Check, ChevronLeft, ChevronRight, Flag, MoreVertical, Minus, Move, Plus, PlusSquare, Redo2, RefreshCw, ScanText, Trash2, Undo2,
 } from 'lucide-react';
-import { FLAG_LABELS, History, KIND_LABELS, layoutRegion, needsReclean, regionFits, type BBox, type Page, type Region } from '@starblitz/shared';
+import { emphasisChoices, FLAG_LABELS, History, KIND_LABELS, layoutRegion, needsReclean, regionFits, toggleEmphasis, type BBox, type Page, type Region } from '@starblitz/shared';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PageCanvas } from '../components/images';
 import { Sheet } from '../components/ui';
@@ -152,7 +152,7 @@ export function MobileEditor({ id, start }: { id: string; start: number }) {
   };
   const retranslate = async () => {
     if (!page || !region) return;
-    const before = { translation: region.translation, status: region.status, flags: region.flags, confidence: region.confidence, note: region.note };
+    const before = { translation: region.translation, emphasis: region.emphasis ?? [], status: region.status, flags: region.flags, confidence: region.confidence, note: region.note };
     const gid = page.id;
     const rid = region.id;
     await runJob('Retraduciendo…', async () => { const j = await engine().translateRegions(id, gid, [rid]); useApp.getState().upsertJob(j); return j; }, gid);
@@ -273,6 +273,16 @@ export function MobileEditor({ id, start }: { id: string; start: number }) {
             <p className="m-source" lang={sourceLang}>{region.source_text || <span className="faint">(sin texto leído)</span>}</p>
             <label className="field"><span className="label">Traducción</span>
               <textarea className="textarea m-tgt" rows={3} lang="es" value={region.translation} onChange={(e) => edit({ translation: e.target.value }, 'Editar traducción', 'tgt')} /></label>
+            {!region.style.bold && region.translation.trim() && (
+              <div className="field" role="group" aria-label="Palabras en negrita">
+                <span className="small faint">Toca una palabra para destacarla en negrita{region.emphasis_source?.length ? ` (en el original: ${region.emphasis_source.join(', ')})` : ''}.</span>
+                <div className="emphasis-words">
+                  {emphasisChoices(region).map((w) => (
+                    <button key={w.key} type="button" aria-pressed={w.on} onClick={() => edit({ emphasis: toggleEmphasis(region, w.key) }, 'Destacar palabra')}>{w.label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             {!regionFits(region, page) && <p className="small text-warn">No cabe en el globo: acorta el texto o reduce el tamaño.</p>}
             {region.note && <p className="small m-note">{region.note}</p>}
             {region.review_note && <p className="small m-note">Revisión: {region.review_note}</p>}

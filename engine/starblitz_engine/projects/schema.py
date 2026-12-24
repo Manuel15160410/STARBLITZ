@@ -8,7 +8,7 @@ que editar un globo no reescriba todo el proyecto.
 from __future__ import annotations
 
 import time
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
@@ -84,7 +84,9 @@ class Region(BaseModel):
     ocr_confidence: float = 0.0
     ocr_engine: str = ""
     ocr_fix: str = ""
+    emphasis_source: list[str] = []  # palabras en negrita del original
     translation: str = ""
+    emphasis: list[str] = []         # palabras de la traducción que van en negrita (en minúsculas y sin signos)
     speaker: str = ""
     emotion: str = ""
     confidence: float | None = None
@@ -222,6 +224,7 @@ class RegionUpdate(BaseModel):
     kind: RegionKind | None = None
     source_text: str | None = Field(None, max_length=4000)
     translation: str | None = Field(None, max_length=4000)
+    emphasis: list[Annotated[str, Field(max_length=80)]] | None = Field(None, max_length=60)
     speaker: str | None = Field(None, max_length=120)
     status: RegionStatus | None = None
     erase: bool | None = None

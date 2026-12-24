@@ -5,6 +5,7 @@ export * from './labels';
 export * from './clean';
 export * from './export';
 export * from './typeset/layout';
+export * from './typeset/emphasis';
 export * from './typeset/fonts';
 export * from './typeset/render';
 export * from './llm';

@@ -205,6 +205,7 @@ export class ProjectStore {
   async getPage(projectId: string, pageId: string): Promise<Page> {
     const page = await this.storage.getDoc<Page>(this.kPage(projectId, pageId));
     if (!page) throw new NotFoundError('la página');
+    for (const r of page.regions) r.emphasis ??= []; // textos guardados antes de la negrita por palabra (si no, deshacer no la quitaría)
     return page;
   }
 
@@ -316,4 +317,4 @@ export class ProjectStore {
   imageBytes(): Promise<number> { return this.storage.blobBytes('img/'); }
 }
 
-export type RegionPatchInput = Partial<Pick<Region, 'kind' | 'source_text' | 'translation' | 'speaker' | 'status' | 'erase' | 'render' | 'layout_box' | 'bbox' | 'order' | 'flags'>> & { style?: Partial<Region['style']> };
+export type RegionPatchInput = Partial<Pick<Region, 'kind' | 'source_text' | 'translation' | 'speaker' | 'status' | 'erase' | 'render' | 'layout_box' | 'bbox' | 'order' | 'flags' | 'emphasis'>> & { style?: Partial<Region['style']> };

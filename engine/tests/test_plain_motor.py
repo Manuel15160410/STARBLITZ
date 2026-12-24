@@ -311,3 +311,16 @@ def test_nivel_full_lleva_kv_cuantizado_y_prefill(comando):
     assert "--cache-type-k" not in bare and "--jinja" not in bare and "-ub" not in bare
     assert "--parallel" in full and full[full.index("--parallel") + 1] == "1"
     assert "--no-webui" in full and "--reasoning-budget" in full and full[full.index("--reasoning-budget") + 1] == "0"
+
+def test_negrita_traduce_lo_destacado_y_lo_busca_en_la_traduccion():
+    page = _page("I TOLD YOU TO STAY AWAY!", "WE HAVE TO LEAVE NOW")
+    page.regions[0].emphasis_source, page.regions[1].emphasis_source = ["AWAY"], ["NOW"]
+    replies = {1: "[1] ¡Te dije que te quedaras lejos!\n[2] Tenemos que irnos ahora", 2: "[1] lejos\n[2] ya"}
+    res, client = _translate(page, lambda _m, _e, n: replies.get(n))
+    assert len(client.calls) == 2
+    assert [r.emphasis for r in res.updated] == [["lejos"], []]  # «ya» no está en la traducción: no se destaca nada
+
+
+def test_sin_negrita_en_el_original_no_hay_peticion_de_mas():
+    _res, client = _translate(_page("I TOLD YOU TO STAY AWAY!"), lambda *_: "¡Te dije que te quedaras lejos!")
+    assert len(client.calls) == 1

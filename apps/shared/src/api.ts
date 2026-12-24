@@ -22,7 +22,7 @@ export class EngineError extends Error {
 
 export type RegionPatch = Partial<Pick<Region,
   'kind' | 'source_text' | 'translation' | 'speaker' | 'status' | 'erase' | 'render' | 'layout_box' | 'bbox' | 'order' |
-  'flags'>> & { style?: TextStyle };
+  'flags' | 'emphasis'>> & { style?: TextStyle };
 
 export type { ProcessStage };
 

@@ -10,18 +10,18 @@ type Face = Pick<TextStyle, 'font' | 'bold' | 'italic'>;
 interface FaceRef extends Face { upper: number[]; lower: number[] }
 const FACES = raw.faces as FaceRef[];
 
-const MIN_LETTERS = 6;
-const MIN_HEIGHT = 14;
+export const MIN_LETTERS = 6;
+export const MIN_HEIGHT = 14;
 const SHEARS = Array.from({ length: 14 }, (_, i) => Math.round((i - 3) * 4) / 100);
 const SCALE = [0.02, 0.08, 0.1];
 const KEEP_MARGIN = 1.5;
-const LATIN = /[A-Za-zÀ-ÖØ-öø-ÿ]/g;
-const CJK = /[぀-ヿ㐀-鿿가-힯]/;
+export const LATIN = /[A-Za-zÀ-ÖØ-öø-ÿ]/g;
+export const CJK = /[぀-ヿ㐀-鿿가-힯]/;
 
-interface Glyph { x0: number; y0: number; w: number; h: number; pixels: number[] }
+export interface Glyph { x0: number; y0: number; w: number; h: number; pixels: number[] }
 
 /** Componentes conexas con vecindad de 8 (como `connectedComponentsWithStats`), sin depender de OpenCV. */
-function components(ink: Uint8Array, width: number): Glyph[] {
+export function components(ink: Uint8Array, width: number): Glyph[] {
   const height = ink.length / width;
   const seen = new Uint8Array(ink.length);
   const out: Glyph[] = [];

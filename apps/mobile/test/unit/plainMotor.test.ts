@@ -256,3 +256,18 @@ describe('opciones de llama-server', () => {
     expect(bare).toEqual(['-c', '4096', '--parallel', '1', '-t', '4']);
   });
 });
+describe('negrita por palabra', () => {
+  it('traduce lo destacado y lo busca en la traducción; sin negrita no hay petición de más', async () => {
+    const run = async (bold: string[][]) => {
+      const replies = ['[1] ¡Te dije que te quedaras lejos!\n[2] Tenemos que irnos ahora', '[1] lejos\n[2] ya'];
+      const client = new FakePlain(() => replies.shift() ?? null);
+      const page = pageOf('I TOLD YOU TO STAY AWAY!', 'WE HAVE TO LEAVE NOW');
+      page.regions.forEach((r, i) => { r.emphasis_source = bold[i]; });
+      const tr = new PlainTranslator(client, 'hy-mt2-1.8b-q4km', 'hymt', { review_threshold: 0.72, target_variant: 'es-419' });
+      const res = await tr.translatePage(project(), page, NO_CTX);
+      return [client.plainCalls.length, res.updated.map((r) => r.emphasis)];
+    };
+    expect(await run([['AWAY'], ['NOW']])).toEqual([2, [['lejos'], []]]);
+    expect(await run([[], []])).toEqual([1, [[], []]]);
+  });
+});

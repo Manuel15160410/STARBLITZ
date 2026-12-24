@@ -9,6 +9,7 @@ import { cropClone, scoped, type Cv, type Mat } from '../runtime/cv';
 import { estimateMaxChars } from '../translate/contextual';
 import { findBubbleExclusive, textRingStats, textTone, type BubbleInfo } from './bubbles';
 import { inkStrokes, originalInk } from './ink';
+import { emphasizedWords } from './emphasis';
 import { matchLettering } from './lettering';
 import type { Box, DetectedBlock, Poly } from './types';
 
@@ -176,9 +177,13 @@ export function makeRegion(cv: Cv, i: MakeRegionInput): Region {
   style.font = kind === 'narration' ? 'narration' : kind === 'sfx' ? 'sfx' : 'dialogue';
   if (darkBg) { style.color = '#ffffff'; style.stroke_color = '#000000'; }
   style.color = originalInk(cv, img, mask, block.bbox, bubble, ring) ?? style.color; // el de la obra, si es fiable y legible
+  let emphasis: string[] = [];
   if (kind !== 'sfx') { // la tipografía más parecida a la original (grosor, inclinación y anchura), si se puede medir
-    const face = matchLettering(inkStrokes(cv, img, mask, block.bbox, bubble, ring), bw, i.text, block.vertical, style.font);
+    const strokes = inkStrokes(cv, img, mask, block.bbox, bubble, ring);
+    const face = matchLettering(strokes, bw, i.text, block.vertical, style.font);
     if (face) Object.assign(style, face);
+    emphasis = emphasizedWords(strokes, bw, i.text, block.vertical);
+    if (emphasis.length) style.bold = false; // la negrita es de unas palabras, no de todo el texto
   }
   if (!bubble && ring.spread >= 12) style.stroke_width = round1(Math.min(40.0, Math.max(2.0, block.lineSize * 0.12))); // legibilidad sobre dibujo (el esquema no admite más de 40)
   if (kind === 'sfx') { style.uppercase = true; style.stroke_width = Math.max(style.stroke_width, 3.0); }
@@ -187,7 +192,7 @@ export function makeRegion(cv: Cv, i: MakeRegionInput): Region {
     id: i.regionId || newId('r'), order: i.order, kind, bbox: block.bbox, lines: block.lines.map((p) => p.map(([px, py]) => [Math.trunc(px), Math.trunc(py)] as [number, number])),
     vertical: block.vertical, line_size: round1(block.lineSize), bubble: bubble ? { polygon: bubble.polygon, bbox: bubble.bbox, fill: bubble.fill, uniform: bubble.uniform } : null,
     layout_box: layoutBox, source_text: i.text, ocr_confidence: Math.round(i.confidence * 1000) / 1000, ocr_engine: i.engine,
-    max_chars: estimateMaxChars(layoutBox, block.lineSize, i.pageHeight, bubble !== null), style,
+    max_chars: estimateMaxChars(layoutBox, block.lineSize, i.pageHeight, bubble !== null), style, emphasis_source: emphasis,
     // Las onomatopeyas forman parte del dibujo: no se borran; con sfx="note" se rotula su traducción encima.
     erase: kind !== 'sfx', render: kind !== 'sfx' || i.sfx === 'note',
   });

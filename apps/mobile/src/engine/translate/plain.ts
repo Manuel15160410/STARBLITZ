@@ -23,6 +23,7 @@ import { effectiveLang } from '../core/schema';
 import { hashText, type DocCache } from '../pipeline/cache';
 import { REVIEW_FLAGS, clean, effectiveGlossary, isRefusal, type PageTranslation, type PageTranslator, type TranslateOptions, type TranslatorOptions } from './contextual';
 import type { ChatMessage, LLMClient } from './llm';
+import { applyEmphasis } from './emphasis';
 import * as quality from './quality';
 
 export type MtFamily = 'hymt' | 'generic';
@@ -258,6 +259,13 @@ export class PlainTranslator implements PageTranslator {
     }
 
     const updated: Region[] = targets.map((r, k) => this.toRegion(r, outs[k] ?? '', fromFallback.has(k), project.target_variant));
+    // Estos modelos solo traducen: se traduce lo destacado y se busca en la traducción del texto completo.
+    await applyEmphasis(updated, [...effectiveGlossary(project, this.s.dictionary ?? []), ...project.characters], async (items) => {
+      const flat = items.flatMap((it) => it.phrases);
+      const answers = await this.ask({ ...base, texts: flat, batch: flat.length > 1 }, o.signal);
+      let k = 0;
+      return items.map((it) => it.phrases.map(() => answers[k++] ?? ''));
+    });
     return { updated, summary: '', newTerms: [], characters: [], reviewed: 0 };
   }
 

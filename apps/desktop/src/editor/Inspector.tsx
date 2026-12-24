@@ -2,8 +2,8 @@ import {
   AlignCenter, AlignLeft, AlignRight, Bold, CaseUpper, Check, EyeOff, Eraser, Flag, Italic, Languages, RefreshCw, ScanText, Trash2, Wand2,
 } from 'lucide-react';
 import {
-  FLAG_LABELS, FONT_ROLE_LABELS, KIND_LABELS, layoutRegion, regionFits, STATUS_LABELS, type FontRole, type Region, type RegionKind,
-  type TextStyle,
+  emphasisChoices, FLAG_LABELS, FONT_ROLE_LABELS, KIND_LABELS, layoutRegion, regionFits, STATUS_LABELS, type FontRole, type Region, type RegionKind,
+  toggleEmphasis, type TextStyle,
 } from '@starblitz/shared';
 import { useEffect, useRef, useState } from 'react';
 import { confirmAction } from '../components/Dialog';
@@ -150,6 +150,16 @@ function RegionDetail({ region, index }: { region: Region; index: number }) {
         </div>
         <textarea id="tgt-text" className="textarea tgt-area" rows={4} value={region.translation} lang="es" spellCheck
           onChange={(e) => patchRegion(region.id, { translation: e.target.value }, 'Editar traducción', 'tgt')} />
+        {!region.style.bold && region.translation.trim() && (
+          <div role="group" aria-label="Palabras en negrita">
+            <span className="hint">Pulsa una palabra para destacarla en negrita{region.emphasis_source?.length ? ` (en el original: ${region.emphasis_source.join(', ')})` : ''}.</span>
+            <div className="emphasis-words">
+              {emphasisChoices(region).map((w) => (
+                <button key={w.key} type="button" aria-pressed={w.on} onClick={() => patchRegion(region.id, { emphasis: toggleEmphasis(region, w.key) }, 'Destacar palabra')}>{w.label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {!fits && <p className="small text-warn">No cabe con el tamaño mínimo legible: acorta el texto o amplía el recuadro.</p>}
       </div>
 

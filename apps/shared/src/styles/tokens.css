@@ -140,6 +140,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .segmented button[aria-pressed='true'] { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .segmented svg { width: 15px; height: 15px; }
 
+/* Palabras de la traducción que se pueden destacar en negrita */
+.emphasis-words { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.emphasis-words button { padding: 4px 9px; min-height: 28px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.emphasis-words button:hover { color: var(--ink); }
+.emphasis-words button[aria-pressed='true'] { background: var(--surface-2); color: var(--ink); font-weight: 700; border-color: var(--line-strong); }
+@media (pointer: coarse) { .emphasis-words { gap: 8px; } .emphasis-words button { min-height: 40px; padding: 6px 12px; } }
+
 /* ---------- Superficies ---------- */
 .panel { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-lg); backdrop-filter: blur(16px); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }

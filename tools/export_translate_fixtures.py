@@ -41,7 +41,7 @@ class Scripted(LLMClient):
     def _chat(self, messages, schema, *, model, temperature, cancel=None, max_tokens=None):
         self.calls.append({
             "messages": [{"role": m.role, "content": m.content, "images": len(m.images)} for m in messages],
-            "schema": "translation" if "new_terms" in schema["properties"] else "review",
+            "schema": "translation" if "new_terms" in schema["properties"] else "emphasis" if schema is P.EMPHASIS_SCHEMA else "review",
             "temperature": temperature, "model": model, "max_tokens": max_tokens,
         })
         step = self.script.pop(0) if self.script else ""  # guion agotado: respuesta vacía, igual que el doble de TypeScript
@@ -270,6 +270,15 @@ def build_cases() -> list[dict]:
                      {"n": 2, "final": "¿Es ella, allá?", "issue": "", "confidence": 0.8},
                      {"n": 3, "final": "Tabaco adictivo", "issue": "", "confidence": 0.8}])
     cases.append(run_case("acortar-no-cabe", project(**en), cur, None, None, [], False, [first, short]))
+
+    # Negrita por palabra (2026-12-24): el nombre se resuelve solo; el resto, en una petición. «nunca» no está en la traducción 3.
+    cur = page("g2", 1, [region(1, "I TOLD YOU TO STAY AWAY!", emphasis_source=["AWAY"]), region(2, "WHERE IS MARY JANE NOW?", emphasis_source=["MARY JANE"]),
+                         region(3, "WE HAVE TO LEAVE NOW", emphasis_source=["NOW"]), region(4, "NO BOLD HERE")])
+    first = j(items=[item(1, "¡Te dije que te mantuvieras lejos!", src="I TOLD YOU"), item(2, "¿Dónde está Mary Jane ahora?", src="WHERE IS MARY"),
+                     item(3, "Tenemos que irnos ya mismo", src="WE HAVE TO"), item(4, "Aquí no hay negrita", src="NO BOLD")],
+              new_terms=[], characters=[], page_summary="Discuten.")
+    cases.append(run_case("negrita-por-palabra", project(**en), cur, None, None, [], False,
+                          [first, j(items=[{"n": 1, "words": ["LEJOS"]}, {"n": 2, "words": ["ya", "nunca"]}])]))
     return cases
 
 
@@ -281,7 +290,7 @@ def main() -> None:
         "lang_names": P.LANG_NAMES, "variants": {k: list(v) for k, v in P.VARIANTS.items()}, "honorifics": P.HONORIFICS,
         "kind_labels": P.KIND_LABELS, "translator_system": P.TRANSLATOR_SYSTEM, "reviewer_system": P.REVIEWER_SYSTEM,
         "profiles": {k: list(v) for k, v in P.PROFILES.items()}, "summary_note": P.SUMMARY_NOTE, "flag_enum": P.FLAG_ENUM, "translation_schema": P.TRANSLATION_SCHEMA,
-        "review_schema": P.REVIEW_SCHEMA, "refusal_pattern": _REFUSAL.pattern,
+        "review_schema": P.REVIEW_SCHEMA, "emphasis_schema": P.EMPHASIS_SCHEMA, "emphasis_system": P.EMPHASIS_SYSTEM, "emphasis_line": P.EMPHASIS_LINE, "refusal_pattern": _REFUSAL.pattern,
         "echo_note": P.ECHO_NOTE, "repair_header": P.REPAIR_HEADER,
         "recover_header": P.RECOVER_HEADER, "recover_note": P.RECOVER_NOTE,
         "recover": {"max_segments": P.RECOVER_MAX_SEGMENTS, "attempts": P.RECOVER_ATTEMPTS, "max_tokens": P.RECOVER_MAX_TOKENS},

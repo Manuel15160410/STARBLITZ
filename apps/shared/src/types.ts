@@ -49,6 +49,8 @@ export interface Region {
   ocr_confidence: number;
   ocr_engine: string;
   ocr_fix: string;
+  emphasis_source?: string[]; // palabras en negrita del original
+  emphasis?: string[]; // palabras de la traducción que van en negrita (minúsculas y sin signos)
   translation: string;
   speaker: string;
   emotion: string;

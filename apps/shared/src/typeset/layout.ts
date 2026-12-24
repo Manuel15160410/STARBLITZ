@@ -8,6 +8,7 @@
  * - Partición silábica básica del español solo cuando una palabra no cabe.
  */
 import type { Align, BBox, FontRole } from '../types';
+import { MARK, markEmphasis, textRuns, type TextRun } from './emphasis';
 
 export type Measure = (text: string, fontSize: number) => number;
 
@@ -20,6 +21,8 @@ export interface LayoutInput {
   maxSize: number;
   lineHeight: number;
   align: Align;
+  /** Palabras destacadas (`Region.emphasis`). La medida recibe esas palabras con `MARK` delante. */
+  emphasis?: string[];
   uppercase?: boolean;
   padding?: number; // margen interior en proporción del cuerpo de letra
   /**
@@ -35,6 +38,8 @@ export interface LaidLine {
   y: number; // línea base
   width: number;
   available: number;
+  /** Tramos por grosor, solo si la línea tiene palabras destacadas. */
+  runs?: TextRun[];
 }
 
 export interface LayoutResult {
@@ -47,6 +52,8 @@ export interface LayoutResult {
   font?: FontRole;
   /** `false` si se maquetó sin la negrita de la región porque con ella no cabía. */
   bold?: false;
+  /** `false` si se maquetó sin destacar palabras porque con ellas en negrita no cabía. */
+  emphasis?: false;
 }
 
 /** Intervalo horizontal disponible del polígono a la altura `y`. */
@@ -139,6 +146,7 @@ function wrap(words: string[][], measure: Measure, size: number, widths: number[
     let currentW = 0;
     for (let wi = 0; wi < paragraph.length; wi++) {
       let word = paragraph[wi];
+      const mark = word.startsWith(MARK) ? MARK : '';
       const maxW = (widths[Math.min(li, widths.length - 1)] ?? 0) * squeeze;
       const w = measure(word, size);
       const candidate = current ? currentW + space + w : w;
@@ -164,16 +172,17 @@ function wrap(words: string[][], measure: Measure, size: number, widths: number[
       let guard = 0;
       while (measure(word, size) > (widths[Math.min(li, widths.length - 1)] ?? 0) * squeeze && guard++ < 20) {
         const limit = (widths[Math.min(li, widths.length - 1)] ?? 0) * squeeze;
+        word = word.slice(mark.length);
         const points = hyphenPoints(word).reverse();
-        let cut = points.find((p) => measure(word.slice(0, p) + '-', size) <= limit);
+        let cut = points.find((p) => measure(mark + word.slice(0, p) + '-', size) <= limit);
         if (cut === undefined) {
           if (!hard) return null; // imposible a este tamaño: el ajuste automático probará uno menor
           cut = 2;
-          while (cut + 1 < word.length && measure(word.slice(0, cut + 1) + '-', size) <= limit) cut++;
+          while (cut + 1 < word.length && measure(mark + word.slice(0, cut + 1) + '-', size) <= limit) cut++;
         }
-        lines.push(word.slice(0, cut) + '-');
+        lines.push(mark + word.slice(0, cut) + '-');
         li++;
-        word = word.slice(cut);
+        word = mark + word.slice(cut);
       }
       current = word;
       currentW = measure(word, size);
@@ -216,7 +225,7 @@ function tryLayout(input: LayoutInput, measure: Measure, size: number, paragraph
 }
 
 export function layoutText(input: LayoutInput, measure: Measure): LayoutResult {
-  const text = normalizeText(input.text, input.uppercase);
+  const text = markEmphasis(normalizeText(input.text, input.uppercase), input.emphasis);
   const paragraphs = text.split('\n').map((p) => p.split(' ').filter(Boolean));
   const build = (size: number, res: { lines: string[]; slots: Slot[] } | null, fits: boolean): LayoutResult => {
     const lines: LaidLine[] = [];
@@ -225,7 +234,8 @@ export function layoutText(input: LayoutInput, measure: Measure): LayoutResult {
         const s = res.slots[Math.min(i, res.slots.length - 1)];
         const width = measure(t, size);
         const x = input.align === 'left' ? s.left : input.align === 'right' ? s.right : (s.left + s.right) / 2;
-        lines.push({ text: t, x, y: s.y, width, available: s.right - s.left });
+        const runs = t.includes(MARK) ? { runs: textRuns(t) } : {};
+        lines.push({ text: t.replaceAll(MARK, ''), x, y: s.y, width, available: s.right - s.left, ...runs });
       });
     }
     return { fontSize: size, lineHeight: size * input.lineHeight, lines, fits, anchor: input.align };

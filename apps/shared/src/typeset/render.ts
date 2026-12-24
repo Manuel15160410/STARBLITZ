@@ -4,6 +4,7 @@
  * exporta.
  */
 import type { FontRole, Page, Region, TextStyle } from '../types';
+import { emphasisStyle, MARK, textRuns } from './emphasis';
 import { cssFont, FONT_ROLES } from './fonts';
 import { layoutText, type LayoutResult, type Measure } from './layout';
 
@@ -20,10 +21,15 @@ function getMeasureCtx(): Ctx2D {
 }
 
 export function makeMeasure(style: TextStyle, ctx: Ctx2D = getMeasureCtx()): Measure {
-  return (text, size) => {
-    ctx.font = cssFont(style, size);
+  const plain = (text: string, size: number, s: TextStyle) => {
+    ctx.font = cssFont(s, size);
     if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D).letterSpacing = `${style.letter_spacing * size / 20}px`;
     return ctx.measureText(text).width;
+  };
+  return (text, size) => {
+    if (!text.includes(MARK)) return plain(text, size, style);
+    const runs = textRuns(text);
+    return runs.reduce((w, r) => w + plain(r.text, size, r.bold ? emphasisStyle(style) : style), (runs.length - 1) * plain(' ', size, style));
   };
 }
 
@@ -55,12 +61,14 @@ const layoutCache = new Map<string, LayoutResult>();
 
 export function layoutRegion(region: Region, page: Pick<Page, 'height'>): LayoutResult {
   const s = region.style;
-  const key = JSON.stringify([region.translation, region.layout_box, region.bubble?.polygon?.length, s, page.height, region.line_size]);
+  const key = JSON.stringify([region.translation, region.emphasis, region.layout_box, region.bubble?.polygon?.length, s, page.height, region.line_size]);
   const hit = layoutCache.get(key);
   if (hit) return hit;
   const { min, max } = sizeBounds(region, page);
+  const emphasis = s.bold ? undefined : region.emphasis; // con todo en negrita no hay nada que destacar
   const attempt = (style: TextStyle): LayoutResult => layoutText({
     text: region.translation,
+    emphasis,
     box: region.layout_box,
     polygon: region.bubble ? region.bubble.polygon : null,
     fontSize: style.size,
@@ -83,7 +91,7 @@ export function layoutRegion(region: Region, page: Pick<Page, 'height'>): Layout
   if (!result.fits && s.size == null && region.bubble) {
     for (const font of s.font === CONDENSED_ROLE ? [s.font] : [s.font, CONDENSED_ROLE]) {
       const tight = layoutText({
-        text: region.translation, box: region.layout_box, polygon: region.bubble.polygon, fontSize: null, minSize: min, maxSize: max,
+        text: region.translation, emphasis, box: region.layout_box, polygon: region.bubble.polygon, fontSize: null, minSize: min, maxSize: max,
         lineHeight: s.line_height, align: s.align, uppercase: s.uppercase, padding: TIGHT_BUBBLE_PADDING, padBox: false,
       }, makeMeasure({ ...s, font }));
       if (tight.fits) { result = font === s.font ? tight : { ...tight, font }; break; }
@@ -93,6 +101,10 @@ export function layoutRegion(region: Region, page: Pick<Page, 'height'>): Layout
   if (!result.fits && s.size == null && s.bold) {
     const light = layoutRegion({ ...region, style: { ...s, bold: false } }, page);
     if (light.fits) result = { ...light, bold: false };
+  }
+  if (!result.fits && s.size == null && emphasis?.length) {
+    const flat = layoutRegion({ ...region, emphasis: [] }, page);
+    if (flat.fits) result = { ...flat, emphasis: false };
   }
   if (layoutCache.size > 2000) layoutCache.clear();
   layoutCache.set(key, result);
@@ -110,19 +122,36 @@ export function drawRegion(ctx: Ctx2D, region: Region, layout: LayoutResult): vo
     ctx.rotate((s.rotation * Math.PI) / 180);
     ctx.translate(-cx, -cy);
   }
-  ctx.font = cssFont(s, layout.fontSize);
+  const font = cssFont(s, layout.fontSize);
+  ctx.font = font;
   if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D).letterSpacing = `${s.letter_spacing * layout.fontSize / 20}px`;
   ctx.textAlign = layout.anchor;
   ctx.textBaseline = 'alphabetic';
+  // Una línea con palabras destacadas se pinta por tramos, de izquierda a derecha, con las mismas medidas de la maquetación.
+  const each = (paint: (text: string, x: number, y: number) => void) => {
+    for (const line of layout.lines) {
+      if (!line.runs) { paint(line.text, line.x, line.y); continue; }
+      ctx.textAlign = 'left';
+      let x = layout.anchor === 'left' ? line.x : layout.anchor === 'right' ? line.x - line.width : line.x - line.width / 2;
+      const space = ctx.measureText(' ').width;
+      for (const run of line.runs) {
+        ctx.font = run.bold ? cssFont(emphasisStyle(s), layout.fontSize) : font;
+        paint(run.text, x, line.y);
+        x += ctx.measureText(run.text).width + space;
+      }
+      ctx.font = font;
+      ctx.textAlign = layout.anchor;
+    }
+  };
   if (s.stroke_width > 0) {
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
     ctx.strokeStyle = s.stroke_color;
     ctx.lineWidth = s.stroke_width * 2;
-    for (const line of layout.lines) ctx.strokeText(line.text, line.x, line.y);
+    each((text, x, y) => ctx.strokeText(text, x, y));
   }
   ctx.fillStyle = s.color;
-  for (const line of layout.lines) ctx.fillText(line.text, line.x, line.y);
+  each((text, x, y) => ctx.fillText(text, x, y));
   ctx.restore();
 }
 

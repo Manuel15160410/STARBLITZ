@@ -1,7 +1,8 @@
 """Mide las tipografías de rotulación de la app con el mismo código que mide la letra original de un cómic (`vision/lettering.py`).
 
 Genera (mismo contenido): engine/starblitz_engine/vision/lettering_faces.json y apps/mobile/src/engine/vision/lettering_faces.json
-y apps/mobile/test/fixtures/lettering.json: letras dibujadas y resultado esperado, para comprobar que los dos motores coinciden.
+y apps/mobile/test/fixtures/lettering.json y emphasis.json: letras dibujadas y resultado esperado, para comprobar que los dos motores
+coinciden (emphasis.json: textos con alguna palabra en negrita).
 Uso: python tools/export_lettering_faces.py
 """
 import base64
@@ -23,6 +24,8 @@ FACES += [("narration", b, i, f"barlow-semi-condensed-latin-{700 if b else 500}-
 FACES += [("shout", False, False, "bangers-latin-400-normal"), ("handwritten", False, False, "patrick-hand-latin-400-normal")]
 TEXT = ("THE QUICK BROWN FOX", "JUMPS OVER THE LAZY DOG")
 FIXTURE = ROOT / "apps" / "mobile" / "test" / "fixtures" / "lettering.json"
+EMPHASIS = [("I TOLD YOU TO STAY\nAWAY FROM MY FAMILY!", ["AWAY"]), ("SO THIS IS THE\nAMAZING SPIDER-MAN?\nI EXPECTED MORE.", ["AMAZING SPIDER-MAN"]),
+            ("Nobody told me you\nwere coming today, so\nwhy are you here?", ["coming"]), ("GET OUT OF HERE\nRIGHT NOW!", [])]
 SIZE, GAP = 90, 8  # letras separadas: en algunas tipografías se tocan y contarían como una sola
 
 
@@ -36,6 +39,22 @@ def draw(path: Path, lines, size: int = SIZE) -> np.ndarray:
             pen.text((x, 20 + k * size * 1.6), c, font=font, fill=255)
             x += font.getlength(c) + GAP
     return (np.asarray(im) > 127).astype(np.uint8) * 255
+
+
+def draw_mixed(regular: Path, bold: Path, text: str, heavy: list[str], size: int) -> np.ndarray:
+    fonts = [ImageFont.truetype(str(p), size) for p in (regular, bold)]
+    marked = {w for phrase in heavy for w in phrase.split()}
+    im = Image.new("L", (size * 16, size * 6), 0)
+    pen = ImageDraw.Draw(im)
+    for k, line in enumerate(text.split("\n")):
+        x = 20.0
+        for word in line.split():
+            font = fonts[word.strip("?!.,") in marked]
+            pen.text((round(x), 10 + round(k * size * 1.2)), word, font=font, fill=255)
+            x += font.getlength(word) + fonts[0].getlength(" ")
+    ink = (np.asarray(im) > 127).astype(np.uint8) * 255
+    ys, xs = np.nonzero(ink)
+    return ink[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def main() -> None:
@@ -71,6 +90,20 @@ def main() -> None:
                       "face": lettering.match_lettering(ink, text, False, "dialogue")})
     FIXTURE.write_text(json.dumps({"_note": "Generado por tools/export_lettering_faces.py.", "cases": cases}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(FIXTURE)
+
+    from starblitz_engine.vision.emphasis import emphasized_words
+    pairs = [("shantell-sans-latin-500-normal", "shantell-sans-latin-700-normal"), ("comic-neue-latin-400-normal", "comic-neue-latin-700-italic"),
+             ("barlow-semi-condensed-latin-500-normal", "barlow-semi-condensed-latin-700-normal")]
+    cases = []
+    for regular, bold in pairs:
+        for text, heavy in EMPHASIS:
+            ink = draw_mixed(FONTS / f"{regular}.woff2", FONTS / f"{bold}.woff2", text, heavy, 36)
+            flat = " ".join(text.split())
+            cases.append({"name": f"{regular} · {flat}", "text": flat, "width": ink.shape[1], "drawn": heavy,
+                          "ink": base64.b64encode(np.packbits(ink > 0).tobytes()).decode(), "expected": emphasized_words(ink, flat, False)})
+    out = FIXTURE.with_name("emphasis.json")
+    out.write_text(json.dumps({"_note": "Generado por tools/export_lettering_faces.py.", "cases": cases}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(out)
 
 
 if __name__ == "__main__":

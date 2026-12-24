@@ -13,6 +13,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
   detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
 
+- **Negrita por palabra** (PC y Android): si el original destaca una palabra en negrita (alfabeto latino), la traducción destaca su
+  equivalente. En el editor puedes elegir qué palabras se destacan. Con una negrita que ni el glosario ni los nombres resuelven se hace una
+  petición breve más al modelo local por página. Las páginas ya analizadas necesitan analizarse de nuevo.
 - **Series** (PC y Android): los capítulos de una misma obra comparten personajes y glosario. Un capítulo nuevo empieza con todo lo
   aprendido y un cambio se aplica en los demás. Los proyectos existentes no cambian hasta que los añadas a una serie.
 - Con modelos Hy-MT, las fichas de personaje que se envían al modelo son primero las de quienes se nombran en la página (antes, siempre

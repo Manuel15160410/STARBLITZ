@@ -169,6 +169,21 @@ TRANSLATION_SCHEMA: dict = {
     "required": ["items", "new_terms", "characters", "page_summary"],
 }
 
+# Negrita por palabra: a qué palabras de la traducción corresponden las destacadas en el original.
+EMPHASIS_SYSTEM = (
+    "Eres rotulista de cómics. En cada texto original hay palabras destacadas en negrita. Indica qué palabras de su traducción al "
+    "español dicen eso mismo, para destacarlas también. Copia las palabras EXACTAMENTE como aparecen en la traducción, las menos "
+    "posibles y sin añadir nada. Si ninguna corresponde, deja la lista vacía. Responde solo con el JSON pedido.")
+EMPHASIS_LINE = "[{n}] ORIGINAL: {source}\n  DESTACADO: {phrases}\n  TRADUCCIÓN: {translation}\n"
+EMPHASIS_SCHEMA: dict = {
+    "type": "object",
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"n": {"type": "integer"}, "words": {"type": "array", "items": {"type": "string"}}},
+        "required": ["n", "words"], "additionalProperties": False}}},
+    "required": ["items"], "additionalProperties": False,
+}
+
 REVIEW_SCHEMA: dict = {
     "type": "object",
     "properties": {

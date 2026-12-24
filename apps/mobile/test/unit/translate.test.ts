@@ -19,7 +19,7 @@ class Scripted extends LLMClient {
   protected async chat(messages: ChatMessage[], schema: object, o: { model: string; temperature: number; maxTokens?: number }) {
     this.calls.push({
       messages: messages.map((m) => ({ role: m.role, content: m.content, images: m.images?.length ?? 0 })),
-      schema: 'new_terms' in (schema as { properties: object }).properties ? 'translation' : 'review', temperature: o.temperature, model: o.model,
+      schema: 'new_terms' in (schema as { properties: object }).properties ? 'translation' : JSON.stringify(schema).includes('"words"') ? 'emphasis' : 'review', temperature: o.temperature, model: o.model,
       max_tokens: o.maxTokens ?? null,
     });
     const step = this.script.shift() ?? '';
