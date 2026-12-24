@@ -4,9 +4,10 @@
  * Claves:  project/<pid>                  proyecto
  *          page/<pid>/<gid>               página (regiones incluidas)
  *          run/<pid>                      estado de la última ejecución
+ *          series/<sid>                   serie: personajes y glosario comunes a varios capítulos
  *          img/<pid>/<gid>/<tipo>         imágenes: original, thumb, mask, clean, cthumb
  */
-import type { Page, Project, ProjectSummary, Region } from '@starblitz/shared';
+import { applyEdits, joinMemory, type Character, type GlossaryEntry, type Page, type Project, type ProjectSummary, type Region, type SeriesSummary } from '@starblitz/shared';
 import { NotFoundError, ValidationError } from '../core/errors';
 import { newId, validateId } from '../core/ids';
 import { KeyedMutex } from '../core/mutex';
@@ -19,7 +20,13 @@ export interface ThumbMaker {
   (original: Blob): Promise<Blob>;
 }
 
+/** Obra con varios capítulos (proyectos) que comparten personajes y glosario. */
+export interface Series { id: string; name: string; created: number; updated: number; characters: Character[]; glossary: GlossaryEntry[] }
+type Memory = Pick<Series, 'id' | 'characters' | 'glossary'>;
+
 export class ProjectStore {
+  /** Memoria de la serie tal como se leyó con cada proyecto: al guardar solo se llevan los cambios hechos desde entonces. */
+  private seriesBase = new WeakMap<Project, Memory>();
   private mutex = new KeyedMutex();
 
   constructor(readonly storage: DocStorage, private thumbs: ThumbMaker) {}
@@ -60,7 +67,7 @@ export class ProjectStore {
       cover_page_id: project.cover_page_id ?? project.page_ids[0] ?? null, regions: regions.length,
       translated: regions.filter((r) => r.translation.trim()).length, review: regions.filter((r) => r.status === 'review').length,
       approved_pages: pages.filter((p) => p.approved).length, cleaned_pages: pages.filter((p) => p.has_clean).length,
-      last_job: project.last_job,
+      last_job: project.last_job, series_id: project.series_id ?? '', series_name: project.series_id ? (await this.readSeries(project.series_id))?.name ?? '' : '',
     };
   }
 
@@ -79,10 +86,16 @@ export class ProjectStore {
   async get(projectId: string): Promise<Project> {
     const project = await this.storage.getDoc<Project>(this.kProject(projectId));
     if (!project) throw new NotFoundError('el proyecto');
+    if (project.series_id) {
+      const series = await this.readSeries(project.series_id);
+      if (series) this.loadMemory(project, series);
+      else project.series_id = ''; // la serie ya no existe: el capítulo sigue con su propia copia
+    }
     return project;
   }
 
   async save(project: Project): Promise<void> {
+    if (project.series_id) await this.shareMemory(project);
     project.updated = now();
     await this.storage.putDoc(this.kProject(project.id), project);
   }
@@ -96,6 +109,88 @@ export class ProjectStore {
       await this.storage.deleteDoc(this.kRun(id));
       await this.storage.deleteDoc(this.kProject(id));
     });
+  }
+
+  // -- series ----------------------------------------------------------------
+  private kSeries = (sid: string) => `series/${validateId(sid, 'identificador de la serie')}`;
+
+  private async readSeries(sid: string): Promise<Series | undefined> {
+    return this.storage.getDoc<Series>(this.kSeries(sid));
+  }
+
+  private loadMemory(project: Project, series: Series): void {
+    project.characters = structuredClone(series.characters);
+    project.glossary = structuredClone(series.glossary);
+    this.seriesBase.set(project, { id: series.id, characters: structuredClone(series.characters), glossary: structuredClone(series.glossary) });
+  }
+
+  /** `next` es una copia modificada de `project`: hereda el punto de partida con el que se calculan sus cambios. */
+  carrySeries(project: Project, next: Project): Project {
+    const base = this.seriesBase.get(project);
+    if (base) this.seriesBase.set(next, base);
+    return next;
+  }
+
+  private async shareMemory(project: Project): Promise<void> {
+    const sid = project.series_id!;
+    // Orden de bloqueo: siempre proyecto y después serie.
+    await this.mutate(`series/${sid}`, async () => {
+      const series = await this.readSeries(sid);
+      if (!series) return;
+      const base = this.seriesBase.get(project);
+      const joined = base?.id === sid; // si no, acaba de entrar en la serie
+      const characters = joined ? applyEdits(series.characters, base.characters, project.characters) : joinMemory(series.characters, project.characters);
+      const glossary = joined ? applyEdits(series.glossary, base.glossary, project.glossary) : joinMemory(series.glossary, project.glossary);
+      const next: Series = { ...series, characters: structuredClone(characters), glossary: structuredClone(glossary) };
+      if (JSON.stringify([next.characters, next.glossary]) !== JSON.stringify([series.characters, series.glossary])) {
+        next.updated = now();
+        await this.storage.putDoc(this.kSeries(sid), next);
+      }
+      this.loadMemory(project, next);
+    });
+  }
+
+  private async allSeries(): Promise<Series[]> {
+    const docs = await Promise.all((await this.storage.listDocKeys('series/')).map((k) => this.storage.getDoc<Series>(k)));
+    return docs.filter((s): s is Series => !!s && Array.isArray(s.glossary) && Array.isArray(s.characters));
+  }
+
+  async listSeries(): Promise<SeriesSummary[]> {
+    const used = (await this.list()).map((p) => p.series_id);
+    return (await this.allSeries())
+      .map((s) => ({ id: s.id, name: s.name, project_count: used.filter((id) => id === s.id).length, characters: s.characters.length, glossary: s.glossary.length }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  /** Crea la serie, o devuelve la que ya tiene ese nombre. */
+  createSeries(name: string): Promise<Series> {
+    const clean = name.trim();
+    if (!clean || clean.length > 120) throw new ValidationError('invalid_name', 'El nombre de la serie debe tener entre 1 y 120 caracteres.');
+    return this.mutate('series', async () => {
+      const found = (await this.allSeries()).find((s) => s.name.toLowerCase() === clean.toLowerCase());
+      if (found) return found;
+      const series: Series = { id: newId('s'), name: clean, created: now(), updated: now(), characters: [], glossary: [] };
+      await this.storage.putDoc(this.kSeries(series.id), series);
+      return series;
+    });
+  }
+
+  async requireSeries(sid: string): Promise<void> {
+    if (!(await this.readSeries(sid))) throw new NotFoundError('la serie');
+  }
+
+  /** Disuelve la serie: los capítulos se conservan, cada uno con una copia de la memoria común. */
+  async deleteSeries(sid: string): Promise<void> {
+    await this.requireSeries(sid);
+    for (const p of await this.list()) {
+      if (p.series_id !== sid) continue;
+      await this.mutate(p.id, async () => {
+        const project = await this.get(p.id);
+        project.series_id = '';
+        await this.save(project);
+      });
+    }
+    await this.storage.deleteDoc(this.kSeries(sid));
   }
 
   // -- ejecución ------------------------------------------------------------

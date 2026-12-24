@@ -35,7 +35,7 @@ from ..llm import advisor, benchmark, hf
 from ..llm.catalog import license_info
 from ..llm.library import describe_repo, dump as dump_model
 from ..pipeline import runstate
-from ..projects.schema import AUTO_LANG, Project, ProjectCreate, ProjectUpdate, Region, RegionUpdate
+from ..projects.schema import AUTO_LANG, Project, ProjectCreate, ProjectUpdate, Region, RegionUpdate, SeriesCreate
 from ..translate.llm import create_client
 from ..vision.langid import direction_for
 from ..vision.ocr.router import SUPPORTED_SOURCE_LANGS
@@ -351,6 +351,21 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         return {"model": translator.model, "translation": r.translation, "confidence": r.confidence, "flags": r.flags,
                 "note": r.note}
 
+    # -- series -----------------------------------------------------------
+    @app.get("/api/series")
+    async def list_series():
+        return await asyncio.to_thread(svc.store.list_series)
+
+    @app.post("/api/series")
+    async def create_series(body: SeriesCreate):
+        series = await asyncio.to_thread(svc.store.create_series, body.name)
+        return {"id": series.id, "name": series.name}
+
+    @app.delete("/api/series/{sid}")
+    async def delete_series(sid: str):
+        await asyncio.to_thread(svc.store.delete_series, sid)
+        return {"ok": True}
+
     # -- proyectos --------------------------------------------------------
     @app.get("/api/projects")
     async def list_projects():
@@ -361,8 +376,10 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         s = svc.settings.value
         if body.source_lang not in LANGUAGES:
             raise ValidationError("invalid_lang", "Idioma de origen no admitido.")
+        if body.series_id:
+            svc.store.require_series(body.series_id)
         project = Project(
-            id=svc.store.new_project_id(), name=body.name.strip(), source_lang=body.source_lang,
+            series_id=body.series_id, id=svc.store.new_project_id(), name=body.name.strip(), source_lang=body.source_lang,
             target_variant=body.target_variant or s.translation.target_variant,
             reading_direction=body.reading_direction or direction_for(body.source_lang if body.source_lang != AUTO_LANG else "ja"),
             direction_auto=body.reading_direction is None and body.source_lang == AUTO_LANG,
@@ -397,7 +414,10 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
                     data["reading_direction"], data["direction_auto"] = direction_for(data["source_lang"]), False
                 elif data["source_lang"] == AUTO_LANG and project.source_lang != AUTO_LANG:
                     data["detected_lang"], data["direction_auto"] = "", True  # vuelve a detectarse en el próximo proceso
+                if patch.get("series_id"):
+                    svc.store.require_series(patch["series_id"])
                 updated = Project.model_validate(data)
+                updated._series_base = project._series_base
                 svc.store.save(updated)
                 return updated.model_dump(mode="json")
         return await asyncio.to_thread(apply)

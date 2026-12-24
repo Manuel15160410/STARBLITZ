@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { LANGUAGES, VARIANTS, type ImportReport } from '@starblitz/shared';
 import { useRef, useState } from 'react';
+import { resolveSeries, SeriesField } from '../components/SeriesField';
 import { JobProgress, Sheet } from '../components/ui';
 import { navigate } from '../router';
 import { engine, reportError, toast, useApp, waitForJob } from '../state/app';
@@ -19,6 +20,7 @@ export function ImportSheet({ sheetId = 'import', projectId, onDone }: { sheetId
   const [name, setName] = useState('');
   const [lang, setLang] = useState<(typeof SOURCES)[number]>('auto');
   const [variant, setVariant] = useState('es-419');
+  const [series, setSeries] = useState('');
   const [auto, setAuto] = useState(true); // por defecto se traduce todo el proyecto al terminar de importar (se puede desmarcar)
   const [jobId, setJobId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +39,7 @@ export function ImportSheet({ sheetId = 'import', projectId, onDone }: { sheetId
     setBusy(true);
     try {
       const eng = engine();
-      const pid = projectId ?? (await eng.createProject({ name: name.trim() || 'Nuevo capítulo', source_lang: lang, target_variant: variant })).id;
+      const pid = projectId ?? (await eng.createProject({ name: name.trim() || 'Nuevo capítulo', source_lang: lang, target_variant: variant, series_id: await resolveSeries(series) })).id;
       const queued = await eng.importFiles(pid, files.map((f) => ({ name: f.name, blob: f })));
       setJobId(queued.id);
       useApp.getState().upsertJob(queued);
@@ -83,6 +85,7 @@ export function ImportSheet({ sheetId = 'import', projectId, onDone }: { sheetId
             <>
               <label className="field"><span className="label">Nombre</span>
                 <input className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Nombre del capítulo" /></label>
+              <SeriesField value={series} onChange={setSeries} />
               <div className="field"><span className="label">Idioma original</span>
                 <div className="m-chips" role="radiogroup" aria-label="Idioma original">
                   {SOURCES.map((l) => <button key={l} role="radio" aria-checked={lang === l} className={`m-chip ${lang === l ? 'on' : ''}`} onClick={() => setLang(l)}>{l === 'auto' ? 'Detectar' : LANGUAGES[l]}</button>)}

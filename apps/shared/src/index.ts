@@ -9,4 +9,6 @@ export * from './typeset/fonts';
 export * from './typeset/render';
 export * from './llm';
 export * from './profiles';
+export * from './series';
+export * from './memory';
 export * from './updater';

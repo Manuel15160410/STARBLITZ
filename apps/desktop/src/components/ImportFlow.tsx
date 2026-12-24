@@ -6,6 +6,7 @@ import { navigate } from '../router';
 import { client, reportError, useApp } from '../store';
 import { Dialog } from './Dialog';
 import { JobProgress } from './Jobs';
+import { resolveSeries, SeriesField } from './SeriesField';
 
 const ACCEPT_RE = /\.(zip|cbz|pdf|jpe?g|png|webp)$/i;
 
@@ -69,6 +70,7 @@ export function ImportFlowHost() {
   const [name, setName] = useState('');
   const [lang, setLang] = useState('auto');
   const [variant, setVariant] = useState('es-419');
+  const [series, setSeries] = useState(''); // se recuerda: lo normal es importar varios capítulos seguidos de la misma obra
   const [processNow, setProcessNow] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -85,7 +87,7 @@ export function ImportFlowHost() {
       const c = client();
       let pid = projectId;
       if (!pid) {
-        const p = await c.createProject({ name: name.trim() || 'Nuevo capítulo', source_lang: lang, target_variant: variant });
+        const p = await c.createProject({ name: name.trim() || 'Nuevo capítulo', source_lang: lang, target_variant: variant, series_id: await resolveSeries(series) });
         pid = p.id;
         set({ projectId: pid });
       }
@@ -159,6 +161,10 @@ export function ImportFlowHost() {
             <div className="field span-2">
               <label htmlFor="np-name">Nombre del proyecto</label>
               <input id="np-name" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="field span-2">
+              <label htmlFor="np-series">Serie (opcional)</label>
+              <SeriesField id="np-series" value={series} onChange={setSeries} />
             </div>
             <div className="field">
               <label htmlFor="np-lang">Idioma original</label>

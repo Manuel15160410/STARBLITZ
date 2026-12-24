@@ -117,10 +117,19 @@ export interface Project {
   synopsis: string;
   style_notes: string;
   page_ids: string[];
+  series_id?: string; // serie a la que pertenece («» o ausente = ninguna); con serie, personajes y glosario son los de la serie
   characters: Character[];
   glossary: GlossaryEntry[];
   cover_page_id: string | null;
   last_job: Record<string, unknown> | null;
+}
+
+export interface SeriesSummary {
+  id: string;
+  name: string;
+  project_count: number;
+  characters: number;
+  glossary: number;
 }
 
 export interface ProjectSummary {
@@ -139,6 +148,8 @@ export interface ProjectSummary {
   approved_pages: number;
   cleaned_pages: number;
   last_job: Record<string, unknown> | null;
+  series_id: string;
+  series_name: string;
 }
 
 export interface ProjectBundle {

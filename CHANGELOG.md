@@ -13,6 +13,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
   detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
 
+- **Series** (PC y Android): los capítulos de una misma obra comparten personajes y glosario. Un capítulo nuevo empieza con todo lo
+  aprendido y un cambio se aplica en los demás. Los proyectos existentes no cambian hasta que los añadas a una serie.
+- Con modelos Hy-MT, las fichas de personaje que se envían al modelo son primero las de quienes se nombran en la página (antes, siempre
+  las 6 primeras de la lista).
 - **La traducción conserva el color de la letra original** (PC y Android) cuando el texto está sobre un fondo liso. Si el color no es
   fiable o no se leería bien, sigue en negro o blanco. Se aplica al analizar páginas; las ya analizadas no cambian solas.
 

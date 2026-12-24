@@ -108,6 +108,12 @@ def _hymt_target(variant: str) -> str:
     return HYMT_TARGET_LANG.get(variant or "", "Spanish")
 
 
+def prioritize_characters(characters: Sequence[Character], texts: list[str]) -> list[Character]:
+    """Primero los personajes nombrados en la página: el fondo solo admite unas pocas fichas y una serie puede tener muchos."""
+    page = "\n".join(texts).lower()
+    return sorted(characters, key=lambda c: not (c.source.strip() and c.source.strip().lower() in page))
+
+
 def _hymt_background(history: list[Pair], characters: Sequence[Character]) -> str:
     """Fondo de la plantilla «Background Information»: los últimos diálogos ya traducidos y una línea por personaje con ficha (género
     conocido o forma de hablar definida). Solo se incluye lo que exista: nunca se inventa nada."""
@@ -224,7 +230,7 @@ class PlainTranslator:
         glossary = self._relevant_glossary(project, texts, prev_page)
         history = self._history(prev_page)
         common = {"lang": lang, "glossary": glossary, "history": history, "variant": project.target_variant,
-                  "profile": getattr(project, "translation_profile", "") or "", "characters": list(project.characters),
+                  "profile": getattr(project, "translation_profile", "") or "", "characters": prioritize_characters(project.characters, texts),
                   "cancel": cancel}
         try:
             outs = self._ask(texts=texts, batch=len(texts) > 1, **common)

@@ -1,11 +1,12 @@
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { normalizeProfile, type Character, type GlossaryEntry, type Project } from '@starblitz/shared';
+import { mergeMemoryEdits, normalizeProfile, type Character, type GlossaryEntry, type Project } from '@starblitz/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ProfilePicker } from '../components/ProfilePicker';
+import { resolveSeries, SeriesField } from '../components/SeriesField';
 import { EmptyState, Segmented, Toggle } from '../components/ui';
 import { useBundle } from '../hooks';
 import { navigate } from '../router';
-import { engine, reportError } from '../state/app';
+import { confirmAction, engine, reportError, toast } from '../state/app';
 
 type Patch = Partial<Project>;
 const GENDERS: { id: Character['gender']; label: string }[] = [{ id: '?', label: '¿?' }, { id: 'm', label: 'Él' }, { id: 'f', label: 'Ella' }, { id: 'n', label: 'Neutro' }];
@@ -13,13 +14,30 @@ const GENDERS: { id: Character['gender']; label: string }[] = [{ id: '?', label:
 /** Guarda con retraso y en orden: cada campo escribe solo lo que cambió, sin pisar otras ediciones. */
 function useAutosave(id: string) {
   const pending = useRef<Patch>({});
+  /** Personajes y términos que esta pantalla ya conoce: lo demás lo añadió la IA u otro capítulo de la serie y no se borra. */
+  const base = useRef<Pick<Project, 'characters' | 'glossary'>>({ characters: [], glossary: [] });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flush = async () => {
     clearTimeout(timer.current);
     const patch = pending.current;
     pending.current = {};
     if (!Object.keys(patch).length) return;
-    try { await engine().updateProject(id, patch); } catch (e) { reportError(e, 'No se pudo guardar'); }
+    try {
+      if (patch.characters || patch.glossary) {
+        const latest = (await engine().project(id)).project;
+        if (patch.characters) {
+          const mine = patch.characters;
+          patch.characters = mergeMemoryEdits(mine, base.current.characters, latest.characters);
+          base.current.characters = [...base.current.characters, ...mine];
+        }
+        if (patch.glossary) {
+          const mine = patch.glossary;
+          patch.glossary = mergeMemoryEdits(mine, base.current.glossary, latest.glossary);
+          base.current.glossary = [...base.current.glossary, ...mine];
+        }
+      }
+      await engine().updateProject(id, patch);
+    } catch (e) { reportError(e, 'No se pudo guardar'); }
   };
   const save = (patch: Patch, delay = 500) => {
     pending.current = { ...pending.current, ...patch };
@@ -27,14 +45,36 @@ function useAutosave(id: string) {
     timer.current = setTimeout(() => { void flush(); }, delay);
   };
   useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { save, flush };
+  return { save, flush, base };
 }
 
 export function ProjectContext({ id }: { id: string }) {
   const { bundle, missing } = useBundle(id);
-  const { save, flush } = useAutosave(id);
+  const { save, flush, base } = useAutosave(id);
+  const [series, setSeries] = useState('');
   const [draft, setDraft] = useState<Project | null>(null);
-  useEffect(() => { if (bundle && !draft) setDraft(bundle.project); }, [bundle, draft]);
+  const reset = (p: Project, seriesName: string) => {
+    base.current = { characters: p.characters, glossary: p.glossary };
+    setSeries(seriesName);
+    setDraft(p);
+  };
+  useEffect(() => { if (bundle && !draft) reset(bundle.project, bundle.summary.series_name); }, [bundle, draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = async () => { const b = await engine().project(id); reset(b.project, b.summary.series_name); };
+  const moveToSeries = async (name: string) => {
+    try {
+      await flush();
+      const current = await engine().project(id);
+      if (name.trim() === current.summary.series_name) return;
+      await engine().updateProject(id, { series_id: await resolveSeries(name) });
+      await reload(); // al entrar en una serie llegan sus personajes y su glosario
+      toast('ok', name.trim() ? `Ahora forma parte de «${name.trim()}».` : 'Ya no forma parte de ninguna serie.');
+    } catch (e) { reportError(e, 'No se pudo cambiar la serie'); }
+  };
+  const dissolve = async () => {
+    if (!draft?.series_id) return;
+    if (!(await confirmAction({ title: '¿Disolver la serie?', message: 'No se borra ningún capítulo. Cada uno se queda con una copia de los personajes y el glosario, y dejan de compartirlos.', confirm: 'Disolver', danger: true }))) return;
+    try { await flush(); await engine().deleteSeries(draft.series_id); await reload(); } catch (e) { reportError(e); }
+  };
 
   if (missing) return <div className="m-screen m-center"><p className="muted">Este proyecto ya no existe.</p><button className="btn" onClick={() => navigate('/')}>Volver</button></div>;
   if (!draft) return <div className="m-screen m-center"><span className="spinner" /></div>;
@@ -57,6 +97,8 @@ export function ProjectContext({ id }: { id: string }) {
         <h2>Proyecto</h2>
         <label className="field"><span className="label">Nombre</span>
           <input className="input" value={draft.name} maxLength={120} onChange={(e) => change({ name: e.target.value }, 900)} onBlur={() => { if (!draft.name.trim()) change({ name: bundle?.project.name ?? 'Proyecto' }, 0); }} /></label>
+        <SeriesField value={series} onChange={setSeries} onCommit={(name) => { void moveToSeries(name); }} />
+        {draft.series_id && <button className="btn btn-sm" onClick={() => { void dissolve(); }}>Disolver la serie…</button>}
         <div className="field"><span className="label">Español de destino</span>
           <Segmented label="Variante" value={draft.target_variant} onChange={(v) => change({ target_variant: v }, 0)} options={[{ id: 'es-419', label: 'Latinoamérica' }, { id: 'es-ES', label: 'España' }]} /></div>
         <div className="field"><span className="label">Sentido de lectura</span>

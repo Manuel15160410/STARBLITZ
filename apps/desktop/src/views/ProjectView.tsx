@@ -1,8 +1,7 @@
 import { ArrowLeft, BookOpen, CheckCircle2, Copy, Download, ImagePlus, Lock, LockOpen, PenTool, Play, Plus, Trash2 } from 'lucide-react';
 import {
   LANGUAGES, PAGE_STATE_LABELS, PAGE_STATUS_LABELS, TRANSLATION_PROFILES, VARIANTS, normalizeProfile, type Character, type GlossaryEntry, type Job, type Page, type PageState,
-  type ProjectBundle, type RunInfo, type TranslationProfile, plural,
-} from '@starblitz/shared';
+  type ProjectBundle, type RunInfo, type TranslationProfile, plural, mergeMemoryEdits } from '@starblitz/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { confirmAction, Dialog } from '../components/Dialog';
 import { ExportDialog } from '../components/ExportDialog';
@@ -10,7 +9,7 @@ import { DropZone, pickFiles, useImportFlow } from '../components/ImportFlow';
 import { RunPanel } from '../components/RunPanel';
 import { TranslatedThumb } from '../components/TranslatedThumb';
 import { navigate } from '../router';
-import { mergeMemoryEdits } from '../memory';
+import { resolveSeries, SeriesField } from '../components/SeriesField';
 import { client, isLive, reportError, useActiveJob, useApp } from '../store';
 
 type Tab = 'pages' | 'memory' | 'settings';
@@ -278,6 +277,7 @@ function MemoryTab({ bundle, onSaved }: { bundle: ProjectBundle; onSaved: () => 
   return (
     <div className="memory">
       <p className="muted">La IA propone personajes y términos al traducir. Lo que edites aquí queda fijado (candado cerrado) y siempre se respeta.</p>
+      {bundle.summary.series_name && <p className="hint">Compartido con todos los capítulos de la serie «{bundle.summary.series_name}»: lo que añadas, cambies o borres aquí se aplica en todos.</p>}
       <section>
         <div className="section-head">
           <h3>Personajes</h3>
@@ -332,18 +332,31 @@ function SettingsTab({ bundle, onSaved }: { bundle: ProjectBundle; onSaved: () =
   const p = bundle.project;
   const [form, setForm] = useState<{
     name: string; source_lang: string; target_variant: typeof p.target_variant; reading_direction: 'auto' | 'rtl' | 'ltr';
-    honorifics: typeof p.honorifics; sfx: typeof p.sfx; translation_profile: TranslationProfile; synopsis: string; style_notes: string;
+    honorifics: typeof p.honorifics; sfx: typeof p.sfx; translation_profile: TranslationProfile; synopsis: string; style_notes: string; series: string;
   }>({
     name: p.name, source_lang: p.source_lang, target_variant: p.target_variant, reading_direction: p.direction_auto ? 'auto' : p.reading_direction,
-    honorifics: p.honorifics, sfx: p.sfx, translation_profile: normalizeProfile(p.translation_profile), synopsis: p.synopsis, style_notes: p.style_notes,
+    honorifics: p.honorifics, sfx: p.sfx, translation_profile: normalizeProfile(p.translation_profile), synopsis: p.synopsis, style_notes: p.style_notes, series: bundle.summary.series_name,
   });
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm({ ...form, [k]: v });
   const save = async () => {
     try {
       // «Automático» no se envía: el motor sigue deduciendo el sentido de lectura del idioma detectado.
-      const { reading_direction, ...rest } = form;
-      await client().updateProject(p.id, reading_direction === 'auto' ? rest : { ...rest, reading_direction });
+      const { reading_direction, series, ...rest } = form;
+      const moved = series.trim() !== bundle.summary.series_name ? { series_id: await resolveSeries(series) } : {};
+      await client().updateProject(p.id, { ...rest, ...moved, ...(reading_direction === 'auto' ? {} : { reading_direction }) });
       useApp.getState().toast('ok', 'Ajustes del proyecto guardados');
+      useApp.getState().refreshProjects();
+      onSaved();
+    } catch (e) { reportError(e); }
+  };
+  const dissolve = async () => {
+    const ok = await confirmAction({ title: `¿Disolver la serie «${bundle.summary.series_name}»?`, confirm: 'Disolver serie', danger: true,
+      message: 'No se borra ningún capítulo. Cada uno se queda con una copia de los personajes y el glosario, y dejan de compartirlos.' });
+    if (!ok) return;
+    try {
+      await client().deleteSeries(p.series_id!);
+      set('series', '');
+      useApp.getState().toast('ok', 'Serie disuelta');
       useApp.getState().refreshProjects();
       onSaved();
     } catch (e) { reportError(e); }
@@ -352,6 +365,9 @@ function SettingsTab({ bundle, onSaved }: { bundle: ProjectBundle; onSaved: () =
     <div className="form-grid project-settings">
       <div className="field span-2"><label htmlFor="ps-name">Nombre</label>
         <input id="ps-name" className="input" maxLength={120} value={form.name} onChange={(e) => set('name', e.target.value)} /></div>
+      <div className="field span-2"><label htmlFor="ps-series">Serie</label>
+        <SeriesField id="ps-series" value={form.series} onChange={(v) => set('series', v)} />
+        {p.series_id && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={dissolve}>Disolver serie…</button>}</div>
       <div className="field"><label htmlFor="ps-lang">Idioma original</label>
         <select id="ps-lang" className="select" value={form.source_lang} onChange={(e) => set('source_lang', e.target.value)}>
           {Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

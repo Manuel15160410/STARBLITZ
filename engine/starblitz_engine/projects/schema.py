@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
 FORMAT_VERSION = 1
 
@@ -135,6 +135,28 @@ class GlossaryEntry(BaseModel):
     locked: bool = False
 
 
+class Series(BaseModel):
+    """Obra con varios capítulos (proyectos) que comparten personajes y glosario."""
+
+    id: str
+    name: str = Field(min_length=1, max_length=120)
+    created: float = Field(default_factory=now)
+    updated: float = Field(default_factory=now)
+    characters: list[Character] = []
+    glossary: list[GlossaryEntry] = []
+
+
+class SeriesCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("el nombre está vacío")
+        return v.strip()
+
+
 class Project(BaseModel):
     format: int = FORMAT_VERSION
     id: str
@@ -152,10 +174,13 @@ class Project(BaseModel):
     synopsis: str = Field("", max_length=4000)
     style_notes: str = Field("", max_length=2000)
     page_ids: list[str] = []
+    series_id: str = ""                # serie a la que pertenece; con serie, personajes y glosario son los de la serie
     characters: list[Character] = []
     glossary: list[GlossaryEntry] = []
     cover_page_id: str | None = None
     last_job: dict | None = None
+    # (serie, personajes, glosario) tal como se leyeron: al guardar solo se llevan a la serie los cambios hechos desde entonces.
+    _series_base: tuple[str, list[Character], list[GlossaryEntry]] | None = PrivateAttr(None)
 
     @property
     def lang(self) -> str:
@@ -173,6 +198,7 @@ class ProjectCreate(BaseModel):
     honorifics: Literal["adapt", "keep"] | None = None
     translation_profile: TranslationProfile | None = None
     synopsis: str = Field("", max_length=4000)
+    series_id: str = ""
 
 
 class ProjectUpdate(BaseModel):
@@ -185,6 +211,7 @@ class ProjectUpdate(BaseModel):
     translation_profile: TranslationProfile | None = None
     synopsis: str | None = Field(None, max_length=4000)
     style_notes: str | None = Field(None, max_length=2000)
+    series_id: str | None = None  # "" = sacar el capítulo de la serie
     characters: list[Character] | None = None
     glossary: list[GlossaryEntry] | None = None
 

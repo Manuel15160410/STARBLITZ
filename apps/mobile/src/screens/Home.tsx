@@ -16,6 +16,7 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
       <div className="m-cover">{url && <img src={url} alt="" />}</div>
       <div className="m-project-info">
         <strong>{project.name}</strong>
+        {project.series_name && <span className="small">{project.series_name}</span>}
         <span className="muted small">{plural(project.page_count, 'página', 'páginas')} · {lang}</span>
         <span className="faint small">{formatRelative(project.updated)}</span>
         <div className="m-project-progress">

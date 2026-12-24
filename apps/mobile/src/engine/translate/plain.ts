@@ -103,6 +103,13 @@ const LEADING_NUMBER = /^\s*\[1\][\s.:]*/;
 /** Idioma destino de la plantilla oficial, con variante (sin variante conocida: «Spanish»). */
 const hymtTarget = (variant: string | undefined): string => HYMT_TARGET_LANG[variant ?? ''] ?? 'Spanish';
 
+/** Primero los personajes nombrados en la página: el fondo solo admite unas pocas fichas y una serie puede tener muchos. */
+export function prioritizeCharacters<T extends { source: string }>(characters: T[], texts: string[]): T[] {
+  const page = texts.join('\n').toLowerCase();
+  const named = (c: T) => !!c.source.trim() && page.includes(c.source.trim().toLowerCase());
+  return [...characters.filter(named), ...characters.filter((c) => !named(c))];
+}
+
 /** Fondo de la plantilla «Background Information»: últimos diálogos traducidos y una línea por personaje con ficha. */
 function hymtBackground(history: Pair[], characters: CharacterBrief[]): string {
   const lines = history.slice(0, 4).filter((h) => h.source.trim() && h.target.trim()).map((h) => `${h.source} → ${h.target}`);
@@ -226,7 +233,7 @@ export class PlainTranslator implements PageTranslator {
     const history = this.history(o.prevPage);
     const base = {
       lang, glossary, history, variant: project.target_variant,
-      profile: project.translation_profile ?? '', characters: project.characters ?? [],
+      profile: project.translation_profile ?? '', characters: prioritizeCharacters(project.characters ?? [], texts),
     };
 
     let outs: string[] = [];

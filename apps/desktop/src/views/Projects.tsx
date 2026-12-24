@@ -25,14 +25,19 @@ export function Projects() {
   const start = useImportFlow((s) => s.start);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
+  const [series, setSeries] = useState('');
   const [menu, setMenu] = useState<string | null>(null);
+
+  const allSeries = useMemo(() => [...new Map(projects.filter((p) => p.series_id).map((p) => [p.series_id, p.series_name || 'Serie'])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1], 'es')), [projects]);
+  const active = allSeries.some(([id]) => id === series) ? series : ''; // la serie elegida pudo disolverse
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = projects.filter((p) => !q || p.name.toLowerCase().includes(q));
-    return [...filtered].sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'es')
+    const filtered = projects.filter((p) => (!active || p.series_id === active) && (!q || `${p.name} ${p.series_name}`.toLowerCase().includes(q)));
+    return [...filtered].sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'es', { numeric: true })
       : sort === 'pages' ? b.page_count - a.page_count : b.updated - a.updated);
-  }, [projects, query, sort]);
+  }, [projects, query, sort, active]);
 
   const remove = async (p: ProjectSummary) => {
     setMenu(null);
@@ -56,6 +61,12 @@ export function Projects() {
           <Search aria-hidden />
           <input className="input" placeholder="Buscar proyectos" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar proyectos" />
         </label>
+        {allSeries.length > 0 && (
+          <select className="select" style={{ width: 'auto' }} aria-label="Filtrar por serie" value={active} onChange={(e) => setSeries(e.target.value)}>
+            <option value="">Todas las series</option>
+            {allSeries.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        )}
         <div className="segmented" role="group" aria-label="Ordenar por">
           {([['recent', 'Recientes'], ['name', 'Nombre'], ['pages', 'Páginas']] as [Sort, string][]).map(([k, l]) => (
             <button key={k} aria-pressed={sort === k} onClick={() => setSort(k)}>{l}</button>
@@ -78,6 +89,7 @@ export function Projects() {
               <div className="project-meta">
                 <div style={{ minWidth: 0 }}>
                   <h3 title={p.name}>{p.name}</h3>
+                  {p.series_name && <span className="small" style={{ display: 'block' }} title="Serie">{p.series_name}</span>}
                   <span className="small muted">{plural(p.page_count, 'página', 'páginas')} · {LANGUAGES[p.source_lang] ?? p.source_lang} · {formatRelative(p.updated)}</span>
                 </div>
                 <div className="menu-wrap">

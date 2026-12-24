@@ -14,11 +14,13 @@ from PIL import Image
 from ..core.errors import NotFoundError
 from ..core.fsutil import atomic_write_bytes, atomic_write_json, read_json
 from ..core.ids import new_id, validate_id
-from .schema import Page, Project, Region, now
+from .schema import Page, Project, Region, Series, now
+from .series import apply_edits, join_memory
 
 log = logging.getLogger(__name__)
 
 THUMB_WIDTH = 360
+SERIES_DIR = "_series"  # dentro de la carpeta de proyectos; ningún proyecto puede llamarse así
 
 
 class ProjectStore:
@@ -86,6 +88,8 @@ class ProjectStore:
             "created": project.created,
             "updated": project.updated,
             "source_lang": project.source_lang,
+            "series_id": project.series_id,
+            "series_name": self._series_name(project.series_id),
             "detected_lang": project.detected_lang,
             "target_variant": project.target_variant,
             "page_count": len(pages),
@@ -124,9 +128,17 @@ class ProjectStore:
         data = read_json(self.project_dir(project_id) / "project.json")
         if not data:
             raise NotFoundError("el proyecto")
-        return Project.model_validate(data)
+        project = Project.model_validate(data)
+        if project.series_id:
+            if not self.series_path(project.series_id).exists():
+                project.series_id = ""  # la serie ya no existe: el capítulo sigue con su propia copia
+            elif series := self._read_series(project.series_id):
+                self._load_memory(project, series)
+        return project
 
     def save(self, project: Project) -> None:
+        if project.series_id:
+            self._share_memory(project)
         project.updated = now()
         atomic_write_json(self.project_dir(project.id) / "project.json", project.model_dump(mode="json"))
 
@@ -136,6 +148,83 @@ class ProjectStore:
             raise NotFoundError("el proyecto")
         with self.lock(project_id):
             shutil.rmtree(d)
+
+    # -- series -------------------------------------------------------------
+    def series_path(self, series_id: str) -> Path:
+        return self.root / SERIES_DIR / f"{validate_id(series_id, 'identificador de la serie')}.json"
+
+    def _read_series(self, series_id: str) -> Series | None:
+        """`None` si no existe o está dañada: el capítulo sigue con su propia copia y el archivo no se toca."""
+        try:
+            data = read_json(self.series_path(series_id))
+            return Series.model_validate(data) if data else None
+        except Exception as exc:
+            log.warning("Serie ilegible: %s (%s)", series_id, type(exc).__name__)
+            return None
+
+    def _series_name(self, series_id: str) -> str:
+        series = self._read_series(series_id) if series_id else None
+        return series.name if series else ""
+
+    @staticmethod
+    def _load_memory(project: Project, series: Series) -> None:
+        copy = series.model_copy(deep=True)
+        project.characters, project.glossary = copy.characters, copy.glossary
+        project._series_base = (series.id, series.characters, series.glossary)
+
+    def _share_memory(self, project: Project) -> None:
+        # Orden de bloqueo: siempre proyecto y después serie.
+        with self.lock(f"series/{project.series_id}"):
+            series = self._read_series(project.series_id)
+            if series is None:
+                return
+            base = project._series_base
+            if base and base[0] == series.id:
+                characters = apply_edits(series.characters, base[1], project.characters)
+                glossary = apply_edits(series.glossary, base[2], project.glossary)
+            else:  # acaba de entrar en la serie
+                characters, glossary = join_memory(series.characters, project.characters), join_memory(series.glossary, project.glossary)
+            if (characters, glossary) != (series.characters, series.glossary):
+                series = series.model_copy(update={"characters": characters, "glossary": glossary, "updated": now()}, deep=True)
+                atomic_write_json(self.series_path(series.id), series.model_dump(mode="json"))
+            self._load_memory(project, series)
+
+    def _all_series(self) -> list[Series]:
+        folder = self.root / SERIES_DIR
+        return [s for f in sorted(folder.glob("*.json")) if (s := self._read_series(f.stem))] if folder.is_dir() else []
+
+    def list_series(self) -> list[dict]:
+        used = [p["series_id"] for p in self.list()]
+        out = [{"id": s.id, "name": s.name, "project_count": used.count(s.id), "characters": len(s.characters), "glossary": len(s.glossary)}
+               for s in self._all_series()]
+        return sorted(out, key=lambda s: s["name"].lower())
+
+    def create_series(self, name: str) -> Series:
+        """Crea la serie, o devuelve la que ya tiene ese nombre."""
+        name = name.strip()
+        with self.lock("series"):
+            for s in self._all_series():
+                if s.name.lower() == name.lower():
+                    return s
+            series = Series(id=new_id("s"), name=name)
+            atomic_write_json(self.series_path(series.id), series.model_dump(mode="json"))
+            return series
+
+    def require_series(self, series_id: str) -> None:
+        if self._read_series(series_id) is None:
+            raise NotFoundError("la serie")
+
+    def delete_series(self, series_id: str) -> None:
+        """Disuelve la serie: los capítulos se conservan, cada uno con una copia de la memoria común."""
+        if not self.series_path(series_id).exists():
+            raise NotFoundError("la serie")
+        for summary in self.list():
+            if summary["series_id"] == series_id:
+                with self.lock(summary["id"]):
+                    project = self.get(summary["id"])
+                    project.series_id = ""
+                    self.save(project)
+        self.series_path(series_id).unlink(missing_ok=True)
 
     # -- páginas ------------------------------------------------------------
     def _page_exists(self, project_id: str, page_id: str) -> bool:
