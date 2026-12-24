@@ -55,7 +55,9 @@ function Publish($v) {
   Set-Content "$work\notas.md" "Prueba de la versión $v" -Encoding utf8
   Run node "$repo\tools\update-manifest.mjs" $v "$site\STARBLITZ-Setup-$v.exe" "http://127.0.0.1:$port/STARBLITZ-Setup-$v.exe" "$work\notas.md" $site
   $assets = 'latest.json', 'latest.json.sig' | ForEach-Object { @{ name = $_; browser_download_url = "http://127.0.0.1:$port/$_" } }
-  ConvertTo-Json -Depth 5 @(@{ tag_name = "v$v"; draft = $false; assets = $assets }) -AsArray | Set-Content "$site\releases" -Encoding utf8NoBOM
+  # Con -InputObject la lista se queda como está; con -AsArray saldría dentro de otra.
+  ConvertTo-Json -Depth 5 -InputObject @(@{ tag_name = "v$v"; draft = $false; assets = $assets }) | Set-Content "$site\releases" -Encoding utf8NoBOM
+  Run node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if (r[0].tag_name !== process.argv[2] || r[0].assets.length !== 2) throw new Error('lista de versiones mal formada')" "$site\releases" "v$v"
 }
 $server = Start-Process python -ArgumentList '-m', 'http.server', $port, '--bind', '127.0.0.1', '-d', "`"$site`"" -PassThru -WindowStyle Hidden
 try {
