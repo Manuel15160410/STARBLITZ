@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import html
 import io
@@ -36,6 +37,7 @@ import platform
 import random
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -312,8 +314,10 @@ def clone(eng: Engine, data_dir: Path, pid: str, name: str, lang: str) -> str:
     new = eng.call("POST", "/api/projects", {"name": name, "source_lang": lang})["id"]
     root = data_dir / "projects"
     shutil.copytree(root / pid / "pages", root / new / "pages", dirs_exist_ok=True)
-    project = json.loads((root / pid / "project.json").read_text(encoding="utf-8"))
-    (root / new / "project.json").write_text(json.dumps({**project, "id": new, "name": name}, ensure_ascii=False), encoding="utf-8")
+    with contextlib.closing(sqlite3.connect(data_dir / "starblitz.db", timeout=30)) as db, db:
+        project = json.loads(db.execute("SELECT data FROM projects WHERE id = ?", (pid,)).fetchone()[0])
+        db.execute("UPDATE projects SET data = ? WHERE id = ?", (json.dumps({**project, "id": new, "name": name}, ensure_ascii=False), new))
+        db.execute("INSERT INTO pages (project_id, id, status, updated, data) SELECT ?, id, status, updated, data FROM pages WHERE project_id = ?", (new, pid))
     return new
 
 

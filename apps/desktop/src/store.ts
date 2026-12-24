@@ -46,7 +46,11 @@ export const useApp = create<AppState>((set, get) => ({
   refreshSystem: async () => {
     const c = get().client;
     if (!c) return;
-    try { set({ system: await c.system() }); } catch (e) { reportError(e); }
+    try {
+      const system = await c.system();
+      if (system.notice && system.notice !== get().system?.notice) get().toast('error', 'Se recuperaron tus datos', system.notice);
+      set({ system });
+    } catch (e) { reportError(e); }
   },
   refreshProjects: async () => {
     const c = get().client;

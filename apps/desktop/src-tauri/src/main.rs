@@ -181,6 +181,15 @@ fn data_dir(app: &AppHandle, packaged: bool) -> tauri::Result<PathBuf> {
     }
 }
 
+/// Motor, interfaz y servidor de modelos: en `resources`, junto al ejecutable (Windows y modo portátil).
+fn resources_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+    let beside = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("resources")));
+    match beside.filter(|d| d.join("engine").is_dir()) {
+        Some(dir) => Ok(dir),
+        None => app.path().resource_dir(),
+    }
+}
+
 fn start_engine(app: &AppHandle) -> Result<(), String> {
     let handle = app.clone();
     let info = app.state::<Shell>().engine.start(START_TIMEOUT, move |code| engine_died(&handle, code))?;
@@ -217,7 +226,7 @@ fn fatal(app: &AppHandle, message: &str) {
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
-    let resources = app.path().resource_dir()?;
+    let resources = resources_dir(&handle)?;
     let packaged = resources.join("engine").is_dir();
     let data_dir = data_dir(&handle, packaged)?;
     let launch = if packaged {

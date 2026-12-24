@@ -311,13 +311,12 @@ def test_interrupted_run_is_detected_and_can_be_resumed(env, model_id):
     _wait(c, c.post(f"/api/projects/{pid}/process", json={"stages": ["analyze"]}).json())
     pages = c.get(f"/api/projects/{pid}").json()["pages"]
     assert [p["status"] for p in pages] == ["analyzed", "analyzed"]
-    # El motor se cerró a mitad de una ejecución: queda un run.json «en curso» sin tarea viva.
-    run_file = svc.store.project_dir(pid) / "run.json"
-    state = json.loads(run_file.read_text(encoding="utf-8"))
+    # El motor se cerró a mitad de una ejecución: queda una ejecución «en curso» sin tarea viva.
+    state = svc.store.load_run(pid)
     state.update(status="running", stages=["analyze", "translate", "clean"], finished=None)
     for entry in state["pages"].values():  # a mitad de camino: análisis hecho, falta traducir y reconstruir
         entry["state"] = "analyzed"
-    run_file.write_text(json.dumps(state), encoding="utf-8")
+    svc.store.save_run(pid, state)
     info = c.get(f"/api/projects/{pid}/run").json()
     assert info["status"] == "interrupted" and info["interrupted"] and info["resumable"]
     done = _wait(c, c.post(f"/api/projects/{pid}/process", json={"resume": True}).json())
@@ -364,4 +363,3 @@ def test_explicit_language_overrides_detection_and_direction_follows(env, model_
     updated = c.patch(f"/api/projects/{pid}", json={"source_lang": "en"}).json()
     assert updated["source_lang"] == "en" and updated["reading_direction"] == "ltr" and updated["direction_auto"] is False
     assert c.patch(f"/api/projects/{pid}", json={"source_lang": "xx"}).status_code == 422
-    assert os.path.exists(env["svc"].store.project_dir(pid) / "project.json")

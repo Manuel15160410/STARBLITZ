@@ -166,6 +166,7 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
             "models": svc.models.status(),
             "languages": LANGUAGES,
             "data_dir": str(svc.paths.root),
+            "notice": svc.store.db.notice,  # se recuperó una base de datos dañada
             "offline": _offline_matrix(svc),
         }
 

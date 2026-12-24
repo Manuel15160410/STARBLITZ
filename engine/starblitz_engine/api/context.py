@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..core.database import Database
 from ..core.jobs import EventBus, JobManager
 from ..core.paths import DataPaths
 from ..core.settings import SettingsStore
@@ -31,8 +32,9 @@ class Services:
 
     @classmethod
     def build(cls, paths: DataPaths, token: str, llama_dir: Path | None = None) -> "Services":
-        settings = SettingsStore(paths.settings_file)
-        store = ProjectStore(paths.projects)
+        db = Database(paths.database)
+        settings = SettingsStore(paths.settings_file, db)
+        store = ProjectStore(paths.projects, db)
         models = ModelManager(paths.models)
         library = LLMLibrary(paths.models / "llm")
         runtime = LlamaRuntime(library, settings, paths.logs, llama_dir)
@@ -43,3 +45,4 @@ class Services:
 
     def shutdown(self) -> None:
         self.runtime.shutdown()
+        self.store.db.close()

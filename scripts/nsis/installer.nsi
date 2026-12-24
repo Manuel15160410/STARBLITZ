@@ -50,6 +50,19 @@ Function .onVerifyInstDir
     StrCpy $INSTDIR "$INSTDIR\STARBLITZ"
 FunctionEnd
 
+!ifdef WEBVIEW2
+; Windows 11 ya incluye WebView2; en algún Windows 10 puede faltar. No se descarga nada sin preguntar.
+Section "-WebView2"
+  ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  StrCmp $0 "" 0 +2
+    ReadRegStr $0 HKCU "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  StrCmp $0 "" 0 listo
+    MessageBox MB_YESNO|MB_ICONQUESTION "STARBLITZ necesita Microsoft Edge WebView2, un componente gratuito de Windows que falta en este equipo.$\r$\n$\r$\n¿Abrir la página oficial de Microsoft para descargarlo?" /SD IDNO IDNO listo
+      ExecShell "open" "https://developer.microsoft.com/microsoft-edge/webview2/"
+  listo:
+SectionEnd
+!endif
+
 Section "STARBLITZ" SecMain
   SectionIn RO
   ; Cierra una instancia abierta para poder sustituir los archivos.
@@ -57,6 +70,12 @@ Section "STARBLITZ" SecMain
   Sleep 800
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\resources"
+  ; Restos de una versión con Electron (la carpeta siempre es \STARBLITZ: ver .onVerifyInstDir).
+  RMDir /r "$INSTDIR\locales"
+  Delete "$INSTDIR\*.dll"
+  Delete "$INSTDIR\*.pak"
+  Delete "$INSTDIR\*.bin"
+  Delete "$INSTDIR\*.dat"
   File /r "${SRC}\*.*"
   Delete "$INSTDIR\portable.txt"
   WriteUninstaller "$INSTDIR\Desinstalar STARBLITZ.exe"

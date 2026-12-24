@@ -27,7 +27,9 @@ case "$(uname -s)" in
   *) MAKENSIS="$NSIS_HOME/Bin/makensis.exe" ;;
 esac
 chmod +x "$MAKENSIS" 2>/dev/null || true
-NSISDIR="$NSIS_HOME" "$MAKENSIS" -V2 \
+WEBVIEW2=""
+[ -d "$SRC/resources/app" ] || WEBVIEW2="-DWEBVIEW2"   # sin Electron: la ventana la pone WebView2 de Windows
+NSISDIR="$NSIS_HOME" "$MAKENSIS" -V2 $WEBVIEW2 \
   -DVERSION="$VERSION" -DVERSION_NUM="$VERSION_NUM" -DSRC="$SRC" -DOUTFILE="$OUTFILE" \
   -DICON="$ROOT/brand/starblitz.ico" -DLICENSE="$ROOT/LICENSE" \
   "$ROOT/scripts/nsis/installer.nsi"

@@ -13,8 +13,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
   detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
 
-- **Nueva capa de escritorio con Tauri y Rust** (`apps/desktop/src-tauri`, en desarrollo): ventana, motor local, exportación y cierre. Aún no se
-  distribuye; estado del plan completo en `docs/PLAN.md`.
+- **Base de datos SQLite en escritorio** (`starblitz.db`): series, proyectos, páginas, ejecuciones y ajustes. Los proyectos existentes se importan
+  solos la primera vez y sus archivos se conservan. Hace copias periódicas y, si la base se daña, recupera la última y avisa.
+- **Nueva capa de escritorio con Tauri y Rust** (`apps/desktop/src-tauri`), con instalador propio. Aún no es la versión que se distribuye: falta el
+  actualizador. Estado del plan completo en `docs/PLAN.md`.
 - **Una página dañada ya no impide abrir su proyecto** (PC y Android): se muestra con su error, se rescatan los textos sanos y puede
   rehacerse o eliminarse. Antes de rehacerla se guarda copia de sus datos dañados.
 - **Negrita por palabra** (PC y Android): si el original destaca una palabra en negrita (alfabeto latino), la traducción destaca su

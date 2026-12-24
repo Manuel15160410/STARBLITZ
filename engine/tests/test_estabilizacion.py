@@ -98,7 +98,7 @@ def test_truncated_settings_file_does_not_block_startup(tmp_path):
     store = SettingsStore(path)  # antes: JSONDecodeError y el motor no arrancaba
     assert store.value.llm.provider == "builtin"
     assert (tmp_path / "settings.json.bad").read_text(encoding="utf-8").startswith('{"llm"')
-    json.loads(path.read_text(encoding="utf-8"))  # reescrito válido
+    assert SettingsStore(path).value.llm.provider == "builtin"  # ya guardado en la base de datos
 
 
 # -- traducción ----------------------------------------------------------------------------------------------------
@@ -223,14 +223,14 @@ def _store_with_two_projects(tmp_path):
 @pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}', "\x00" * 64])
 def test_one_damaged_project_does_not_hide_the_others(tmp_path, content):
     store, healthy, damaged = _store_with_two_projects(tmp_path)
-    (store.project_dir(damaged.id) / "project.json").write_text(content, encoding="utf-8")
+    store.db.run("UPDATE projects SET data = ? WHERE id = ?", (content, damaged.id))
     assert [p["id"] for p in store.list()] == [healthy.id]
 
 
 @pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}'])
 def test_a_damaged_page_does_not_hide_its_project(tmp_path, content):
     store, healthy, damaged = _store_with_two_projects(tmp_path)
-    (store.page_dir(damaged.id, damaged.page_ids[0]) / "page.json").write_text(content, encoding="utf-8")
+    store.db.run("UPDATE pages SET data = ? WHERE id = ?", (content, damaged.page_ids[0]))
     listed = {p["id"]: p for p in store.list()}
     assert set(listed) == {healthy.id, damaged.id}
     assert listed[damaged.id]["page_count"] == 1 and listed[healthy.id]["page_count"] == 1

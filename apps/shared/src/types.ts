@@ -422,6 +422,8 @@ export interface SystemInfo {
     onnx_providers: string[];
     best_gpu: GPUInfo | null;
   };
+  /** Aviso para la persona al arrancar (p. ej. se recuperó una base de datos dañada); solo en escritorio. */
+  notice?: string;
   device: DeviceCaps;
   profile: { id: Tier; label: string; auto: boolean };
   llm: LLMSummary;

@@ -35,7 +35,7 @@ $exe = Join-Path $InstallDir 'STARBLITZ.exe'
 $py = Join-Path $InstallDir 'resources\engine\python\python.exe'
 $app = Join-Path $InstallDir 'resources\engine\app'
 $llama = Join-Path $InstallDir 'resources\llama\llama-server.exe'
-foreach ($f in @($exe, $py, (Join-Path $app 'starblitz_engine\__main__.py'), (Join-Path $InstallDir 'resources\ui\index.html'), $llama, (Join-Path $InstallDir 'Desinstalar STARBLITZ.exe'), (Join-Path $InstallDir 'resources\app\dist-electron\main.cjs'))) {
+foreach ($f in @($exe, $py, (Join-Path $app 'starblitz_engine\__main__.py'), (Join-Path $InstallDir 'resources\ui\index.html'), $llama, (Join-Path $InstallDir 'Desinstalar STARBLITZ.exe'))) {
   Check ("archivo instalado: " + $f.Substring($InstallDir.Length).TrimStart('\')) (Test-Path $f)
 }
 Check 'no se instaló la carpeta de datos del portátil (data/portable.txt)' (-not (Test-Path (Join-Path $InstallDir 'portable.txt')))
@@ -83,7 +83,7 @@ try {
 if (-not $engine.HasExited) { & taskkill /PID $engine.Id /T /F | Out-Null }
 Set-Content (Join-Path $Out 'motor-stderr.log') ($errTask.Result) -ErrorAction SilentlyContinue
 
-# 3) La aplicación completa (Electron) arranca y mantiene su motor
+# 3) La aplicación completa arranca y mantiene su motor
 $gui = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Seconds 30
 Check 'la aplicación (STARBLITZ.exe) sigue abierta a los 30 s' (-not $gui.HasExited) ("PID $($gui.Id)")
@@ -97,6 +97,17 @@ try {
   $bmp.Save((Join-Path $Out 'captura-aplicacion.png'))
   Info 'captura de pantalla' 'captura-aplicacion.png (en un runner sin GPU puede salir en negro: es un límite de la captura, no de la app)'
 } catch { Info 'captura de pantalla' $_.Exception.Message }
+Check 'los datos se guardan en SQLite' (Test-Path (Join-Path $env:APPDATA 'STARBLITZ\starblitz.db'))
+if (-not (Test-Path (Join-Path $InstallDir 'resources\app'))) {  # capa de Tauri: ventana, secreto del token y cierre limpio
+  $gui.Refresh()
+  Check 'la ventana se abre' ($gui.MainWindowTitle -eq 'STARBLITZ') $gui.MainWindowTitle
+  Check 'el token no aparece en la lista de procesos' (@($kids | Where-Object { $_.CommandLine -match '--token' }).Count -eq 0)
+  [void]$gui.CloseMainWindow()
+  Check 'la aplicación se cierra al cerrar la ventana' ($gui.WaitForExit(15000))
+  Start-Sleep -Seconds 2
+  $left = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*starblitz_engine*' -and $_.Name -like 'python*' })
+  Check 'no queda ningún motor en marcha' ($left.Count -eq 0) ("procesos: $($left.Count)")
+}
 Get-Process | Where-Object { $_.Name -in 'STARBLITZ', 'python' -and $_.Path -like "$InstallDir*" } | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
 $userData = Join-Path $env:APPDATA 'STARBLITZ'

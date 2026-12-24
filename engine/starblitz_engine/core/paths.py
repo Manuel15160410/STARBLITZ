@@ -41,8 +41,12 @@ class DataPaths:
         return self.root / "tmp"
 
     @property
+    def database(self) -> Path:
+        return self.root / "starblitz.db"
+
+    @property
     def settings_file(self) -> Path:
-        return self.root / "settings.json"
+        return self.root / "settings.json"  # versiones anteriores: se importa una vez
 
     def ensure(self) -> "DataPaths":
         for p in (self.root, self.projects, self.models, self.logs, self.tmp):
