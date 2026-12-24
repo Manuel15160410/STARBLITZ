@@ -32,10 +32,11 @@ from ..render.inpaint import EraseTarget, Inpainter
 from ..translate.contextual import _REFUSAL, ContextualTranslator, estimate_max_chars, merge_memory
 from ..translate.plain import make_translator
 from ..translate.llm import create_client
-from ..vision.bubbles import find_bubble_exclusive, original_ink, text_ring_stats, text_tone
+from ..vision.bubbles import find_bubble_exclusive, ink_strokes, original_ink, text_ring_stats, text_tone
 from ..vision.detector import DetectedBlock, TextDetector
 from ..vision.manga_det import MangaLineDetector
 from ..vision.rtdetr import RtdetrTextDetector
+from ..vision.lettering import match_lettering
 from ..vision.langid import direction_for, guess_from_blocks, guess_from_text
 from ..vision.layout import detect_panels, reading_order
 from ..vision.ocr.base import OCREngine, mark_ocr_suspect
@@ -442,6 +443,10 @@ class Processor:
         if dark_bg:
             style.color, style.stroke_color = "#ffffff", "#000000"
         style.color = original_ink(img, mask, block.bbox, bubble, bg, spread) or style.color  # el de la obra, si es fiable y legible
+        if kind != "sfx":  # la tipografía más parecida a la original (grosor, inclinación y anchura), si se puede medir
+            face = match_lettering(ink_strokes(img, mask, block.bbox, bubble, bg, spread), text, block.vertical, style.font)
+            if face:
+                style.font, style.bold, style.italic = face["font"], face["bold"], face["italic"]
         if not bubble and spread >= 12:
             style.stroke_width = _stroke_width(block.line_size)  # legibilidad sobre dibujo
         if kind == "sfx":

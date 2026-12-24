@@ -16,6 +16,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **La traducción conserva el color de la letra original** (PC y Android) cuando el texto está sobre un fondo liso. Si el color no es
   fiable o no se leería bien, sigue en negro o blanco. Se aplica al analizar páginas; las ya analizadas no cambian solas.
 
+- **Tipografía parecida a la original** (PC y Android, textos en alfabeto latino): se miden el grosor, la inclinación y la anchura de la
+  letra y se elige la más parecida de las incluidas, con negrita o cursiva si corresponde. Si la habitual es casi igual, se mantiene.
+  Si un texto no cabe en negrita, se rotula sin ella.
+
 ### Corregido
 
 - **Traducciones que no llegaban a la exportación** (PC y Android): si un globo conservó su original y después se tradujo a mano,

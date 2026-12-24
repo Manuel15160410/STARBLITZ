@@ -1,4 +1,4 @@
-/** Color de la letra original (port de `ink_color` y `original_ink` de `vision/bubbles.py`; mismos casos de prueba en los dos motores). */
+/** Color de la letra original (port de `ink_color`, `original_ink` e `ink_strokes` de `vision/bubbles.py`; mismos casos de prueba en los dos motores). */
 import { channelMedians, cropClone, scoped, type Cv, type Mat } from '../runtime/cv';
 import { PAPER_MAX_SPREAD, paperStats, type BubbleInfo } from './bubbles';
 import type { Box } from './types';
@@ -45,16 +45,47 @@ export function inkColor(bgr: Uint8Array | Uint8ClampedArray, mask: Uint8Array |
   return '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
-/** Color de la letra original del bloque. Sobre dibujo no se adivina: sin un papel liso no se sabe qué píxeles son tinta. */
-export function originalInk(cv: Cv, img: Mat, textMask: Mat, bbox: Box, bubble: BubbleInfo | null, ring: { median: number[]; spread: number }): string | null {
+type Ring = { median: number[]; spread: number };
+
+/** Fondo liso sobre el que está escrito el bloque. `null` sobre dibujo: ahí no se sabe qué píxeles son tinta y no se adivina. */
+function smoothBackground(cv: Cv, img: Mat, textMask: Mat, bbox: Box, bubble: BubbleInfo | null, ring: Ring): number[] | null {
+  if (bbox[2] <= bbox[0] || bbox[3] <= bbox[1]) return null;
   const paper = paperStats(cv, img, textMask, bbox);
-  let background: number[];
-  if (paper && paper.spread < PAPER_MAX_SPREAD) background = paper.median;
-  else if (bubble?.uniform) background = [bubble.fill[2], bubble.fill[1], bubble.fill[0]];
-  else if (ring.spread < 12) background = ring.median;
-  else return null;
+  if (paper && paper.spread < PAPER_MAX_SPREAD) return paper.median;
+  if (bubble?.uniform) return [bubble.fill[2], bubble.fill[1], bubble.fill[0]];
+  return ring.spread < 12 ? ring.median : null;
+}
+
+/** Trazos del bloque (255/0), cortados a media altura entre papel y tinta: la máscara del detector es más gruesa que la letra. */
+export function strokes(bgr: Uint8Array | Uint8ClampedArray, mask: Uint8Array | Uint8ClampedArray, paper: number[]): Uint8Array | null {
+  const distance = new Float64Array(mask.length);
+  const inside: number[] = [];
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    distance[i] = Math.max(Math.abs(bgr[i * 3] - paper[0]), Math.abs(bgr[i * 3 + 1] - paper[1]), Math.abs(bgr[i * 3 + 2] - paper[2]));
+    inside.push(distance[i]);
+  }
+  if (inside.length < INK_MIN_PIXELS) return null;
+  const reach = Float64Array.from(inside).sort()[Math.trunc(0.9 * (inside.length - 1))];
+  if (reach < INK_MIN_DISTANCE) return null;
+  return Uint8Array.from(mask, (m, i) => (m && distance[i] >= 0.5 * reach ? 255 : 0));
+}
+
+export function inkStrokes(cv: Cv, img: Mat, textMask: Mat, bbox: Box, bubble: BubbleInfo | null, ring: Ring): Uint8Array | null {
+  const background = smoothBackground(cv, img, textMask, bbox, bubble, ring);
+  if (!background) return null;
   const [x1, y1, x2, y2] = bbox;
-  if (x2 <= x1 || y2 <= y1) return null;
+  return scoped((s) => {
+    const rect = new cv.Rect(x1, y1, x2 - x1, y2 - y1);
+    return strokes(cropClone(s, img, rect).data, cropClone(s, textMask, rect).data, background);
+  });
+}
+
+/** Color de la letra original del bloque (ver `inkColor`). */
+export function originalInk(cv: Cv, img: Mat, textMask: Mat, bbox: Box, bubble: BubbleInfo | null, ring: Ring): string | null {
+  const background = smoothBackground(cv, img, textMask, bbox, bubble, ring);
+  if (!background) return null;
+  const [x1, y1, x2, y2] = bbox;
   return scoped((s) => {
     const rect = new cv.Rect(x1, y1, x2 - x1, y2 - y1);
     return inkColor(cropClone(s, img, rect).data, cropClone(s, textMask, rect).data, background);

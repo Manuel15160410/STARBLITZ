@@ -1,0 +1,19 @@
+{
+ "_note": "[grosor, inclinación, anchura] respecto a la altura de la letra. Generado por tools/export_lettering_faces.py.",
+ "faces": [
+  {"font": "dialogue", "bold": false, "italic": false, "upper": [0.122, 0.0, 0.8], "lower": [0.146, 0.0, 0.81]},
+  {"font": "dialogue", "bold": false, "italic": true, "upper": [0.12, 0.2, 0.85], "lower": [0.146, 0.16, 0.85]},
+  {"font": "dialogue", "bold": true, "italic": false, "upper": [0.166, 0.0, 0.83], "lower": [0.196, 0.0, 0.91]},
+  {"font": "dialogue", "bold": true, "italic": true, "upper": [0.164, 0.2, 0.89], "lower": [0.191, 0.16, 0.94]},
+  {"font": "whisper", "bold": false, "italic": false, "upper": [0.077, 0.0, 0.75], "lower": [0.09, 0.0, 0.71]},
+  {"font": "whisper", "bold": false, "italic": true, "upper": [0.071, 0.2, 0.85], "lower": [0.083, 0.2, 0.84]},
+  {"font": "whisper", "bold": true, "italic": false, "upper": [0.123, 0.0, 0.77], "lower": [0.14, 0.0, 0.76]},
+  {"font": "whisper", "bold": true, "italic": true, "upper": [0.114, 0.2, 0.84], "lower": [0.137, 0.2, 0.84]},
+  {"font": "narration", "bold": false, "italic": false, "upper": [0.114, 0.0, 0.59], "lower": [0.142, 0.0, 0.67]},
+  {"font": "narration", "bold": false, "italic": true, "upper": [0.109, 0.12, 0.66], "lower": [0.138, 0.12, 0.74]},
+  {"font": "narration", "bold": true, "italic": false, "upper": [0.165, 0.0, 0.65], "lower": [0.202, 0.0, 0.72]},
+  {"font": "narration", "bold": true, "italic": true, "upper": [0.156, 0.12, 0.71], "lower": [0.195, 0.12, 0.8]},
+  {"font": "shout", "bold": false, "italic": false, "upper": [0.156, 0.2, 0.68], "lower": [0.156, 0.2, 0.68]},
+  {"font": "handwritten", "bold": false, "italic": false, "upper": [0.103, 0.0, 0.68], "lower": [0.135, 0.0, 0.71]}
+ ]
+}

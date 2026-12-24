@@ -89,13 +89,18 @@ export function layoutRegion(region: Region, page: Pick<Page, 'height'>): Layout
       if (tight.fits) { result = font === s.font ? tight : { ...tight, font }; break; }
     }
   }
+  // La negrita ocupa más: antes que devolver el original, se rotula sin ella.
+  if (!result.fits && s.size == null && s.bold) {
+    const light = layoutRegion({ ...region, style: { ...s, bold: false } }, page);
+    if (light.fits) result = { ...light, bold: false };
+  }
   if (layoutCache.size > 2000) layoutCache.clear();
   layoutCache.set(key, result);
   return result;
 }
 
 export function drawRegion(ctx: Ctx2D, region: Region, layout: LayoutResult): void {
-  const s = layout.font ? { ...region.style, font: layout.font } : region.style;
+  const s = { ...region.style, font: layout.font ?? region.style.font, bold: layout.bold ?? region.style.bold };
   const [x1, y1, x2, y2] = region.layout_box;
   ctx.save();
   if (s.rotation) {

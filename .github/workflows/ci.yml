@@ -59,7 +59,7 @@ jobs:
         run: python -m pytest -q
       - name: Paridad Python → TypeScript (los JSON exportados deben coincidir con lo que genera el código actual)
         run: |
-          for f in tools/export_glyph_metrics.py tools/export_llm_catalog.py tools/export_translate_fixtures.py tools/export_vision_registry.py; do
+          for f in tools/export_glyph_metrics.py tools/export_lettering_faces.py tools/export_llm_catalog.py tools/export_translate_fixtures.py tools/export_vision_registry.py; do
             python "$f" > /dev/null
           done
           git diff --exit-code --stat || { echo "::error::Hay JSON exportados desfasados: ejecuta los tools/export_*.py y súbelos."; exit 1; }

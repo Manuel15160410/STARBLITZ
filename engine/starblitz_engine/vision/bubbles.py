@@ -130,19 +130,39 @@ def ink_color(pixels_bgr: np.ndarray, mask: np.ndarray, paper_bgr: np.ndarray) -
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
-def original_ink(img_bgr: np.ndarray, text_mask: np.ndarray, bbox, bubble: "BubbleInfo | None", ring: np.ndarray, ring_spread: float) -> str | None:
-    """Color de la letra original del bloque. Sobre dibujo no se adivina: sin un papel liso no se sabe qué píxeles son tinta."""
+def _smooth_background(img_bgr: np.ndarray, text_mask: np.ndarray, bbox, bubble: "BubbleInfo | None", ring: np.ndarray,
+                       ring_spread: float) -> np.ndarray | None:
+    """Fondo liso sobre el que está escrito el bloque. ``None`` sobre dibujo: ahí no se sabe qué píxeles son tinta y no se adivina."""
     paper = paper_stats(img_bgr, text_mask, bbox)
     if paper is not None and paper[1] < PAPER_MAX_SPREAD:
-        background = paper[0]
-    elif bubble is not None and bubble.uniform:
-        background = np.array(bubble.fill[::-1], np.float64)
-    elif ring_spread < 12:
-        background = ring
-    else:
+        return paper[0]
+    if bubble is not None and bubble.uniform:
+        return np.array(bubble.fill[::-1], np.float64)
+    return ring if ring_spread < 12 else None
+
+
+def original_ink(img_bgr: np.ndarray, text_mask: np.ndarray, bbox, bubble: "BubbleInfo | None", ring: np.ndarray, ring_spread: float) -> str | None:
+    """Color de la letra original del bloque (ver ``ink_color``)."""
+    background = _smooth_background(img_bgr, text_mask, bbox, bubble, ring, ring_spread)
+    if background is None:
         return None
     x1, y1, x2, y2 = bbox
     return ink_color(img_bgr[y1:y2, x1:x2], text_mask[y1:y2, x1:x2], background)
+
+
+def ink_strokes(img_bgr: np.ndarray, text_mask: np.ndarray, bbox, bubble: "BubbleInfo | None", ring: np.ndarray, ring_spread: float) -> np.ndarray | None:
+    """Trazos del bloque (255/0), cortados a media altura entre papel y tinta: la máscara del detector es más gruesa que la letra."""
+    background = _smooth_background(img_bgr, text_mask, bbox, bubble, ring, ring_spread)
+    x1, y1, x2, y2 = bbox
+    mask = text_mask[y1:y2, x1:x2] > 0
+    if background is None or int(mask.sum()) < INK_MIN_PIXELS:
+        return None
+    distance = np.abs(img_bgr[y1:y2, x1:x2].astype(np.float64) - background).max(axis=2)
+    inside = np.sort(distance[mask])
+    reach = inside[int(0.9 * (len(inside) - 1))]
+    if reach < INK_MIN_DISTANCE:
+        return None
+    return ((distance >= 0.5 * reach) & mask).astype(np.uint8) * 255
 
 
 def bubble_background(img_bgr: np.ndarray, text_mask: np.ndarray, bbox) -> tuple[np.ndarray, float]:

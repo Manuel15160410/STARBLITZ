@@ -45,6 +45,8 @@ export interface LayoutResult {
   anchor: Align;
   /** Papel tipográfico con el que se maquetó, si no es el de la región (alternativa condensada cuando el texto no cabía). */
   font?: FontRole;
+  /** `false` si se maquetó sin la negrita de la región porque con ella no cabía. */
+  bold?: false;
 }
 
 /** Intervalo horizontal disponible del polígono a la altura `y`. */
