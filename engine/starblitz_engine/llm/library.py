@@ -59,7 +59,8 @@ def make_id(repo: str, filename: str) -> str:
 
 
 class LLMLibrary:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, download=download_file):
+        self._download_file = download
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
         self._busy: set[str] = set()
@@ -160,7 +161,7 @@ class LLMLibrary:
                 def report(done: int, size: int, base=done_before, name=name) -> None:
                     progress(min(0.995, (base + done) / total), f"Descargando {name}")
 
-                download_file([remote.url(f.path)], target / name, expected_size=f.size, sha256=f.sha256,
+                self._download_file([remote.url(f.path)], target / name, expected_size=f.size, sha256=f.sha256,
                               headers=hf.headers(token), progress=report, cancel=cancel, wait_if_paused=wait_if_paused)
                 done_before += f.size
             params_b = (remote.params / 1e9) if remote.params else (curated.params_b if curated else 0.0)

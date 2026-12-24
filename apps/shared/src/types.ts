@@ -218,6 +218,8 @@ export interface Job {
   finished: number | null;
   eta_s: number | null;
   pausable: boolean;
+  /** Falló o se canceló y se puede volver a lanzar con lo mismo (solo escritorio). */
+  retryable?: boolean;
   detail: { pages_total?: number; pages_done?: number; pages_error?: number; pages_pending?: number;
     current_page?: string | null; stage?: string };
 }

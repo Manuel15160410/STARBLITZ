@@ -13,6 +13,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
   detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
 
+- **Trabajos interrumpidos** (app con Tauri): lo que falló o quedó a medias al cerrar aparece en Inicio con su motivo y un botón para reintentarlo.
+- **Cola de trabajos, descargas y servidor de modelos en Rust** (app con Tauri). El motor Python solo ejecuta los pasos de IA.
 - **Base de datos SQLite en escritorio** (`starblitz.db`), gestionada por la app en Rust: series, proyectos, páginas, ejecuciones y ajustes. Los proyectos existentes se importan
   solos la primera vez y sus archivos se conservan. Hace copias periódicas y, si la base se daña, recupera la última y avisa.
 - **Nueva capa de escritorio con Tauri y Rust** (`apps/desktop/src-tauri`), con instalador propio. Aún no es la versión que se distribuye: falta el

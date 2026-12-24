@@ -1,4 +1,4 @@
-import { Brain, CheckCircle2, Cpu, FileDown, ScanText, Sparkles, UploadCloud, XCircle } from 'lucide-react';
+import { Brain, CheckCircle2, Cpu, FileDown, RotateCcw, ScanText, Sparkles, UploadCloud, X, XCircle } from 'lucide-react';
 import { formatBytes, formatRelative, LANGUAGES, TIER_LABELS } from '@starblitz/shared';
 import { DropZone, pickFiles, useImportFlow } from '../components/ImportFlow';
 import { useLLM } from '../hooks';
@@ -77,6 +77,33 @@ function Readiness() {
   );
 }
 
+/** Lo que falló o quedó a medias al cerrar la app, con su motivo. Si no hay nada, no se muestra. */
+function Unfinished() {
+  const jobs = useApp((s) => s.jobs);
+  const projects = useApp((s) => s.projects);
+  const { retryJob, dismissJob } = useApp.getState();
+  const failed = Object.values(jobs).filter((j) => j.status === 'error' && j.retryable).sort((a, b) => b.created - a.created).slice(0, 5);
+  if (!failed.length) return null;
+  const run = async (fn: () => Promise<void>) => { try { await fn(); } catch (e) { reportError(e); } };
+  return (
+    <section className="unfinished panel" aria-labelledby="unfinished-h">
+      <h2 id="unfinished-h">Quedó sin terminar</h2>
+      <ul>
+        {failed.map((j) => (
+          <li key={j.id}>
+            <div>
+              <strong>{projects.find((p) => p.id === j.project_id)?.name ?? j.title}</strong>
+              <span className="small muted">{j.project_id ? `${j.title} · ` : ''}{j.error}</span>
+            </div>
+            <button className="btn btn-sm btn-primary" onClick={() => run(() => retryJob(j.id))}><RotateCcw />Reintentar</button>
+            <button className="btn btn-ghost btn-icon btn-sm" aria-label={`Quitar «${j.title}» de la lista`} onClick={() => run(() => dismissJob(j.id))}><X /></button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Home() {
   const projects = useApp((s) => s.projects);
   const client = useApp((s) => s.client);
@@ -97,6 +124,8 @@ export function Home() {
           <button className="btn btn-primary btn-lg" onClick={() => pickFiles((f) => start(f))}><UploadCloud />Importar archivo</button>
         </DropZone>
       </section>
+
+      <Unfinished />
 
       <div className="home-grid">
         <section aria-labelledby="recent-h">

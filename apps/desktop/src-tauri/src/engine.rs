@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-use crate::storage_server::Channel;
+use crate::channel::Channel;
 
 const READY: &str = "STARBLITZ_READY ";
 pub const START_TIMEOUT: Duration = Duration::from_secs(90);

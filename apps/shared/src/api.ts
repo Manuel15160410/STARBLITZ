@@ -111,6 +111,8 @@ export class EngineClient {
   job(id: string) { return this.request<Job>('GET', `/api/jobs/${id}`); }
   cancelJob(id: string) { return this.request<{ cancelled: boolean }>('POST', `/api/jobs/${id}/cancel`); }
   pauseJob(id: string) { return this.request<{ paused: boolean }>('POST', `/api/jobs/${id}/pause`); }
+  retryJob(id: string) { return this.request<Job>('POST', `/api/jobs/${id}/retry`); }
+  dismissJob(id: string) { return this.request<{ dismissed: boolean }>('DELETE', `/api/jobs/${id}`); }
   resumeJob(id: string) { return this.request<{ resumed: boolean }>('POST', `/api/jobs/${id}/resume`); }
 
   // -- modelos de visión (detector, OCR, reconstrucción) -------------------------

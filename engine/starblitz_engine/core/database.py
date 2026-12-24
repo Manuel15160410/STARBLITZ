@@ -20,7 +20,7 @@ from .storage import Storage, StorageError
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 BACKUPS_KEPT = 5
 BACKUP_EVERY_S = 3600
 _DAMAGED = {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB}
@@ -34,6 +34,10 @@ CREATE INDEX projects_series ON projects (series_id);
 CREATE TABLE pages (project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE, id TEXT NOT NULL, status TEXT NOT NULL,
                     updated REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY (project_id, id));
 CREATE TABLE runs (project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE, data TEXT NOT NULL);
+"""
+# La cola solo se guarda con la aplicación (`jobs.rs`); la tabla se crea igual para que el esquema sea el mismo.
+_JOBS = """
+CREATE TABLE jobs (id TEXT PRIMARY KEY, created REAL NOT NULL, data TEXT NOT NULL) WITHOUT ROWID;
 """
 
 
@@ -107,8 +111,9 @@ class Database(Storage):
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version > SCHEMA_VERSION:
             raise AppError("newer_data", "Tus datos se guardaron con una versión más nueva de STARBLITZ. Actualiza la aplicación para abrirlos.", 409)
-        if version == 0:
-            db.executescript(f"BEGIN IMMEDIATE; {_SCHEMA} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;")
+        if version < SCHEMA_VERSION:
+            steps = " ".join([_SCHEMA, _JOBS][version:])
+            db.executescript(f"BEGIN IMMEDIATE; {steps} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;")
 
     def close(self) -> None:
         with self._lock:

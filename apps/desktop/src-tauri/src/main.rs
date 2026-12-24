@@ -1,10 +1,13 @@
 //! Capa de escritorio de STARBLITZ con Tauri: ventana, motor local, archivos y permisos.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod channel;
+mod downloads;
 mod engine;
 mod files;
+mod jobs;
+mod model_server;
 mod storage;
-mod storage_server;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,7 +22,9 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use url::Url;
 
 use engine::{Engine, EngineInfo, Launch, START_TIMEOUT};
+use channel::Core;
 use files::SavePlan;
+use model_server::ModelServer;
 use storage::Storage;
 
 const BACKGROUND: tauri::window::Color = tauri::window::Color(6, 8, 24, 255);
@@ -27,6 +32,7 @@ const FLUSH_LIMIT: Duration = Duration::from_secs(5);
 
 struct Shell {
     engine: Engine,
+    model_server: ModelServer,
     data_dir: PathBuf,
     save: Mutex<Option<SavePlan>>,
     closing: AtomicBool,
@@ -237,10 +243,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         Launch::development(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."), data_dir.clone())
     };
+    let model_server = ModelServer::new();
     let storage = Storage::open(&data_dir.join("starblitz.db")).map_err(|e| e.to_string())
-        .and_then(|s| storage_server::serve(Arc::new(s), engine::new_token()?).map_err(|e| format!("No se pudo preparar el acceso a tus datos ({e}).")));
+        .and_then(|s| channel::serve(Arc::new(Core::new(s, data_dir.join("models"), model_server.clone())), engine::new_token()?).map_err(|e| format!("No se pudo preparar el acceso a tus datos ({e}).")));
     let failure = storage.as_ref().err().cloned();
-    app.manage(Shell { engine: Engine::new(launch, storage.ok()), data_dir, save: Mutex::default(), closing: AtomicBool::default(), flushed: AtomicBool::default() });
+    app.manage(Shell { engine: Engine::new(launch, storage.ok()), model_server, data_dir, save: Mutex::default(), closing: AtomicBool::default(), flushed: AtomicBool::default() });
     WebviewWindowBuilder::new(app, "splash", WebviewUrl::default()).title("STARBLITZ").inner_size(440.0, 240.0)
         .decorations(false).resizable(false).center().background_color(BACKGROUND).build()?;
     std::thread::spawn(move || {
@@ -251,7 +258,30 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// `starblitz-desktop --core <carpeta de datos>`: solo los datos, la cola, las descargas y el servidor de modelos, sin ventana. Escribe
+/// `puerto:contraseña` y termina al cerrarse su entrada. Lo usan las pruebas del motor (`engine/tests/conftest.py`).
+fn core_only(data_dir: &Path) -> Result<(), String> {
+    let model_server = ModelServer::new();
+    let storage = Storage::open(&data_dir.join("starblitz.db")).map_err(|e| e.to_string())?;
+    let core = Core::new(storage, data_dir.join("models"), model_server.clone());
+    let channel = channel::serve(Arc::new(core), engine::new_token()?).map_err(|e| e.to_string())?;
+    println!("{}:{}", channel.port, channel.token);
+    let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+    model_server.stop();
+    Ok(())
+}
+
 fn main() {
+    let args: Vec<_> = std::env::args_os().collect();
+    if let [_, mode, dir] = args.as_slice() {
+        if mode == "--core" {
+            if let Err(e) = core_only(Path::new(dir)) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+            return;
+        }
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
@@ -267,7 +297,9 @@ fn main() {
         .expect("no se pudo iniciar STARBLITZ")
         .run(|app, event| {
             if let RunEvent::Exit = event {
-                app.state::<Shell>().engine.stop();
+                let shell = app.state::<Shell>();
+                shell.engine.stop();
+                shell.model_server.stop();
             }
         });
 }

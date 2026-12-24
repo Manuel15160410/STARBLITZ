@@ -73,14 +73,16 @@ class Storage:
 
 
 class AppStorage(Storage):
-    """La base de datos de la aplicación de escritorio, por un canal local con contraseña. Una conexión por hilo."""
+    """La base de datos de la aplicación de escritorio, por un canal local con contraseña. Una conexión por hilo.
+
+    Por el mismo canal van la cola, las descargas y el servidor de modelos (`core/app_services.py`)."""
 
     def __init__(self, address: str):
         super().__init__()
         port, self._token = address.split(":", 1)
         self._port = int(port)
         self._local = threading.local()
-        status = self._ask({"status": {}})
+        status = self.ask({"status": {}})
         self.notice, self.recovered = status["notice"], status["recovered"]
 
     @classmethod
@@ -89,14 +91,16 @@ class AppStorage(Storage):
         return cls(address) if address else None
 
     def _read(self, what: dict):
-        return self._ask({"read": what})
+        return self.ask({"read": what})
 
     def _write(self, changes: list[dict]) -> int:
-        return self._ask({"write": changes})
+        return self.ask({"write": changes})
 
-    def _ask(self, request: dict):
+    def ask(self, request: dict):
+        """Una petición a la aplicación (`Request` en `channel.rs`)."""
         line = json.dumps(request).encode("ascii") + b"\n"
-        for last in (False, True):  # repetir es seguro: todos los cambios dejan el mismo resultado si se aplican dos veces
+        # Repetir es seguro al leer y al guardar documentos: aplicarlos dos veces deja el mismo resultado. Lo demás se pide una vez.
+        for last in (False, True) if request.keys() & {"read", "write", "status"} else (True,):
             try:
                 answer = json.loads(self._send(line))
                 break

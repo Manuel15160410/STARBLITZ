@@ -22,7 +22,7 @@ Electron se conserva solo hasta que Tauri haga lo mismo con pruebas. Después se
 | Fase | Estado | Falta |
 |---|---|---|
 | 0. Auditoría | Hecho | — |
-| 1. Fundación | En curso | Cola de trabajos y gestor de modelos en Rust; abrir el instalador en el PC del titular |
+| 1. Fundación | Hecho, salvo la prueba en el PC del titular | Abrir el instalador en Windows 11 con la RTX 4060 |
 | 2. OCR | Parcial | Guardar por separado la lectura original y la corregida; medir con páginas reales |
 | 3. Traducción | Parcial | Memoria de traducción con lo aprobado; medir con páginas reales |
 | 4. Reconstrucción y rotulado | Parcial | Aviso de reconstrucción con baja confianza |
@@ -40,8 +40,14 @@ Electron se conserva solo hasta que Tauri haga lo mismo con pruebas. Después se
 - **SQLite es de Rust** (`storage.rs`): la app abre la base, la copia, la recupera y escribe en ella. El motor Python pide operaciones con nombre
   (`core/storage.py`) por un canal local con contraseña; no escribe SQL. Sin la app (pruebas, herramientas y la versión con Electron mientras
   exista), el motor usa `core/database.py`, con el mismo esquema; una prueba comprueba que no se separen.
-- **Lo que el plan asigna a Rust pasa a Rust.** Siguientes: cola de trabajos y gestor de modelos. En Python quedan detección, OCR, traducción y
-  reconstrucción.
+- **Cola de trabajos en Rust** (`jobs.rs`): orden, estados, pausa, cancelación e historial en SQLite. Lo que queda a medias al cerrar la app aparece en
+  Inicio y se puede reintentar; nunca vuelve a empezar solo.
+- **Modelos en Rust**: descargas reanudables con SHA-256 y solo dentro de la carpeta de modelos (`downloads.rs`), y arranque, vigilancia, liberación de
+  memoria y cierre de `llama-server` (`model_server.rs`).
+- **En Python quedan** detección, OCR, traducción y reconstrucción, y lo que depende de ellas: el catálogo de modelos, qué modelo conviene a cada
+  equipo y con qué opciones se arranca. Android comparte ese catálogo.
+- **Dos implementaciones mientras exista Electron**: el motor suelto conserva las suyas en Python. Se eliminarán al retirarlo, salvo la base de datos que
+  usan las pruebas.
 - **Los archivos JSON anteriores no se borran** al importarlos. Desde entonces mandan los datos de SQLite.
 - **Una base de datos dañada se recupera sola** de la última copia (`backups/`, cinco como mucho) y la app avisa. La dañada se conserva.
 - **Misma carpeta de datos que Electron**: los proyectos existentes aparecen sin moverlos.

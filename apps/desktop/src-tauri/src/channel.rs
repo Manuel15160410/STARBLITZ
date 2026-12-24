@@ -1,7 +1,6 @@
-//! Canal por el que el motor Python usa la base de datos: TCP en 127.0.0.1, un JSON por línea, con contraseña aleatoria por arranque.
+//! Canal por el que el motor Python usa lo que lleva la aplicación (datos, cola, descargas y servidor de modelos): TCP en 127.0.0.1, un JSON por línea, con contraseña aleatoria por arranque.
 //!
-//! Primera línea: la contraseña. Después, peticiones `{"read": …}`, `{"write": […]}` o `{"status": {}}`; cada una recibe `{"ok": …}` o
-//! `{"error": "…"}`.
+//! Primera línea: la contraseña. Después, una petición por línea (`Request`); cada una recibe `{"ok": …}` o `{"error": "…"}`.
 
 use std::io::{BufRead, BufReader, Read as _, Write as _};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
@@ -11,9 +10,27 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::downloads::{self, Downloads};
+use crate::jobs::{self, Queue};
+use crate::model_server::{self, ModelServer};
 use crate::storage::{Read, Storage, Write};
 
 const MAX_REQUEST: u64 = 256 * 1024 * 1024;
+
+/// Lo que lleva la aplicación y el motor usa por el canal.
+pub struct Core {
+    pub storage: Arc<Storage>,
+    pub jobs: Queue,
+    pub downloads: Downloads,
+    pub model_server: ModelServer,
+}
+
+impl Core {
+    pub fn new(storage: Storage, models: std::path::PathBuf, model_server: ModelServer) -> Self {
+        let storage = Arc::new(storage);
+        Self { jobs: Queue::new(storage.clone()), storage, downloads: Downloads::new(models), model_server }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct Channel {
@@ -27,21 +44,24 @@ enum Request {
     Read(Read),
     Write(Vec<Write>),
     Status {},
+    Jobs(jobs::Request),
+    Download(downloads::Request),
+    ModelServer(model_server::Request),
 }
 
-pub fn serve(storage: Arc<Storage>, token: String) -> std::io::Result<Channel> {
+pub fn serve(core: Arc<Core>, token: String) -> std::io::Result<Channel> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let channel = Channel { port: listener.local_addr()?.port(), token: token.clone() };
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let (storage, token) = (storage.clone(), token.clone());
-            std::thread::spawn(move || attend(&storage, &token, stream));
+            let (core, token) = (core.clone(), token.clone());
+            std::thread::spawn(move || attend(&core, &token, stream));
         }
     });
     Ok(channel)
 }
 
-fn attend(storage: &Storage, token: &str, mut stream: TcpStream) -> Option<()> {
+fn attend(core: &Core, token: &str, mut stream: TcpStream) -> Option<()> {
     stream.set_nodelay(true).ok()?;
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
     let mut reader = BufReader::new(stream.try_clone().ok()?);
@@ -56,17 +76,20 @@ fn attend(storage: &Storage, token: &str, mut stream: TcpStream) -> Option<()> {
         if reader.by_ref().take(MAX_REQUEST).read_until(b'\n', &mut line).ok()? == 0 {
             return None;
         }
-        let mut answer = serde_json::to_vec(&answer(storage, &line)).ok()?;
+        let mut answer = serde_json::to_vec(&answer(core, &line)).ok()?;
         answer.push(b'\n');
         stream.write_all(&answer).ok()?;
     }
 }
 
-fn answer(storage: &Storage, line: &[u8]) -> Value {
+fn answer(core: &Core, line: &[u8]) -> Value {
     let result = match serde_json::from_slice(line) {
-        Ok(Request::Read(what)) => storage.read(&what).map(|f| json!(f)).map_err(|e| e.to_string()),
-        Ok(Request::Write(batch)) => storage.write(&batch).map(|n| json!(n)).map_err(|e| e.to_string()),
-        Ok(Request::Status {}) => Ok(json!({ "notice": storage.notice, "recovered": storage.recovered })),
+        Ok(Request::Read(what)) => core.storage.read(&what).map(|f| json!(f)).map_err(|e| e.to_string()),
+        Ok(Request::Write(batch)) => core.storage.write(&batch).map(|n| json!(n)).map_err(|e| e.to_string()),
+        Ok(Request::Status {}) => Ok(json!({ "notice": core.storage.notice, "recovered": core.storage.recovered })),
+        Ok(Request::Jobs(r)) => core.jobs.handle(r),
+        Ok(Request::Download(r)) => core.downloads.handle(r),
+        Ok(Request::ModelServer(r)) => core.model_server.handle(r),
         Err(e) => Err(format!("Petición no válida: {e}")),
     };
     match result {
@@ -97,7 +120,7 @@ mod tests {
     #[test]
     fn answers_only_with_the_password_and_survives_bad_requests() {
         let dir = tempfile::tempdir().unwrap();
-        let channel = serve(Arc::new(Storage::open(&dir.path().join("s.db")).unwrap()), "secreto".into()).unwrap();
+        let channel = serve(Arc::new(Core::new(Storage::open(&dir.path().join("s.db")).unwrap(), dir.path().into(), ModelServer::new())), "secreto".into()).unwrap();
         assert!(talk(&channel, "otro", &[r#"{"status":{}}"#]).is_empty());
         let got = talk(&channel, "secreto", &[
             "basura",
@@ -105,11 +128,14 @@ mod tests {
             r#"{"read":{"op":"setting","key":"app"}}"#,
             r#"{"write":[{"op":"put_run","project_id":"no-existe","data":"{}"}]}"#,
             r#"{"read":{"op":"all_projects"}}"#,
+            r#"{"jobs":{"op":"reset"}}"#,
+            r#"{"model_server":{"op":"status"}}"#,
         ]);
         assert!(got[0].contains("no válida"));
         assert_eq!(got[1], r#"{"ok":1}"#);
         assert_eq!(got[2], r#"{"ok":"{\"ñ\":1}"}"#);
         assert!(got[3].contains("error"));
         assert_eq!(got[4], r#"{"ok":[]}"#);
+        assert!(got[5] == r#"{"ok":0}"# && got[6].contains("stopped"));
     }
 }

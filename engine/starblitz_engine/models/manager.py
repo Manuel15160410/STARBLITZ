@@ -18,7 +18,8 @@ ProgressFn = Callable[[float, str], None]
 
 
 class ModelManager:
-    def __init__(self, models_root: Path):
+    def __init__(self, models_root: Path, download=download_file):
+        self._download_file = download
         self.root = models_root
         self.root.mkdir(parents=True, exist_ok=True)
         self._locks: dict[str, threading.Lock] = {mid: threading.Lock() for mid in REGISTRY}
@@ -92,7 +93,7 @@ class ModelManager:
             if total:
                 progress(done / total)
 
-        download_file(f.urls, dest, sha256=f.sha256, progress=report, cancel=cancel)
+        self._download_file(f.urls, dest, sha256=f.sha256, progress=report, cancel=cancel)
 
     def remove(self, model_id: str) -> None:
         spec = get_spec(model_id)

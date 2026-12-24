@@ -173,7 +173,19 @@ def test_rust_uses_the_same_schema_and_operations():
 
     from starblitz_engine.core import database
     rust = (Path(__file__).resolve().parents[2] / "apps/desktop/src-tauri/src/storage.rs").read_text(encoding="utf-8")
-    assert database._SCHEMA.strip() in rust and f"SCHEMA_VERSION: i64 = {SCHEMA_VERSION};" in rust
+    assert database._SCHEMA.strip() in rust and database._JOBS.strip() in rust and f"SCHEMA_VERSION: i64 = {SCHEMA_VERSION};" in rust
     enums = rust[rust.index("pub enum Read"):rust.index("pub enum OpenError")]
     for op in [*database._READS, *database._WRITES]:
         assert f"    {op.title().replace('_', '')}" in enums, op
+
+
+def test_a_first_version_database_is_upgraded_in_place(tmp_path):
+    from starblitz_engine.core import database
+    path = tmp_path / "library.db"
+    with sqlite3.connect(path) as old:
+        old.executescript(f"{database._SCHEMA} PRAGMA user_version = 1;")
+        old.execute("INSERT INTO projects VALUES ('p1', 'Obra', '', 1, '{}')")
+    old.close()
+    db = Database(path)
+    assert [i for i, _ in db.list("all_projects")] == ["p1"]
+    assert db._db.execute("SELECT count(*) FROM jobs").fetchone() == (0,)

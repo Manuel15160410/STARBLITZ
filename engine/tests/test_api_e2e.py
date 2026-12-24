@@ -16,7 +16,7 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import DETECTOR, TESTDATA, make_english_page, make_fake_llama_dir, read_llama_log, split_page
+from conftest import DETECTOR, TESTDATA, app_core, make_english_page, make_fake_llama_dir, read_llama_log, split_page
 from starblitz_engine.api.app import create_app
 from starblitz_engine.api.context import Services
 from starblitz_engine.core.paths import DataPaths
@@ -45,20 +45,21 @@ def env(tmp_path_factory, fake_hf_server):
     paths = DataPaths(root / "app").ensure()
     (paths.models / "text-detector").mkdir(parents=True)
     shutil.copy(DETECTOR, paths.models / "text-detector" / "comictextdetector.onnx")
-    svc = Services.build(paths, "secreto", llama_dir)
-    svc.settings.update({"processing": {"device": "cpu"}})
-    svc.processor.refresh_settings()
-    events: list[dict] = []
-    original = svc.processor._publish
-    svc.processor._publish = lambda e: (events.append(e), original(e))
-    with TestClient(create_app(svc)) as c:
-        c.headers["Authorization"] = "Bearer secreto"
-        for _ in range(50):
-            if c.get("/api/health").status_code == 200:
-                break
-            time.sleep(0.1)
-        yield {"c": c, "svc": svc, "log": log, "events": events, "mp": mp, "hf": mod, "hf_url": url}
-    svc.shutdown()
+    with app_core(paths.root):
+        svc = Services.build(paths, "secreto", llama_dir)
+        svc.settings.update({"processing": {"device": "cpu"}})
+        svc.processor.refresh_settings()
+        events: list[dict] = []
+        original = svc.processor._publish
+        svc.processor._publish = lambda e: (events.append(e), original(e))
+        with TestClient(create_app(svc)) as c:
+            c.headers["Authorization"] = "Bearer secreto"
+            for _ in range(50):
+                if c.get("/api/health").status_code == 200:
+                    break
+                time.sleep(0.1)
+            yield {"c": c, "svc": svc, "log": log, "events": events, "mp": mp, "hf": mod, "hf_url": url}
+        svc.shutdown()
     mp.undo()
 
 

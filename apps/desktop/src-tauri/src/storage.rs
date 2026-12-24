@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use rusqlite::{backup::Backup, params, params_from_iter, Connection, ErrorCode, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 const BACKUPS_KEPT: usize = 5;
 const BACKUP_EVERY: Duration = Duration::from_secs(3600);
 
@@ -24,6 +24,11 @@ CREATE INDEX projects_series ON projects (series_id);
 CREATE TABLE pages (project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE, id TEXT NOT NULL, status TEXT NOT NULL,
                     updated REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY (project_id, id));
 CREATE TABLE runs (project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE, data TEXT NOT NULL);
+";
+
+/// Cambios sobre el esquema inicial, por versión de partida.
+const JOBS: &str = "
+CREATE TABLE jobs (id TEXT PRIMARY KEY, created REAL NOT NULL, data TEXT NOT NULL) WITHOUT ROWID;
 ";
 
 /// Lectura. `One` devuelve el documento; `List`, pares (id, documento).
@@ -38,6 +43,7 @@ pub enum Read {
     ProjectsInSeries { series_id: String },
     Page { project_id: String, id: String },
     Run { project_id: String },
+    AllJobs,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -59,6 +65,8 @@ pub enum Write {
     PutPage { project_id: String, id: String, status: String, updated: f64, data: String },
     DeletePage { project_id: String, id: String },
     PutRun { project_id: String, data: String },
+    PutJob { id: String, created: f64, data: String },
+    DeleteJob { id: String },
 }
 
 #[derive(Debug)]
@@ -128,6 +136,7 @@ impl Storage {
             Read::ProjectsInSeries { series_id } => list("SELECT id, data FROM projects WHERE series_id = ? ORDER BY id", &[series_id]),
             Read::Page { project_id, id } => one("SELECT data FROM pages WHERE project_id = ? AND id = ?", &[project_id, id]),
             Read::Run { project_id } => one("SELECT data FROM runs WHERE project_id = ?", &[project_id]),
+            Read::AllJobs => list("SELECT id, data FROM jobs ORDER BY created", &[]),
         }
     }
 
@@ -155,6 +164,9 @@ impl Storage {
                 Write::DeletePage { project_id, id } => tx.execute("DELETE FROM pages WHERE project_id = ? AND id = ?", params![project_id, id])?,
                 Write::PutRun { project_id, data } => tx.execute(
                     "INSERT INTO runs (project_id, data) VALUES (?, ?) ON CONFLICT (project_id) DO UPDATE SET data = excluded.data", params![project_id, data])?,
+                Write::PutJob { id, created, data } => tx.execute(
+                    "INSERT INTO jobs (id, created, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data", params![id, created, data])?,
+                Write::DeleteJob { id } => tx.execute("DELETE FROM jobs WHERE id = ?", params![id])?,
             };
         }
         tx.commit()?;
@@ -193,9 +205,11 @@ fn connect(path: &Path) -> Result<Connection, OpenError> {
     if version > SCHEMA_VERSION {
         return Err(OpenError::Newer);
     }
-    if version == 0 {
+    if version < SCHEMA_VERSION {
         let tx = db.transaction()?;
-        tx.execute_batch(SCHEMA)?;
+        for step in &[SCHEMA, JOBS][version as usize..] {
+            tx.execute_batch(step)?;
+        }
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         tx.commit()?;
     }
