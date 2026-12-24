@@ -260,7 +260,11 @@ export class VisionService implements VisionPort {
     try {
       for (const load of pages) {
         if (signal?.aborted) throw new CancelledError();
-        const img = await decodeToBgr(cv, await load());
+        let img: Mat;
+        try { img = await decodeToBgr(cv, await load()); } catch (e) { // una imagen dañada se avisa al analizar su página; aquí basta con las demás
+          console.warn('No se pudo leer una página para detectar el idioma:', e instanceof Error ? e.name : 'error');
+          continue;
+        }
         const { blocks: found, mask } = await detector.detect(img);
         blocks.push(...found);
         if (found.length && (!best || found.length > best.found.length)) {

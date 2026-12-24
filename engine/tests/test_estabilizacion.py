@@ -233,4 +233,4 @@ def test_a_damaged_page_does_not_hide_its_project(tmp_path, content):
     (store.page_dir(damaged.id, damaged.page_ids[0]) / "page.json").write_text(content, encoding="utf-8")
     listed = {p["id"]: p for p in store.list()}
     assert set(listed) == {healthy.id, damaged.id}
-    assert listed[damaged.id]["page_count"] == 0 and listed[healthy.id]["page_count"] == 1
+    assert listed[damaged.id]["page_count"] == 1 and listed[healthy.id]["page_count"] == 1

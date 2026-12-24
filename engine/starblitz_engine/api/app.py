@@ -444,7 +444,7 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         def run(ctx):
             with svc.store.lock(pid):
                 project = svc.store.get(pid)
-                existing = [(p.id, p.sha1, p.dhash) for p in svc.store.pages(project)]
+                existing = [(p.id, p.sha1, p.dhash) for p in svc.store.pages(project) if p.sha1]  # sin las dañadas
                 capacity = svc.settings.value.processing.max_pages - len(project.page_ids)
 
                 def add(img: ImportedImage, dup: str | None) -> str:

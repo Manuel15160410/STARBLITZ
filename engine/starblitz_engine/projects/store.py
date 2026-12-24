@@ -6,12 +6,14 @@ import io
 import logging
 import shutil
 import threading
+import time
 from collections import defaultdict
 from pathlib import Path
 
 from PIL import Image
+from pydantic import ValidationError as PydanticError
 
-from ..core.errors import NotFoundError
+from ..core.errors import AppError, NotFoundError
 from ..core.fsutil import atomic_write_bytes, atomic_write_json, read_json
 from ..core.ids import new_id, validate_id
 from .schema import Page, Project, Region, Series, now
@@ -78,7 +80,7 @@ class ProjectStore:
         return out
 
     def summary(self, project: Project) -> dict:
-        pages = self._readable_pages(project)
+        pages = self.pages(project)
         regions = [r for p in pages for r in p.regions]
         review = sum(1 for r in regions if r.status == "review")
         translated = sum(1 for r in regions if r.translation.strip())
@@ -101,16 +103,6 @@ class ProjectStore:
             "cleaned_pages": sum(1 for p in pages if p.has_clean),
             "last_job": project.last_job,
         }
-
-    def _readable_pages(self, project: Project) -> list[Page]:
-        pages = []
-        for pid in project.page_ids:
-            try:
-                if self._page_exists(project.id, pid):
-                    pages.append(self.get_page(project.id, pid))
-            except Exception as exc:  # una página dañada no puede ocultar su proyecto
-                log.warning("Página ilegible en %s: %s (%s)", project.id, pid, type(exc).__name__)
-        return pages
 
     def create(self, project: Project) -> Project:
         d = self.project_dir(project.id)
@@ -227,18 +219,67 @@ class ProjectStore:
         self.series_path(series_id).unlink(missing_ok=True)
 
     # -- páginas ------------------------------------------------------------
-    def _page_exists(self, project_id: str, page_id: str) -> bool:
-        return (self.page_dir(project_id, page_id) / "page.json").exists()
+    def _read_page(self, project_id: str, page_id: str) -> tuple[Page | None, dict]:
+        """La página y sus datos en bruto; la página es ``None`` si no se puede leer entera."""
+        try:
+            data = read_json(self.page_dir(project_id, page_id) / "page.json")
+        except (OSError, ValueError) as exc:
+            log.warning("Página ilegible en %s: %s (%s)", project_id, page_id, type(exc).__name__)
+            return None, {}
+        if not isinstance(data, dict):
+            return None, {}
+        try:
+            return Page.model_validate(data), data
+        except PydanticError as exc:
+            log.warning("Página con datos no válidos en %s: %s (%d)", project_id, page_id, exc.error_count())
+            return None, data
 
     def get_page(self, project_id: str, page_id: str) -> Page:
-        data = read_json(self.page_dir(project_id, page_id) / "page.json")
-        if not data:
+        """Una página ilegible no falla: se devuelve en estado «error», con lo que se pueda rescatar, para rehacerla o eliminarla."""
+        page, data = self._read_page(project_id, page_id)
+        return page or self._rebuild_page(project_id, page_id, data)
+
+    def _rebuild_page(self, project_id: str, page_id: str, data: dict) -> Page:
+        listed = (read_json(self.project_dir(project_id) / "project.json") or {}).get("page_ids") or []
+        if page_id not in listed:
             raise NotFoundError("la página")
-        return Page.model_validate(data)
+        regions = []
+        for raw in data.get("regions") if isinstance(data.get("regions"), list) else []:
+            try:
+                regions.append(Region.model_validate(raw))
+            except PydanticError:
+                continue
+        index = listed.index(page_id)
+        original = next(iter(sorted(self.page_dir(project_id, page_id).glob("original.*"))), None)
+        size = (800, 1200)
+        if original:
+            try:
+                with Image.open(original) as im:
+                    size = im.size
+            except OSError:
+                pass  # también está dañada la imagen: al procesar se avisará en esta página
+        if original is None:
+            error = "No se encuentra la imagen de esta página. Elimínala y vuelve a importarla."
+        else:
+            error = "Los datos de esta página están dañados. Su imagen se conserva: procesa el proyecto para rehacerla."
+            if regions:
+                error += f" Se {'rescató 1 texto' if len(regions) == 1 else f'rescataron {len(regions)} textos'}."
+        name = data.get("filename")
+        page = Page(id=page_id, index=index, filename=name if isinstance(name, str) else f"Página {index + 1}",
+                    ext=original.suffix[1:] if original else "png", width=size[0], height=size[1], sha1="", dhash="",
+                    regions=regions, status="error", error=error)
+        page._damaged = True
+        return page
 
     def save_page(self, project_id: str, page: Page) -> None:
+        path = self.page_dir(project_id, page.id) / "page.json"
+        if page._damaged and path.exists():
+            if self._read_page(project_id, page.id)[0]:  # solo estaba bloqueada un momento (p. ej. por el antivirus)
+                raise AppError("page_changed", "La página ya se puede leer. Vuelve a abrir el proyecto e inténtalo de nuevo.", 409)
+            path.replace(path.with_name(f"page.damaged-{time.time_ns()}.json"))
         page.updated = now()
-        atomic_write_json(self.page_dir(project_id, page.id) / "page.json", page.model_dump(mode="json"))
+        atomic_write_json(path, page.model_dump(mode="json"))
+        page._damaged = False
 
     def pages(self, project: Project) -> list[Page]:
         return [self.get_page(project.id, pid) for pid in project.page_ids]
@@ -276,7 +317,7 @@ class ProjectStore:
     def reindex(self, project: Project) -> None:
         for i, pid in enumerate(project.page_ids):
             page = self.get_page(project.id, pid)
-            if page.index != i:
+            if page.index != i and not page._damaged:  # el orden de una dañada sale del proyecto, sin tocar su archivo
                 page.index = i
                 self.save_page(project.id, page)
 

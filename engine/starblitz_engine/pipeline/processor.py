@@ -342,7 +342,11 @@ class Processor:
         best: tuple[int, np.ndarray, list[DetectedBlock]] | None = None
         for pid in ids[:LANG_SAMPLE_PAGES]:
             ctx.check()
-            img = read_bgr(self.store.original_path(project.id, self.store.get_page(project.id, pid)))
+            try:
+                img = read_bgr(self.store.original_path(project.id, self.store.get_page(project.id, pid)))
+            except Exception as exc:  # noqa: BLE001 — una imagen dañada se avisa al analizar su página; aquí basta con las demás
+                log.warning("No se pudo leer una página para detectar el idioma: %s", type(exc).__name__)
+                continue
             found, mask = detector.detect(img)
             blocks += found
             if found and (best is None or len(found) > best[0]):

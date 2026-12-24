@@ -120,6 +120,7 @@ class Page(BaseModel):
     error: str = ""
     has_clean: bool = False
     updated: float = Field(default_factory=now)
+    _damaged: bool = PrivateAttr(False)  # reconstruida en memoria porque su archivo no se pudo leer
 
 
 class Character(BaseModel):

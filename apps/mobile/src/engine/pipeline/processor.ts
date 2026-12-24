@@ -529,7 +529,7 @@ export class Processor {
     ctx.update({ stage: 'prepare', message: 'Detectando el idioma del original', force: true });
     const sample = ids.slice(0, LANG_SAMPLE_PAGES).map((pid) => async () => {
       await ctx.check();
-      return (await store.image(project.id, pid, 'original'))!;
+      return mustImage(store, project.id, pid, 'original');
     });
     const lang = (await this.d.vision.detectLanguage(sample, ctx.signal)) || 'ja';
     await store.mutate(project.id, async () => {

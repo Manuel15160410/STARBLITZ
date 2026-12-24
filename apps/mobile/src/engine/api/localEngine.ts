@@ -399,7 +399,7 @@ export class LocalEngine {
       const report = await this.store.mutate(projectId, async () => {
         const project = await this.store.get(projectId);
         try {
-          const existing = (await this.store.pages(project)).map((p) => ({ id: p.id, sha1: p.sha1, dhash: p.dhash }));
+          const existing = (await this.store.pages(project)).filter((p) => p.sha1).map((p) => ({ id: p.id, sha1: p.sha1, dhash: p.dhash }));
           return await ingest(
             files.map((f) => ({ name: f.name.split(/[\\/]/).pop() || 'archivo', source: blobSource(f.blob) })), existing, limit - project.page_ids.length,
             {
