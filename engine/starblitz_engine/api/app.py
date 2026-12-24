@@ -124,7 +124,7 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         if not path.startswith("/api/"):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; "
-                "font-src 'self' data:; connect-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'"
+                "font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; script-src 'self'; object-src 'none'; base-uri 'none'"
             )
             response.headers["X-Frame-Options"] = "DENY"
         return response

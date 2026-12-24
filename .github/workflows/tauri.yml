@@ -1,0 +1,72 @@
+# Capa de escritorio nueva (Tauri + Rust): pruebas, compilación y arranque real con el motor Python en Windows.
+# Solo comprueba: no publica nada. Electron sigue siendo la versión que se distribuye hasta que haya paridad.
+name: tauri
+
+on:
+  pull_request:
+    paths: ['apps/desktop/src-tauri/**', 'apps/desktop/src/**', 'apps/shared/**', 'engine/**', '.github/workflows/tauri.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tauri-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '22', cache: npm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: engine/requirements*.txt }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/desktop/src-tauri/target
+          key: tauri-windows-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock') }}
+      - name: Pruebas y compilación (dependencias fijadas en Cargo.lock)
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo test --locked
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --locked
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Interfaz y motor
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit 1 }
+          npm run build:ui -w @starblitz/desktop
+          if ($LASTEXITCODE) { exit 1 }
+          python -m pip install -q -r engine/requirements.txt onnxruntime
+          if ($LASTEXITCODE) { exit 1 }
+          python -m pip install -q --no-deps rapidocr==3.10.0
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Abrir la aplicación, comprobar la ventana y el motor, y cerrarla
+        run: |
+          $env:STARBLITZ_PYTHON = (Get-Command python).Source
+          $env:STARBLITZ_DATA_DIR = "$env:RUNNER_TEMP\datos con espacios"
+          $log = "$env:STARBLITZ_DATA_DIR\logs\engine-console.log"
+          $app = Start-Process apps\desktop\src-tauri\target\debug\starblitz-desktop.exe -PassThru
+          $fin = (Get-Date).AddSeconds(120)
+          do { Start-Sleep 1; $app.Refresh(); $listo = (Test-Path $log) -and (Select-String -Quiet 'STARBLITZ_READY' $log) }
+          until (($listo -and $app.MainWindowTitle -eq 'STARBLITZ') -or $app.HasExited -or (Get-Date) -gt $fin)
+          if (Test-Path $log) { Get-Content $log -Tail 20 }
+          if ($app.HasExited -or -not $listo) { throw 'La aplicación no llegó a arrancar.' }
+          Start-Sleep 8; $app.Refresh()
+          $motores = @(Get-CimInstance Win32_Process | Where-Object CommandLine -match 'starblitz_engine')
+          "Ventana: '$($app.MainWindowTitle)' · procesos del motor: $($motores.Count)"
+          if ($motores.Count -lt 1) { throw 'El motor no está en marcha.' }
+          if ($motores | Where-Object CommandLine -match 'token') { throw 'El token aparece en la lista de procesos.' }
+          [void]$app.CloseMainWindow()
+          if (-not $app.WaitForExit(15000)) { throw 'La aplicación no se cerró.' }
+          Start-Sleep 2
+          $quedan = @(Get-CimInstance Win32_Process | Where-Object CommandLine -match 'starblitz_engine')
+          if ($quedan.Count) { throw "Quedó el motor en marcha: $($quedan.CommandLine)" }
+          'Arranque, ventana, motor y cierre: OK'

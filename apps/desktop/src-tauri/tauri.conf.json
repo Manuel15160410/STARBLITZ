@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "STARBLITZ",
+  "version": "0.0.2",
+  "identifier": "app.starblitz.desktop",
+  "build": { "frontendDist": "splash" },
+  "app": { "windows": [], "security": { "csp": "default-src 'none'; style-src 'unsafe-inline'", "capabilities": ["main"] } },
+  "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.ico"] }
+}

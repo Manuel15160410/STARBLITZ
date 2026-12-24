@@ -13,6 +13,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
   detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
 
+- **Nueva capa de escritorio con Tauri y Rust** (`apps/desktop/src-tauri`, en desarrollo): ventana, motor local, exportación y cierre. Aún no se
+  distribuye; estado del plan completo en `docs/PLAN.md`.
 - **Una página dañada ya no impide abrir su proyecto** (PC y Android): se muestra con su error, se rescatan los textos sanos y puede
   rehacerse o eliminarse. Antes de rehacerla se guarda copia de sus datos dañados.
 - **Negrita por palabra** (PC y Android): si el original destaca una palabra en negrita (alfabeto latino), la traducción destaca su

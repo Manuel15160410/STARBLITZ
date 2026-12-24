@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> None:
 
     app = create_app(svc, args.ui_dir)
     logging.getLogger(__name__).info("STARBLITZ Engine %s en %s:%s (datos: %s)", __version__, host, port, paths.root)
-    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning", access_log=False,
+    server = uvicorn.Server(uvicorn.Config(app, timeout_graceful_shutdown=1, host=host, port=port, log_level="warning", access_log=False,
                                            timeout_keep_alive=30))
 
     def announce_when_listening() -> None:
