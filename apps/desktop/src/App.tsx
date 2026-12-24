@@ -4,6 +4,7 @@ import { resolveConnection } from './bridge';
 import { NavRail, TitleBar, Toasts } from './components/Chrome';
 import { ConfirmHost } from './components/Dialog';
 import { ImportFlowHost } from './components/ImportFlow';
+import { UpdatePrompt } from './components/Update';
 import { EditorView } from './editor/EditorView';
 import { useRoute } from './router';
 import { useApp } from './store';
@@ -77,6 +78,7 @@ export function App() {
       </div>
       <Toasts />
       <ImportFlowHost />
+      <UpdatePrompt />
       <ConfirmHost />
     </div>
   );

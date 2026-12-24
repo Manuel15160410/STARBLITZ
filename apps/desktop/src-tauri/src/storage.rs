@@ -104,6 +104,12 @@ pub struct Storage {
 
 impl Storage {
     pub fn open(path: &Path) -> Result<Self, OpenError> {
+        Self::open_after(path, false)
+    }
+
+    /// `rolled_back`: el instalador acaba de deshacer una actualización. Si la versión nueva llegó a convertir los datos, se vuelve a la
+    /// copia que hizo justo antes.
+    pub fn open_after(path: &Path, rolled_back: bool) -> Result<Self, OpenError> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -111,6 +117,13 @@ impl Storage {
             Err(OpenError::Sqlite(e)) if damaged(&e) => {
                 let notice = recover(path)?;
                 (connect(path)?, notice, true)
+            }
+            Err(OpenError::Newer) if rolled_back => {
+                set_aside(path, "version-nueva")?;
+                if !restore(path) {
+                    return Err(OpenError::Newer);
+                }
+                (connect(path)?, String::new(), true)
             }
             other => (other?, String::new(), false),
         };
@@ -206,6 +219,11 @@ fn connect(path: &Path) -> Result<Connection, OpenError> {
         return Err(OpenError::Newer);
     }
     if version < SCHEMA_VERSION {
+        if version > 0 { // por si hay que deshacer la actualización
+            let copy = copies_dir(path).join(format!("{}-{}.db", stem(path), nanos()));
+            fs::create_dir_all(copies_dir(path))?;
+            copy_into(&db, &copy)?;
+        }
         let tx = db.transaction()?;
         for step in &[SCHEMA, JOBS][version as usize..] {
             tx.execute_batch(step)?;
@@ -231,23 +249,40 @@ fn copy_into(source: &Connection, target: &Path) -> rusqlite::Result<()> {
     copy.pragma_update(None, "journal_mode", "DELETE")
 }
 
-/// Aparta la base dañada y pone en su lugar la última copia sana. Devuelve el aviso para la persona.
-fn recover(path: &Path) -> Result<String, OpenError> {
-    let kept = path.with_file_name(format!("{}-dañada-{}.db", stem(path), nanos()));
+fn set_aside(path: &Path, why: &str) -> std::io::Result<()> {
+    let kept = path.with_file_name(format!("{}-{why}-{}.db", stem(path), nanos()));
     for suffix in ["", "-wal", "-shm"] {
         let from = PathBuf::from(format!("{}{suffix}", path.display()));
         if from.exists() {
             fs::rename(from, format!("{}{suffix}", kept.display()))?;
         }
     }
+    Ok(())
+}
+
+/// Pone en su sitio la copia sana más reciente que esta versión sepa leer.
+fn restore(path: &Path) -> bool {
     for copy in copies(path) {
-        let restored = Connection::open(&copy).and_then(|db| if healthy(&db)? { copy_into(&db, path).map(|_| true) } else { Ok(false) });
-        if matches!(restored, Ok(true)) {
-            return Ok("La base de datos estaba dañada y se recuperó la última copia. Los cambios posteriores a ella pueden faltar; las imágenes se conservan.".into());
+        let usable = |db: &Connection| -> rusqlite::Result<bool> {
+            Ok(healthy(db)? && db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? <= SCHEMA_VERSION)
+        };
+        let done = Connection::open(&copy).and_then(|db| if usable(&db)? { copy_into(&db, path).map(|_| true) } else { Ok(false) });
+        if matches!(done, Ok(true)) {
+            return true;
         }
         let _ = fs::remove_file(path);
     }
-    Ok("La base de datos estaba dañada y no había copias. Se recuperó lo posible a partir de los archivos; las imágenes se conservan.".into())
+    false
+}
+
+/// Aparta la base dañada y recupera la última copia sana. Devuelve el aviso para la persona.
+fn recover(path: &Path) -> Result<String, OpenError> {
+    set_aside(path, "dañada")?;
+    Ok(if restore(path) {
+        "La base de datos estaba dañada y se recuperó la última copia. Los cambios posteriores a ella pueden faltar; las imágenes se conservan."
+    } else {
+        "La base de datos estaba dañada y no había copias. Se recuperó lo posible a partir de los archivos; las imágenes se conservan."
+    }.into())
 }
 
 fn stem(path: &Path) -> String {
@@ -327,6 +362,32 @@ mod tests {
         let before = fs::read(&path).unwrap();
         assert!(matches!(Storage::open(&path), Err(OpenError::Newer)));
         assert_eq!(fs::read(&path).unwrap(), before);
+    }
+
+    #[test]
+    fn undoing_an_update_brings_back_the_data_it_converted() {
+        let (_d, path) = fresh();
+        let s = Storage::open(&path).unwrap();
+        s.write(&[put("a", "Antes")]).unwrap();
+        s.backup().unwrap(); // la que hace una versión nueva antes de convertir los datos
+        s.write(&[put("a", "Convertido")]).unwrap();
+        s.db.lock().unwrap().pragma_update(None, "user_version", SCHEMA_VERSION + 1).unwrap();
+        drop(s);
+        let s = Storage::open_after(&path, true).unwrap();
+        assert_eq!(project(&s, "a"), Found::One(Some("{\"n\":\"Antes\"}".into())));
+        assert!(fs::read_dir(path.parent().unwrap()).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains("version-nueva")));
+    }
+
+    #[test]
+    fn converting_data_keeps_a_copy_from_before() {
+        let (_d, path) = fresh();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch(&format!("{SCHEMA} PRAGMA user_version = 1;")).unwrap();
+        drop(old);
+        Storage::open(&path).unwrap();
+        let version: i64 = Connection::open(&copies(&path)[0]).unwrap().pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+        assert_eq!(version, 1);
     }
 
     #[test]

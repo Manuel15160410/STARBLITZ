@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="${SRC:-$ROOT/dist/STARBLITZ-win-x64}"
-VERSION="$(node -p "require('$ROOT/apps/desktop/package.json').version")"
+VERSION="${VERSION:-$(node -p "require('$ROOT/apps/desktop/package.json').version")}"
 # Versión numérica X.Y.Z para el recurso de versión de Windows: admite estables (1.0.0) y prereleases (1.1.0-rc.1, 1.1.0+build).
 VERSION_NUM="${VERSION%%[-+]*}"
 [[ "$VERSION_NUM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "La versión «$VERSION» debe empezar por X.Y.Z"; exit 1; }
@@ -29,7 +29,7 @@ esac
 chmod +x "$MAKENSIS" 2>/dev/null || true
 WEBVIEW2=""
 [ -d "$SRC/resources/app" ] || WEBVIEW2="-DWEBVIEW2"   # sin Electron: la ventana la pone WebView2 de Windows
-NSISDIR="$NSIS_HOME" "$MAKENSIS" -V2 $WEBVIEW2 \
+NSISDIR="$NSIS_HOME" "$MAKENSIS" -V2 $WEBVIEW2 ${RAPIDO:+-DRAPIDO} \
   -DVERSION="$VERSION" -DVERSION_NUM="$VERSION_NUM" -DSRC="$SRC" -DOUTFILE="$OUTFILE" \
   -DICON="$ROOT/brand/starblitz.ico" -DLICENSE="$ROOT/LICENSE" \
   "$ROOT/scripts/nsis/installer.nsi"

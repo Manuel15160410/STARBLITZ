@@ -1,4 +1,4 @@
-//! Descarga de modelos: reanudable, con SHA-256 y solo dentro de la carpeta de modelos.
+//! Descargas (modelos e instaladores de actualización): reanudables, con SHA-256 y solo dentro de su carpeta.
 //!
 //! Se escribe en `<destino>.part` y se renombra al terminar y comprobar: un archivo con su nombre final siempre está completo. El token de
 //! Hugging Face solo va al servidor original, nunca a la CDN a la que redirige.
@@ -61,7 +61,8 @@ struct Progress {
 }
 
 pub struct Downloads {
-    models: PathBuf,
+    /// Única carpeta en la que se puede escribir.
+    folder: PathBuf,
     active: Mutex<HashMap<u64, Arc<Progress>>>,
     last: AtomicU64,
 }
@@ -75,8 +76,8 @@ enum Stop {
 }
 
 impl Downloads {
-    pub fn new(models: PathBuf) -> Self {
-        Self { models, active: Mutex::default(), last: AtomicU64::new(0) }
+    pub fn new(folder: PathBuf) -> Self {
+        Self { folder, active: Mutex::default(), last: AtomicU64::new(0) }
     }
 
     pub fn handle(&self, request: Request) -> Result<Value, String> {
@@ -111,9 +112,9 @@ impl Downloads {
     }
 
     fn check(&self, order: &Order) -> Result<(), String> {
-        let inside = order.dest.starts_with(&self.models) && order.dest.components().all(|c| c != Component::ParentDir) && order.dest != self.models;
+        let inside = order.dest.starts_with(&self.folder) && order.dest.components().all(|c| c != Component::ParentDir) && order.dest != self.folder;
         if !inside {
-            return Err("El destino no está en la carpeta de modelos.".into());
+            return Err("El destino no está en la carpeta permitida.".into());
         }
         let safe = |u: &String| Url::parse(u).is_ok_and(|u| u.scheme() == "https" || (u.scheme() == "http" && u.host_str() == Some("127.0.0.1")));
         if order.urls.is_empty() || !order.urls.iter().all(safe) {
@@ -123,7 +124,7 @@ impl Downloads {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder().http_status_as_error(false).timeout_connect(Some(Duration::from_secs(30))).timeout_recv_response(Some(Duration::from_secs(60)))
         .tls_config(TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build()).build().into()
 }

@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "notes": "Prueba",
+  "pub_date": "2026-12-24T00:00:00Z",
+  "critical": true,
+  "size": 21,
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "platforms": { "windows-x86_64": { "url": "https://example.invalid/s.exe", "signature": "x" } }
+}

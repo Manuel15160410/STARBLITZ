@@ -4,6 +4,16 @@
   const invoke = (cmd, args, options) => window.__TAURI_INTERNALS__.invoke(cmd, args, options);
   let flush = async () => {};
   Object.defineProperty(window, '__starblitzFlush', { value: () => Promise.resolve().then(() => flush()).catch(() => {}).finally(() => invoke('app_flushed')) });
+  const updater = () => {
+    const ask = (op, args = {}) => invoke('updater', { request: { op, ...args } });
+    const listeners = new Set();
+    Object.defineProperty(window, '__starblitzUpdater', { value: (state) => listeners.forEach((cb) => cb(state)) });
+    return Object.freeze({
+      snapshot: () => ask('snapshot'), check: () => ask('check'), install: () => ask('install'), postpone: () => ask('postpone'),
+      settings: () => ask('settings'), setSettings: (patch) => ask('set_settings', patch), history: () => ask('history'),
+      onState: (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+    });
+  };
   const bridge = {
     platform: __PLATFORM__,
     engineInfo: () => invoke('engine_info'),
@@ -15,6 +25,7 @@
       for (const [i, f] of files.entries()) await invoke('save_write', new Uint8Array(f.data), { headers: { 'x-index': String(i) } });
       return { saved: await invoke('save_done') };
     },
+    ...(__UPDATER__ ? { updater: updater() } : {}),
     onFlushBeforeClose: (fn) => { flush = fn; },
   };
   Object.defineProperty(window, 'starblitz', { value: Object.freeze(bridge) });

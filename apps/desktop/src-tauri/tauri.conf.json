@@ -5,5 +5,6 @@
   "identifier": "app.starblitz.desktop",
   "build": { "frontendDist": "splash" },
   "app": { "windows": [], "security": { "csp": "default-src 'none'; style-src 'unsafe-inline'", "capabilities": ["main"] } },
+  "plugins": { "updater": { "pubkey": "", "endpoints": [] } },
   "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.ico"] }
 }

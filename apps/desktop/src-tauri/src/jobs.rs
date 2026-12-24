@@ -87,6 +87,11 @@ impl Queue {
         Self { storage, jobs: Mutex::new(jobs), changed: Condvar::new() }
     }
 
+    /// ¿Hay algo en marcha o esperando?
+    pub fn busy(&self) -> bool {
+        self.jobs.lock().unwrap().iter().any(|j| j.status.live())
+    }
+
     pub fn handle(&self, request: Request) -> Result<Value, String> {
         match request {
             Request::Submit { kind, title, project_id, lane, pausable, params } => {

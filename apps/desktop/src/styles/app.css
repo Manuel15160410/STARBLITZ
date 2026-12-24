@@ -355,3 +355,8 @@ input[type='range'] { width: 100%; accent-color: var(--blue-hi); }
 .unfinished li { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
 .unfinished li + li { border-top: 1px solid var(--line); }
 .unfinished li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+
+/* Actualizaciones */
+.update-critical { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--danger); color: var(--ink); }
+.update-critical svg { flex: none; width: 18px; height: 18px; color: var(--danger); }
+.update-notes { white-space: pre-wrap; max-height: 260px; overflow: auto; margin-top: 12px; }

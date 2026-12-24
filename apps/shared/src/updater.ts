@@ -219,19 +219,22 @@ export function formatUpdateSize(bytes: number): string {
 // ===== Tipos compartidos entre el proceso principal (Electron) y la interfaz =====
 
 export type UpdaterPhase = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error';
-export type UpdateChannel = 'stable' | 'beta';
+/** `development` solo existe en la app con Tauri. */
+export type UpdateChannel = 'stable' | 'beta' | 'development';
 
 export interface UpdaterProgress { received: number; total: number; percent: number }
 
 /** Oferta de actualización ya autenticada (firma verificada) y aceptada por canal/versión. */
 export interface UpdaterOffer {
+  /** Corrige un fallo de seguridad grave: se destaca. */
+  critical?: boolean;
   version: string;
   size: number;
   notes: string;
   channel: UpdateChannel;
   date: string;
-  url: string;
-  sha256: string;
+  url?: string;
+  sha256?: string;
 }
 
 export interface UpdaterSnapshot {
@@ -249,12 +252,14 @@ export interface UpdaterSnapshot {
 }
 
 /** Entrada del historial breve de comprobaciones (se guarda en los datos de la app, nunca sale del equipo). */
-export interface UpdateCheckEntry { at: string; result: string; detail?: string }
+export interface UpdateCheckEntry { at: string | number; result: string; detail?: string }
 
 export interface UpdaterSettings {
   channel: UpdateChannel;
   autoCheck: boolean;
-  lastCheck?: string;
+  /** Instalar al abrir la app lo ya descargado y verificado (solo Tauri). */
+  autoInstall?: boolean;
+  lastCheck?: string | number;
   lastAutoCheck?: string;
   postponed?: string;
   history: UpdateCheckEntry[];
@@ -267,7 +272,7 @@ export interface UpdaterBridge {
   install(): Promise<UpdaterSnapshot>;
   postpone(): Promise<UpdaterSnapshot>;
   settings(): Promise<UpdaterSettings>;
-  setSettings(patch: { channel?: UpdateChannel; autoCheck?: boolean }): Promise<UpdaterSettings>;
+  setSettings(patch: { channel?: UpdateChannel; autoCheck?: boolean; autoInstall?: boolean }): Promise<UpdaterSettings>;
   history(): Promise<UpdateCheckEntry[]>;
   onState(cb: (s: UpdaterSnapshot) => void): () => void;
 }

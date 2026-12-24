@@ -12,8 +12,12 @@ OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\STARBLITZ"
 InstallDirRegKey HKCU "Software\STARBLITZ" "InstallDir"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
-SetCompressorDictSize 64
+!ifdef RAPIDO
+  SetCompress off   ; solo para las pruebas del flujo `tauri`
+!else
+  SetCompressor /SOLID lzma
+  SetCompressorDictSize 64
+!endif
 BrandingText "STARBLITZ ${VERSION}"
 ; VERSION_NUM = X.Y.Z numérica (sin sufijo de prerelease): VIProductVersion solo admite cuatro números.
 !ifndef VERSION_NUM
@@ -34,14 +38,106 @@ VIAddVersionKey /LANG=3082 "LegalCopyright" "Licencia MIT"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\STARBLITZ.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir STARBLITZ"
 
+; Al actualizar desde la app (/UPDATE) solo se ve el progreso: ni licencia, ni carpeta, ni página final.
+Var Actualizando
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SaltarSiActualiza
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SaltarSiActualiza
 !insertmacro MUI_PAGE_LICENSE "${LICENSE}"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SaltarSiActualiza
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SaltarSiActualiza
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Spanish"
+
+Function .onInit
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  IfErrors +3
+    StrCpy $Actualizando "1"
+    SetAutoClose true
+FunctionEnd
+
+Function SaltarSiActualiza
+  StrCmp $Actualizando "1" 0 +2
+    Abort
+FunctionEnd
+
+; Actualizar con marcha atrás: la versión instalada se aparta en «previa» (cambiar de nombre es instantáneo) y no se borra hasta que la nueva
+; confirma que arrancó. La otra mitad está en apps/desktop/src-tauri/src/main.rs.
+Function Apartar
+  RMDir /r "$INSTDIR\previa"
+  Delete "$INSTDIR\arranque-correcto"
+  Delete "$INSTDIR\arranque-fallido"
+  CreateDirectory "$INSTDIR\previa"
+  StrCpy $1 0
+  repetir:   ; la app y su motor pueden tardar unos segundos en soltar los archivos
+    ClearErrors
+    IfFileExists "$INSTDIR\resources\*.*" 0 +2
+      Rename "$INSTDIR\resources" "$INSTDIR\previa\resources"
+    IfFileExists "$INSTDIR\STARBLITZ.exe" 0 +2
+      Rename "$INSTDIR\STARBLITZ.exe" "$INSTDIR\previa\STARBLITZ.exe"
+    IfErrors 0 listo
+    IntOp $1 $1 + 1
+    IntCmp $1 30 fallo
+    nsExec::Exec 'taskkill /IM STARBLITZ.exe /F'
+    Sleep 1000
+    Goto repetir
+  fallo:
+    Call Restaurar
+    Exec '"$INSTDIR\STARBLITZ.exe"'
+    SetErrorLevel 2
+    Quit
+  listo:
+FunctionEnd
+
+Function Restaurar
+  nsExec::Exec 'taskkill /IM STARBLITZ.exe /T /F'
+  Sleep 1500
+  IfFileExists "$INSTDIR\previa\resources\*.*" 0 +3
+    RMDir /r "$INSTDIR\resources"
+    Rename "$INSTDIR\previa\resources" "$INSTDIR\resources"
+  IfFileExists "$INSTDIR\previa\STARBLITZ.exe" 0 +3
+    Delete "$INSTDIR\STARBLITZ.exe"
+    Rename "$INSTDIR\previa\STARBLITZ.exe" "$INSTDIR\STARBLITZ.exe"
+  RMDir "$INSTDIR\previa"
+  Delete "$INSTDIR\arranque-correcto"
+  Delete "$INSTDIR\arranque-fallido"
+FunctionEnd
+
+; Anota qué versión falló (la app lo explica y no la vuelve a ofrecer) y abre la anterior.
+Function Deshacer
+  Call Restaurar
+  FileOpen $0 "$INSTDIR\actualizacion-fallida.txt" w
+  FileWrite $0 "${VERSION}"
+  FileClose $0
+  Exec '"$INSTDIR\STARBLITZ.exe"'
+  SetErrorLevel 3
+  Quit
+FunctionEnd
+
+; Abre la versión nueva y espera a que confirme que funciona (3 minutos como mucho: el primer arranque puede ser lento).
+Function AbrirYComprobar
+  HideWindow
+  Exec '"$INSTDIR\STARBLITZ.exe"'
+  StrCpy $1 0
+  esperar:
+    Sleep 1000
+    IfFileExists "$INSTDIR\arranque-correcto" correcto
+    IfFileExists "$INSTDIR\arranque-fallido" incorrecto
+    IntOp $1 $1 + 1
+    IntCmp $1 180 incorrecto
+    Goto esperar
+  incorrecto:
+    Call Deshacer
+  correcto:
+    Delete "$INSTDIR\arranque-correcto"
+    RMDir /r "$INSTDIR\previa"
+FunctionEnd
 
 ; La carpeta de destino siempre termina en \STARBLITZ: así el desinstalador nunca puede borrar otra cosa.
 Function .onVerifyInstDir
@@ -69,15 +165,26 @@ Section "STARBLITZ" SecMain
   nsExec::Exec 'taskkill /IM STARBLITZ.exe /F'
   Sleep 800
   SetOutPath "$INSTDIR"
-  RMDir /r "$INSTDIR\resources"
+  StrCmp $Actualizando "1" 0 +3
+    Call Apartar
+    Goto +2
+    RMDir /r "$INSTDIR\resources"
   ; Restos de una versión con Electron (la carpeta siempre es \STARBLITZ: ver .onVerifyInstDir).
   RMDir /r "$INSTDIR\locales"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\*.pak"
   Delete "$INSTDIR\*.bin"
   Delete "$INSTDIR\*.dat"
+  ClearErrors
   File /r "${SRC}\*.*"
+  IfErrors 0 copiado   ; disco lleno o archivo bloqueado: la versión anterior vuelve a su sitio
+    StrCmp $Actualizando "1" 0 +2
+      Call Deshacer
+    Abort "No se pudieron copiar los archivos. Comprueba el espacio libre en el disco."
+  copiado:
   Delete "$INSTDIR\portable.txt"
+  StrCmp $Actualizando "1" 0 +2   ; antes del registro: si se deshace, Windows sigue mostrando la versión que queda
+    Call AbrirYComprobar
   WriteUninstaller "$INSTDIR\Desinstalar STARBLITZ.exe"
   CreateDirectory "$SMPROGRAMS\STARBLITZ"
   CreateShortcut "$SMPROGRAMS\STARBLITZ\STARBLITZ.lnk" "$INSTDIR\STARBLITZ.exe"
@@ -100,6 +207,7 @@ Section "Uninstall"
   nsExec::Exec 'taskkill /IM STARBLITZ.exe /F'
   Sleep 800
   ; Solo se borra lo que instaló STARBLITZ. Los proyectos y modelos (en %APPDATA%\STARBLITZ) se conservan.
+  RMDir /r "$INSTDIR\previa"
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\locales"
   Delete "$INSTDIR\*.dll"

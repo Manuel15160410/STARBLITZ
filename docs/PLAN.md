@@ -29,14 +29,14 @@ Electron se conserva solo hasta que Tauri haga lo mismo con pruebas. Después se
 | 5. Editor | Parcial | Historial de traducciones |
 | 6. Modelos | Parcial | Conservar la versión anterior hasta comprobar la nueva |
 | 7. Upstream Sync | Parcial: vigila a diario y avisa | Descarga aislada, licencia y hash, vulnerabilidades, pruebas, versión de prueba y propuesta de cambio |
-| 8. Actualizador | Parcial: firma y SHA-256 en Electron, sin clave configurada | Tauri Updater, canales, comprobación tras actualizar y recuperación |
+| 8. Actualizador | Programado con Tauri Updater: canales, firmas, descarga reanudable y vuelta atrás ([guía](updates/ACTUALIZADOR.md)) | Clave de firma del titular; publicar con Tauri y retirar Electron |
 | 9. Optimización | Parcial | Gestor común de VRAM; medir en la RTX 4060 |
 | 10. Distribución | Parcial | Instalador de Tauri, SBOM, exportación CBZ |
 
 ## Decisiones
 
 - **Tauri 2.x, no 3.x**: la 3 está en fase alfa.
-- **La interfaz solo puede usar ocho órdenes propias** (`build.rs` y `capabilities/main.json`); ninguna de Tauri.
+- **La interfaz solo puede usar nueve órdenes propias** (`build.rs` y `capabilities/main.json`); ninguna de Tauri.
 - **SQLite es de Rust** (`storage.rs`): la app abre la base, la copia, la recupera y escribe en ella. El motor Python pide operaciones con nombre
   (`core/storage.py`) por un canal local con contraseña; no escribe SQL. Sin la app (pruebas, herramientas y la versión con Electron mientras
   exista), el motor usa `core/database.py`, con el mismo esquema; una prueba comprueba que no se separen.
