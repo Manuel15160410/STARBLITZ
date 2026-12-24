@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use crate::storage_server::Channel;
+
 const READY: &str = "STARBLITZ_READY ";
 pub const START_TIMEOUT: Duration = Duration::from_secs(90);
 
@@ -60,7 +62,7 @@ fn parse_ready(line: &str) -> Option<ReadyLine> {
     serde_json::from_str(line.split_once(READY)?.1.trim()).ok()
 }
 
-fn new_token() -> Result<String, String> {
+pub fn new_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(|e| format!("No se pudo crear el token de sesión ({e})."))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
@@ -75,12 +77,13 @@ struct Running {
 #[derive(Clone)]
 pub struct Engine {
     launch: Launch,
+    storage: Option<Channel>,
     running: Arc<Mutex<Option<Running>>>,
 }
 
 impl Engine {
-    pub fn new(launch: Launch) -> Self {
-        Self { launch, running: Arc::new(Mutex::new(None)) }
+    pub fn new(launch: Launch, storage: Option<Channel>) -> Self {
+        Self { launch, storage, running: Arc::new(Mutex::new(None)) }
     }
 
     pub fn info(&self) -> Option<EngineInfo> {
@@ -104,6 +107,9 @@ impl Engine {
             .env("PYTHONNOUSERSITE", "1").env("PYTHONPATH", &l.cwd)
             .stdin(Stdio::null()).stdout(Stdio::piped())
             .stderr(log.try_clone().map(Stdio::from).unwrap_or_else(|_| Stdio::null()));
+        if let Some(c) = &self.storage {
+            cmd.env("STARBLITZ_STORAGE", format!("{}:{}", c.port, c.token)); // la base de datos la lleva la aplicación
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -206,7 +212,7 @@ mod tests {
         fs::write(&python, format!("#!/bin/sh\n{script}\n")).unwrap();
         fs::set_permissions(&python, fs::Permissions::from_mode(0o755)).unwrap();
         let launch = Launch { python, cwd: dir.path().into(), ui_dir: dir.path().into(), llama_dir: None, data_dir: dir.path().join("datos con espacios") };
-        (dir, Engine::new(launch))
+        (dir, Engine::new(launch, None))
     }
 
     #[test]

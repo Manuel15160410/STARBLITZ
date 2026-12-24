@@ -223,14 +223,14 @@ def _store_with_two_projects(tmp_path):
 @pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}', "\x00" * 64])
 def test_one_damaged_project_does_not_hide_the_others(tmp_path, content):
     store, healthy, damaged = _store_with_two_projects(tmp_path)
-    store.db.run("UPDATE projects SET data = ? WHERE id = ?", (content, damaged.id))
+    store.db._db.execute("UPDATE projects SET data = ? WHERE id = ?", (content, damaged.id))
     assert [p["id"] for p in store.list()] == [healthy.id]
 
 
 @pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}'])
 def test_a_damaged_page_does_not_hide_its_project(tmp_path, content):
     store, healthy, damaged = _store_with_two_projects(tmp_path)
-    store.db.run("UPDATE pages SET data = ? WHERE id = ?", (content, damaged.page_ids[0]))
+    store.db._db.execute("UPDATE pages SET data = ? WHERE id = ?", (content, damaged.page_ids[0]))
     listed = {p["id"]: p for p in store.list()}
     assert set(listed) == {healthy.id, damaged.id}
     assert listed[damaged.id]["page_count"] == 1 and listed[healthy.id]["page_count"] == 1

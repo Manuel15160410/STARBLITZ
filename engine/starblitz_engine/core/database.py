@@ -1,4 +1,6 @@
-"""Base de datos local (SQLite): series, proyectos, páginas, ejecuciones y ajustes. Las imágenes siguen en disco.
+"""Base de datos local (SQLite) para usar el motor sin la aplicación de escritorio; con ella, la lleva Rust (`storage.rs`).
+
+Series, proyectos, páginas, ejecuciones y ajustes. Las imágenes siguen en disco.
 
 Todo depende de un solo archivo, así que al abrirlo se comprueba, se guarda una copia cada cierto tiempo y, si está dañado, se
 recupera la última copia sana. El archivo dañado nunca se borra.
@@ -10,11 +12,11 @@ import logging
 import sqlite3
 import threading
 import time
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import closing
 from pathlib import Path
 
 from .errors import AppError
+from .storage import Storage, StorageError
 
 log = logging.getLogger(__name__)
 
@@ -35,14 +37,43 @@ CREATE TABLE runs (project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELET
 """
 
 
-class Database:
+
+
+def _put(table: str, keys: tuple[str, ...], *columns: str) -> tuple[str, tuple[str, ...]]:
+    names = (*keys, *columns)
+    return (f"INSERT INTO {table} ({', '.join(names)}) VALUES ({', '.join('?' * len(names))}) ON CONFLICT ({', '.join(keys)}) "
+            f"DO UPDATE SET {', '.join(f'{c} = excluded.{c}' for c in columns)}", names)
+
+
+# Las mismas operaciones que `Read` y `Write` en `apps/desktop/src-tauri/src/storage.rs`: (SQL, campos, ¿lista?).
+_READS = {
+    "setting": ("SELECT data FROM settings WHERE key = ?", ("key",), False),
+    "series": ("SELECT data FROM series WHERE id = ?", ("id",), False),
+    "all_series": ("SELECT id, data FROM series ORDER BY id", (), True),
+    "project": ("SELECT data FROM projects WHERE id = ?", ("id",), False),
+    "all_projects": ("SELECT id, data FROM projects ORDER BY id", (), True),
+    "projects_in_series": ("SELECT id, data FROM projects WHERE series_id = ? ORDER BY id", ("series_id",), True),
+    "page": ("SELECT data FROM pages WHERE project_id = ? AND id = ?", ("project_id", "id"), False),
+    "run": ("SELECT data FROM runs WHERE project_id = ?", ("project_id",), False),
+}
+_WRITES = {
+    "put_setting": _put("settings", ("key",), "data"),
+    "put_series": _put("series", ("id",), "name", "updated", "data"),
+    "delete_series": ("DELETE FROM series WHERE id = ?", ("id",)),
+    "put_project": _put("projects", ("id",), "name", "series_id", "updated", "data"),
+    "delete_project": ("DELETE FROM projects WHERE id = ?", ("id",)),
+    "put_page": _put("pages", ("project_id", "id"), "status", "updated", "data"),
+    "delete_page": ("DELETE FROM pages WHERE project_id = ? AND id = ?", ("project_id", "id")),
+    "put_run": _put("runs", ("project_id",), "data"),
+}
+
+
+class Database(Storage):
     def __init__(self, path: Path):
+        super().__init__()
         self.path = path
         self.backups = path.parent / "backups"
-        self.notice = ""        # aviso para la persona si hubo que recuperar los datos
-        self.recovered = False
         self._lock = threading.RLock()
-        self._depth = 0
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
             self._db = self._open()
@@ -91,7 +122,7 @@ class Database:
         copies = self._copies()
         if copies and time.time() - copies[0].stat().st_mtime < BACKUP_EVERY_S:
             return
-        if not self.one("SELECT 1 FROM projects LIMIT 1"):
+        if not self._db.execute("SELECT 1 FROM projects LIMIT 1").fetchone():
             return
         try:
             self.backup()
@@ -133,33 +164,25 @@ class Database:
             return
         self.notice = "La base de datos estaba dañada y no había copias. Se recuperó lo posible a partir de los archivos; las imágenes se conservan."
 
-    # -- consultas ---------------------------------------------------------------------
-    @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Connection]:
-        """Todo o nada. Dentro de otra transacción se une a ella."""
+    # -- operaciones -------------------------------------------------------------------
+    def _read(self, what: dict):
+        sql, fields, many = _READS[what["op"]]
         with self._lock:
-            if self._depth == 0:
-                self._db.execute("BEGIN IMMEDIATE")
-            self._depth += 1
+            rows = self._db.execute(sql, [what[f] for f in fields]).fetchall()
+        return rows if many else rows[0][0] if rows else None
+
+    def _write(self, changes: list[dict]) -> int:
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
             try:
-                yield self._db
-            except BaseException:
-                self._depth -= 1
-                if self._depth == 0:
-                    self._db.execute("ROLLBACK")
-                raise
-            self._depth -= 1
-            if self._depth == 0:
+                changed = 0
+                for c in changes:
+                    sql, fields = _WRITES[c["op"]]
+                    changed += self._db.execute(sql, [c[f] for f in fields]).rowcount
                 self._db.execute("COMMIT")
-
-    def run(self, sql: str, args: tuple = ()) -> int:
-        with self.transaction() as db:
-            return db.execute(sql, args).rowcount
-
-    def all(self, sql: str, args: tuple = ()) -> list[tuple]:
-        with self._lock:
-            return self._db.execute(sql, args).fetchall()
-
-    def one(self, sql: str, args: tuple = ()) -> tuple | None:
-        with self._lock:
-            return self._db.execute(sql, args).fetchone()
+            except BaseException as exc:
+                self._db.execute("ROLLBACK")
+                if isinstance(exc, sqlite3.Error):
+                    raise StorageError(str(exc)) from exc
+                raise
+        return changed

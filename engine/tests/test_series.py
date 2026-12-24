@@ -114,11 +114,11 @@ def test_dissolving_a_series_keeps_chapters_and_their_memory(store):
 def test_damaged_series_neither_blocks_chapters_nor_is_overwritten(store):
     sid = store.create_series("Mi obra").id
     one = chapter(store, "1", sid, glossary=[term("A", "a")])
-    store.db.run("UPDATE series SET data = '{roto' WHERE id = ?", (sid,))
+    store.db._db.execute("UPDATE series SET data = '{roto' WHERE id = ?", (sid,))
     p = store.get(one)
     assert pairs(p.glossary) == [("A", "a")] and p.series_id == sid  # usa la copia del propio capítulo
     store.save(p)
-    assert store.db.one("SELECT data FROM series")[0] == "{roto" and store.list_series() == []
+    assert store.db._db.execute("SELECT data FROM series").fetchone()[0] == "{roto" and store.list_series() == []
     assert [x["id"] for x in store.list()] == [one]
 
 

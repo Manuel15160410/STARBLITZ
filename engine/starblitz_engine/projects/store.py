@@ -6,7 +6,6 @@ import io
 import json
 import logging
 import shutil
-import sqlite3
 import threading
 import time
 from collections import defaultdict
@@ -16,6 +15,7 @@ from PIL import Image
 from pydantic import ValidationError as PydanticError
 
 from ..core.database import Database
+from ..core.storage import Storage, StorageError
 from ..core.errors import NotFoundError
 from ..core.fsutil import atomic_write_bytes
 from ..core.ids import new_id, validate_id
@@ -29,7 +29,7 @@ LEGACY_SERIES = "_series"  # carpeta de las versiones que guardaban las series e
 
 
 class ProjectStore:
-    def __init__(self, root: Path, db: Database | None = None):
+    def __init__(self, root: Path, db: Storage | None = None):
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
         self._locks: dict[str, threading.RLock] = defaultdict(threading.RLock)
@@ -75,26 +75,26 @@ class ProjectStore:
     # -- datos de versiones anteriores ----------------------------------------
     def _import_files(self) -> None:
         """Pasa a la base de datos los proyectos y series guardados en archivos JSON. Los archivos no se modifican ni se borran."""
-        known = {i for (i,) in self.db.all("SELECT id FROM series")}
+        known = {i for i, _data in self.db.list("all_series")}
         for f in sorted((self.root / LEGACY_SERIES).glob("*.json")):
             if f.stem not in known:
                 try:
                     self._put_series(Series.model_validate_json(f.read_bytes()))
                 except (OSError, PydanticError) as exc:
                     log.warning("Serie no importada: %s (%s)", f.name, type(exc).__name__)
-        known = {i for (i,) in self.db.all("SELECT id FROM projects")}
+        known = {i for i, _data in self.db.list("all_projects")}
         for f in sorted(self.root.glob("*/project.json")):
             if f.parent.name in known:
                 continue
             try:
                 self._import_project(f.parent)
-            except (OSError, PydanticError, sqlite3.IntegrityError) as exc:  # se reintenta en el próximo arranque
+            except (OSError, PydanticError, StorageError) as exc:  # se reintenta en el próximo arranque
                 log.warning("Proyecto no importado: %s (%s)", f.parent.name, type(exc).__name__)
 
     def _import_project(self, folder: Path) -> None:
         text = (folder / "project.json").read_text(encoding="utf-8", errors="replace")
         project = Project.model_validate_json(text)
-        with self.db.transaction():
+        with self.db.batch():
             self._put_project(folder.name, project.name, project.series_id, project.updated, project.model_copy(update={"id": folder.name}).model_dump_json())
             for page_id in project.page_ids:
                 f = folder / "pages" / validate_id(page_id, "página") / "page.json"
@@ -107,12 +107,12 @@ class ProjectStore:
                         status, updated = "error", project.updated
                     self._put_page(folder.name, page_id, status, updated, raw)
             if (folder / "run.json").exists():
-                self.db.run("INSERT INTO runs (project_id, data) VALUES (?, ?)", (folder.name, (folder / "run.json").read_text(encoding="utf-8", errors="replace")))
+                self.db.write("put_run", project_id=folder.name, data=(folder / "run.json").read_text(encoding="utf-8", errors="replace"))
         log.info("Proyecto importado a la base de datos: %s (%d páginas)", folder.name, len(project.page_ids))
 
     def _adopt_orphans(self) -> None:
         """Tras recuperar una copia antigua puede haber carpetas con imágenes sin su proyecto: se crean de nuevo para poder procesarlas."""
-        known = {i for (i,) in self.db.all("SELECT id FROM projects")}
+        known = {i for i, _data in self.db.list("all_projects")}
         for folder in sorted(self.root.glob("*/pages")):
             project_id = folder.parent.name
             pages = sorted((d for d in folder.iterdir() if any(d.glob("original.*"))), key=lambda d: min(f.stat().st_mtime_ns for f in d.glob("original.*")))
@@ -124,7 +124,7 @@ class ProjectStore:
     # -- proyectos ----------------------------------------------------------
     def list(self) -> list[dict]:
         out = []
-        for project_id, data in self.db.all("SELECT id, data FROM projects ORDER BY id"):
+        for project_id, data in self.db.list("all_projects"):
             try:
                 out.append(self.summary(Project.model_validate_json(data)))
             except Exception as exc:  # un proyecto dañado no puede ocultar los demás
@@ -170,10 +170,10 @@ class ProjectStore:
                 return pid
 
     def get(self, project_id: str) -> Project:
-        row = self.db.one("SELECT data FROM projects WHERE id = ?", (validate_id(project_id, "proyecto"),))
-        if not row:
+        data = self.db.read("project", id=validate_id(project_id, "proyecto"))
+        if not data:
             raise NotFoundError("el proyecto")
-        project = Project.model_validate_json(row[0])
+        project = Project.model_validate_json(data)
         if project.series_id:
             if not self._series_exists(project.series_id):
                 project.series_id = ""  # la serie ya no existe: el capítulo sigue con su propia copia
@@ -182,52 +182,47 @@ class ProjectStore:
         return project
 
     def save(self, project: Project) -> None:
-        with self.db.transaction():  # el proyecto y la memoria de su serie se guardan juntos o no se guardan
+        with self.db.batch():  # el proyecto y la memoria de su serie se guardan juntos o no se guardan
             if project.series_id:
                 self._share_memory(project)
             project.updated = now()
             self._put_project(project.id, project.name, project.series_id, project.updated, project.model_dump_json())
 
     def _put_project(self, project_id: str, name: str, series_id: str, updated: float, data: str) -> None:
-        self.db.run("INSERT INTO projects (id, name, series_id, updated, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
-                    "name = excluded.name, series_id = excluded.series_id, updated = excluded.updated, data = excluded.data",
-                    (project_id, name, series_id, updated, data))
+        self.db.write("put_project", id=project_id, name=name, series_id=series_id, updated=updated, data=data)
 
     def delete(self, project_id: str) -> None:
         d = self.project_dir(project_id)
         with self.lock(project_id):
             (d / "project.json").unlink(missing_ok=True)  # si no, se volvería a importar
-            if not self.db.run("DELETE FROM projects WHERE id = ?", (project_id,)):
+            if not self.db.write("delete_project", id=project_id):
                 raise NotFoundError("el proyecto")
             shutil.rmtree(d, ignore_errors=True)
 
     # -- ejecución ----------------------------------------------------------
     def load_run(self, project_id: str) -> dict | None:
-        row = self.db.one("SELECT data FROM runs WHERE project_id = ?", (validate_id(project_id, "proyecto"),))
+        text = self.db.read("run", project_id=validate_id(project_id, "proyecto"))
         try:
-            data = json.loads(row[0]) if row else None
+            data = json.loads(text) if text else None
         except ValueError:
             return None
         return data if isinstance(data, dict) else None
 
     def save_run(self, project_id: str, data: dict) -> None:
-        self.db.run("INSERT INTO runs (project_id, data) VALUES (?, ?) ON CONFLICT (project_id) DO UPDATE SET data = excluded.data",
-                    (project_id, json.dumps(data, ensure_ascii=False)))
+        self.db.write("put_run", project_id=validate_id(project_id, "proyecto"), data=json.dumps(data, ensure_ascii=False))
 
     # -- series -------------------------------------------------------------
     def _series_exists(self, series_id: str) -> bool:
-        return self.db.one("SELECT 1 FROM series WHERE id = ?", (validate_id(series_id, "identificador de la serie"),)) is not None
+        return self.db.read("series", id=validate_id(series_id, "identificador de la serie")) is not None
 
     def _put_series(self, series: Series) -> None:
-        self.db.run("INSERT INTO series (id, name, updated, data) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
-                    "name = excluded.name, updated = excluded.updated, data = excluded.data",
-                    (series.id, series.name, series.updated, series.model_dump_json()))
+        self.db.write("put_series", id=series.id, name=series.name, updated=series.updated, data=series.model_dump_json())
 
     def _read_series(self, series_id: str) -> Series | None:
         """`None` si no existe o está dañada: el capítulo sigue con su propia copia y los datos dañados no se tocan."""
-        row = self.db.one("SELECT data FROM series WHERE id = ?", (validate_id(series_id, "identificador de la serie"),))
+        data = self.db.read("series", id=validate_id(series_id, "identificador de la serie"))
         try:
-            return Series.model_validate_json(row[0]) if row else None
+            return Series.model_validate_json(data) if data else None
         except PydanticError as exc:
             log.warning("Serie ilegible: %s (%s)", series_id, type(exc).__name__)
             return None
@@ -260,7 +255,7 @@ class ProjectStore:
             self._load_memory(project, series)
 
     def _all_series(self) -> list[Series]:
-        return [s for (sid,) in self.db.all("SELECT id FROM series ORDER BY id") if (s := self._read_series(sid))]
+        return [s for sid, _data in self.db.list("all_series") if (s := self._read_series(sid))]
 
     def list_series(self) -> list[dict]:
         used = [p["series_id"] for p in self.list()]
@@ -287,18 +282,17 @@ class ProjectStore:
         """Disuelve la serie: los capítulos se conservan, cada uno con una copia de la memoria común."""
         if not self._series_exists(series_id):
             raise NotFoundError("la serie")
-        for (project_id,) in self.db.all("SELECT id FROM projects WHERE series_id = ?", (series_id,)):
+        for project_id, _data in self.db.list("projects_in_series", series_id=series_id):
             with self.lock(project_id):
                 project = self.get(project_id)
                 project.series_id = ""
                 self.save(project)
         (self.root / LEGACY_SERIES / f"{series_id}.json").unlink(missing_ok=True)  # si no, se volvería a importar
-        self.db.run("DELETE FROM series WHERE id = ?", (series_id,))
+        self.db.write("delete_series", id=series_id)
 
     # -- páginas ------------------------------------------------------------
     def _raw_page(self, project_id: str, page_id: str) -> str | None:
-        row = self.db.one("SELECT data FROM pages WHERE project_id = ? AND id = ?", (validate_id(project_id, "proyecto"), validate_id(page_id, "página")))
-        return row[0] if row else None
+        return self.db.read("page", project_id=validate_id(project_id, "proyecto"), id=validate_id(page_id, "página"))
 
     def _read_page(self, project_id: str, page_id: str) -> tuple[Page | None, dict]:
         """La página y sus datos en bruto; la página es ``None`` si no se puede leer entera."""
@@ -321,8 +315,8 @@ class ProjectStore:
         return page or self._rebuild_page(project_id, page_id, data)
 
     def _rebuild_page(self, project_id: str, page_id: str, data: dict) -> Page:
-        row = self.db.one("SELECT data FROM projects WHERE id = ?", (project_id,))
-        listed = Project.model_validate_json(row[0]).page_ids if row else []
+        data_project = self.db.read("project", id=project_id)
+        listed = Project.model_validate_json(data_project).page_ids if data_project else []
         if page_id not in listed:
             raise NotFoundError("la página")
         regions = []
@@ -361,8 +355,7 @@ class ProjectStore:
         page._damaged = False
 
     def _put_page(self, project_id: str, page_id: str, status: str, updated: float, data: str) -> None:
-        self.db.run("INSERT INTO pages (project_id, id, status, updated, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (project_id, id) DO UPDATE SET "
-                    "status = excluded.status, updated = excluded.updated, data = excluded.data", (project_id, page_id, status, updated, data))
+        self.db.write("put_page", project_id=project_id, id=page_id, status=status, updated=updated, data=data)
 
     def pages(self, project: Project) -> list[Page]:
         return [self.get_page(project.id, pid) for pid in project.page_ids]
@@ -384,7 +377,7 @@ class ProjectStore:
         if page_id not in project.page_ids:
             raise NotFoundError("la página")
         project.page_ids.remove(page_id)
-        self.db.run("DELETE FROM pages WHERE project_id = ? AND id = ?", (project.id, page_id))
+        self.db.write("delete_page", project_id=project.id, id=page_id)
         shutil.rmtree(self.page_dir(project.id, page_id), ignore_errors=True)
         if project.cover_page_id == page_id:
             project.cover_page_id = None

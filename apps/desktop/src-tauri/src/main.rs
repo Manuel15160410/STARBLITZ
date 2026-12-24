@@ -3,10 +3,12 @@
 
 mod engine;
 mod files;
+mod storage;
+mod storage_server;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::json;
@@ -18,6 +20,7 @@ use url::Url;
 
 use engine::{Engine, EngineInfo, Launch, START_TIMEOUT};
 use files::SavePlan;
+use storage::Storage;
 
 const BACKGROUND: tauri::window::Color = tauri::window::Color(6, 8, 24, 255);
 const FLUSH_LIMIT: Duration = Duration::from_secs(5);
@@ -234,11 +237,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         Launch::development(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."), data_dir.clone())
     };
-    app.manage(Shell { engine: Engine::new(launch), data_dir, save: Mutex::default(), closing: AtomicBool::default(), flushed: AtomicBool::default() });
+    let storage = Storage::open(&data_dir.join("starblitz.db")).map_err(|e| e.to_string())
+        .and_then(|s| storage_server::serve(Arc::new(s), engine::new_token()?).map_err(|e| format!("No se pudo preparar el acceso a tus datos ({e}).")));
+    let failure = storage.as_ref().err().cloned();
+    app.manage(Shell { engine: Engine::new(launch, storage.ok()), data_dir, save: Mutex::default(), closing: AtomicBool::default(), flushed: AtomicBool::default() });
     WebviewWindowBuilder::new(app, "splash", WebviewUrl::default()).title("STARBLITZ").inner_size(440.0, 240.0)
         .decorations(false).resizable(false).center().background_color(BACKGROUND).build()?;
     std::thread::spawn(move || {
-        if let Err(e) = start_engine(&handle) {
+        if let Err(e) = failure.map_or_else(|| start_engine(&handle), Err) {
             fatal(&handle, &e);
         }
     });

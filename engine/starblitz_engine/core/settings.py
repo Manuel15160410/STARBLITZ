@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError as PydanticValidationErro
 from ..projects.schema import GlossaryEntry, TranslationProfile
 from .errors import ValidationError
 from .database import Database
+from .storage import Storage
 from .fsutil import read_json
 
 log = logging.getLogger(__name__)
@@ -152,12 +153,12 @@ def _salvage(raw: dict) -> tuple["Settings", list[str]]:
 class SettingsStore:
     """Ajustes en la base de datos. `path` es el archivo JSON de las versiones anteriores: se importa la primera vez y no se borra."""
 
-    def __init__(self, path: Path, db: Database | None = None):
+    def __init__(self, path: Path, db: Storage | None = None):
         self._db = db or Database(path.with_suffix(".db"))
         self._lock = threading.Lock()
         try:
-            row = self._db.one("SELECT data FROM settings WHERE key = 'app'")
-            raw = json.loads(row[0]) if row else read_json(path, default={}) or {}
+            saved = self._db.read("setting", key="app")
+            raw = json.loads(saved) if saved else read_json(path, default={}) or {}
         except ValueError:  # JSON truncado o ilegible: antes impedía arrancar el motor
             log.warning("settings.json ilegible: se guarda una copia y se usan los valores por defecto")
             _backup_bad(path)
@@ -196,5 +197,4 @@ class SettingsStore:
             return self._settings
 
     def _save(self) -> None:
-        self._db.run("INSERT INTO settings (key, data) VALUES ('app', ?) ON CONFLICT (key) DO UPDATE SET data = excluded.data",
-                     (self._settings.model_dump_json(),))
+        self._db.write("put_setting", key="app", data=self._settings.model_dump_json())

@@ -8,6 +8,7 @@ from pathlib import Path
 from ..core.database import Database
 from ..core.jobs import EventBus, JobManager
 from ..core.paths import DataPaths
+from ..core.storage import AppStorage
 from ..core.settings import SettingsStore
 from ..llm.library import LLMLibrary
 from ..llm.runtime import LlamaRuntime
@@ -32,7 +33,7 @@ class Services:
 
     @classmethod
     def build(cls, paths: DataPaths, token: str, llama_dir: Path | None = None) -> "Services":
-        db = Database(paths.database)
+        db = AppStorage.from_environment() or Database(paths.database)
         settings = SettingsStore(paths.settings_file, db)
         store = ProjectStore(paths.projects, db)
         models = ModelManager(paths.models)

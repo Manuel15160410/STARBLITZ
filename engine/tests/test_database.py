@@ -135,7 +135,7 @@ def test_locked_database_is_not_treated_as_damaged(tmp_path, monkeypatch):
 
 def test_newer_data_is_refused_without_touching_it(tmp_path):
     store, _ = make_book(tmp_path)
-    store.db.run(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+    store.db._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
     store.db.close()
     with pytest.raises(AppError) as error:
         ProjectStore(tmp_path)
@@ -161,8 +161,19 @@ def test_copies_are_made_from_time_to_time_and_old_ones_removed(tmp_path):
 def test_a_failed_change_leaves_nothing_half_done(tmp_path):
     store, project = make_book(tmp_path)
     with pytest.raises(RuntimeError):
-        with store.db.transaction():
+        with store.db.batch():
             project.name = "A medias"
             store.save(project)
             raise RuntimeError
     assert store.get(project.id).name == "Obra"
+
+
+def test_rust_uses_the_same_schema_and_operations():
+    from pathlib import Path
+
+    from starblitz_engine.core import database
+    rust = (Path(__file__).resolve().parents[2] / "apps/desktop/src-tauri/src/storage.rs").read_text(encoding="utf-8")
+    assert database._SCHEMA.strip() in rust and f"SCHEMA_VERSION: i64 = {SCHEMA_VERSION};" in rust
+    enums = rust[rust.index("pub enum Read"):rust.index("pub enum OpenError")]
+    for op in [*database._READS, *database._WRITES]:
+        assert f"    {op.title().replace('_', '')}" in enums, op

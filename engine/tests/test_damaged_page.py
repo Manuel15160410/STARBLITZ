@@ -26,11 +26,11 @@ def book(tmp_path):
 
 
 def stored(store, project, i=1):
-    return store.db.one("SELECT data FROM pages WHERE id = ?", (project.page_ids[i],))[0]
+    return store.db._db.execute("SELECT data FROM pages WHERE id = ?", (project.page_ids[i],)).fetchone()[0]
 
 
 def damage(store, project, content, i=1):
-    store.db.run("UPDATE pages SET data = ? WHERE id = ?", (content, project.page_ids[i]))
+    store.db._db.execute("UPDATE pages SET data = ? WHERE id = ?", (content, project.page_ids[i]))
 
 
 @pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}', "\x00" * 64])
@@ -70,7 +70,7 @@ def test_a_missing_page_is_shown_and_can_be_deleted(book):
     import shutil
     store, project = book
     shutil.rmtree(store.page_dir(project.id, project.page_ids[1]))
-    store.db.run("DELETE FROM pages WHERE id = ?", (project.page_ids[1],))
+    store.db._db.execute("DELETE FROM pages WHERE id = ?", (project.page_ids[1],))
     page = store.pages(project)[1]
     assert page.status == "error" and "imagen" in page.error
     store.delete_page(project, page.id)
@@ -85,7 +85,7 @@ def test_reorder_works_and_does_not_rewrite_the_damaged_page(book):
     store.save(project)
     store.reorder(project, [project.page_ids[1], project.page_ids[0], project.page_ids[2]])
     store.save(project)
-    assert store.db.one("SELECT data FROM pages WHERE id = ?", (damaged,))[0] == "{roto"
+    assert store.db._db.execute("SELECT data FROM pages WHERE id = ?", (damaged,)).fetchone()[0] == "{roto"
     assert [(p.index, p.status) for p in store.pages(project)] == [(0, "error"), (1, "cleaned"), (2, "cleaned")]
 
 
