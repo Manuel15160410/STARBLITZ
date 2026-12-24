@@ -13,6 +13,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
   detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
 
+- **La traducción conserva el color de la letra original** (PC y Android) cuando el texto está sobre un fondo liso. Si el color no es
+  fiable o no se leería bien, sigue en negro o blanco. Se aplica al analizar páginas; las ya analizadas no cambian solas.
+
 ### Corregido
 
 - **Traducciones que no llegaban a la exportación** (PC y Android): si un globo conservó su original y después se tradujo a mano,

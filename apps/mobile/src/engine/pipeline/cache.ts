@@ -73,5 +73,5 @@ export function createCaches(storage: DocStorage, limits = { ocr: 400, translati
 
 /** Clave de la lectura OCR de una página: contenido de la imagen + todo lo que cambia el resultado. */
 export function analysisKey(i: { sha1: string; lang: string; direction: string; sfx: string; height: number; engine: string }): string {
-  return hashText(JSON.stringify(['analysis-v1', i.sha1, i.lang, i.direction, i.sfx, i.height, i.engine]));
+  return hashText(JSON.stringify(['analysis-v2', i.sha1, i.lang, i.direction, i.sfx, i.height, i.engine]));
 }

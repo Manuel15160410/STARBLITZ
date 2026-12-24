@@ -89,6 +89,62 @@ def text_tone(img_bgr: np.ndarray, text_mask: np.ndarray, bbox, bubble: "BubbleI
     return float(np.mean(ring))
 
 
+INK_MIN_PIXELS = 40
+INK_MIN_DISTANCE = 60    # diferencia mínima con el papel (0–255) para hablar de tinta
+INK_TOLERANCE = 60       # diferencia con el color central para contar como la misma tinta
+INK_MIN_SHARE = 0.75     # con menos, las letras tienen varios colores o contorno: no hay un color dominante
+INK_MIN_CONTRAST = 3.0   # contraste WCAG mínimo con el papel (texto grande)
+NEUTRAL_CHROMA = 40
+
+
+def _luminance(rgb) -> float:
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (v / 255 for v in rgb)]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def ink_color(pixels_bgr: np.ndarray, mask: np.ndarray, paper_bgr: np.ndarray) -> str | None:
+    """Color dominante de los trazos (#rrggbb), o ``None`` si no es fiable o no se leería sobre su papel.
+
+    Solo cuenta el núcleo del trazo (lo más alejado del papel): el borde suavizado mezcla tinta y papel y apagaría el color. El negro
+    de imprenta escaneado (pardo) y el blanco sucio se limpian. Igual que ``vision/ink.ts`` en el móvil."""
+    ink = pixels_bgr[mask > 0].astype(np.float64)
+    if len(ink) < INK_MIN_PIXELS:
+        return None
+    distance = np.abs(ink - paper_bgr).max(axis=1)
+    reach = np.sort(distance)[int(0.9 * (len(distance) - 1))]
+    if reach < INK_MIN_DISTANCE:
+        return None
+    core = ink[distance >= 0.75 * reach]
+    median = np.median(core, axis=0)
+    if float((np.abs(core - median).max(axis=1) <= INK_TOLERANCE).mean()) < INK_MIN_SHARE:
+        return None
+    b, g, r = (int(v + 0.5) for v in median)
+    if max(r, g, b) - min(r, g, b) < NEUTRAL_CHROMA:
+        if max(r, g, b) < 90:
+            r, g, b = 17, 17, 17
+        elif min(r, g, b) > 200:
+            r, g, b = 255, 255, 255
+    x, y = sorted((_luminance((r, g, b)), _luminance(paper_bgr[::-1])))
+    if (y + 0.05) / (x + 0.05) < INK_MIN_CONTRAST:
+        return None
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def original_ink(img_bgr: np.ndarray, text_mask: np.ndarray, bbox, bubble: "BubbleInfo | None", ring: np.ndarray, ring_spread: float) -> str | None:
+    """Color de la letra original del bloque. Sobre dibujo no se adivina: sin un papel liso no se sabe qué píxeles son tinta."""
+    paper = paper_stats(img_bgr, text_mask, bbox)
+    if paper is not None and paper[1] < PAPER_MAX_SPREAD:
+        background = paper[0]
+    elif bubble is not None and bubble.uniform:
+        background = np.array(bubble.fill[::-1], np.float64)
+    elif ring_spread < 12:
+        background = ring
+    else:
+        return None
+    x1, y1, x2, y2 = bbox
+    return ink_color(img_bgr[y1:y2, x1:x2], text_mask[y1:y2, x1:x2], background)
+
+
 def bubble_background(img_bgr: np.ndarray, text_mask: np.ndarray, bbox) -> tuple[np.ndarray, float]:
     """Fondo para buscar el globo: el papel entre letras si es liso; si no, el anillo alrededor del texto."""
     paper = paper_stats(img_bgr, text_mask, bbox)

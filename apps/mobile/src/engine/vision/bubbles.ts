@@ -49,7 +49,7 @@ export function textRingStats(cv: Cv, img: Mat, textMask: Mat, bbox: Box): { med
 }
 
 const PAPER_MIN_PIXELS = 30;
-const PAPER_MAX_SPREAD = 22.0;
+export const PAPER_MAX_SPREAD = 22.0;
 
 /**
  * Color del «papel» que se ve ENTRE las letras, dentro del propio bloque (port de `paper_stats`). El anillo exterior falla con

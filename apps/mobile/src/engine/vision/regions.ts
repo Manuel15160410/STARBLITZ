@@ -8,6 +8,7 @@ import { defaultStyle, newRegion } from '../core/schema';
 import { cropClone, scoped, type Cv, type Mat } from '../runtime/cv';
 import { estimateMaxChars } from '../translate/contextual';
 import { findBubbleExclusive, textRingStats, textTone, type BubbleInfo } from './bubbles';
+import { originalInk } from './ink';
 import type { Box, DetectedBlock, Poly } from './types';
 
 /** Área de un polígono (fórmula de Gauss con coordenadas enteras, como `cv2.contourArea`). */
@@ -173,6 +174,7 @@ export function makeRegion(cv: Cv, i: MakeRegionInput): Region {
   const style = defaultStyle();
   style.font = kind === 'narration' ? 'narration' : kind === 'sfx' ? 'sfx' : 'dialogue';
   if (darkBg) { style.color = '#ffffff'; style.stroke_color = '#000000'; }
+  style.color = originalInk(cv, img, mask, block.bbox, bubble, ring) ?? style.color; // el de la obra, si es fiable y legible
   if (!bubble && ring.spread >= 12) style.stroke_width = round1(Math.min(40.0, Math.max(2.0, block.lineSize * 0.12))); // legibilidad sobre dibujo (el esquema no admite más de 40)
   if (kind === 'sfx') { style.uppercase = true; style.stroke_width = Math.max(style.stroke_width, 3.0); }
   const layoutBox = layout.map(Math.trunc) as Box;

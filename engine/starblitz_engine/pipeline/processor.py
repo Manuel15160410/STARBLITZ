@@ -32,7 +32,7 @@ from ..render.inpaint import EraseTarget, Inpainter
 from ..translate.contextual import _REFUSAL, ContextualTranslator, estimate_max_chars, merge_memory
 from ..translate.plain import make_translator
 from ..translate.llm import create_client
-from ..vision.bubbles import find_bubble_exclusive, text_ring_stats, text_tone
+from ..vision.bubbles import find_bubble_exclusive, original_ink, text_ring_stats, text_tone
 from ..vision.detector import DetectedBlock, TextDetector
 from ..vision.manga_det import MangaLineDetector
 from ..vision.rtdetr import RtdetrTextDetector
@@ -441,6 +441,7 @@ class Processor:
         style = TextStyle(font={"narration": "narration", "sfx": "sfx", "thought": "dialogue"}.get(kind, "dialogue"))
         if dark_bg:
             style.color, style.stroke_color = "#ffffff", "#000000"
+        style.color = original_ink(img, mask, block.bbox, bubble, bg, spread) or style.color  # el de la obra, si es fiable y legible
         if not bubble and spread >= 12:
             style.stroke_width = _stroke_width(block.line_size)  # legibilidad sobre dibujo
         if kind == "sfx":
