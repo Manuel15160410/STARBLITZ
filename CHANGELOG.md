@@ -6,6 +6,59 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 > parte está en [docs/PRUEBAS.md](docs/PRUEBAS.md), [docs/LIMITACIONES.md](docs/LIMITACIONES.md) y
 > [docs/PRUEBAS-HARDWARE.md](docs/PRUEBAS-HARDWARE.md).
 
+## [Sin publicar]
+
+### Añadido
+
+- **Medición de un capítulo real en Windows** (`scripts/Medir-Capitulo-Windows.bat`, [guía](docs/MEDICION-CAPITULO.md)): compara los tres
+  detectores, Hy-MT3 1.8B frente a 7B y Vulkan frente a CUDA sobre los mismos textos, y genera una revisión humana a ciegas.
+
+- **Actualizador nuevo** (app con Tauri): canales Estable, Beta y Desarrollo, firma del manifiesto y del instalador, descarga que se reanuda e
+  instalación automática opcional. Si la versión nueva no arranca, vuelve la anterior con sus datos. Necesita la clave de firma del titular.
+- **Trabajos interrumpidos** (app con Tauri): lo que falló o quedó a medias al cerrar aparece en Inicio con su motivo y un botón para reintentarlo.
+- **Cola de trabajos, descargas y servidor de modelos en Rust** (app con Tauri). El motor Python solo ejecuta los pasos de IA.
+- **Base de datos SQLite en escritorio** (`starblitz.db`), gestionada por la app en Rust: series, proyectos, páginas, ejecuciones y ajustes. Los proyectos existentes se importan
+  solos la primera vez y sus archivos se conservan. Hace copias periódicas y, si la base se daña, recupera la última y avisa.
+- **Nueva capa de escritorio con Tauri y Rust** (`apps/desktop/src-tauri`), con instalador propio. Aún no es la versión que se distribuye: falta el
+  actualizador. Estado del plan completo en `docs/PLAN.md`.
+- **Una página dañada ya no impide abrir su proyecto** (PC y Android): se muestra con su error, se rescatan los textos sanos y puede
+  rehacerse o eliminarse. Antes de rehacerla se guarda copia de sus datos dañados.
+- **Negrita por palabra** (PC y Android): si el original destaca una palabra en negrita (alfabeto latino), la traducción destaca su
+  equivalente. En el editor puedes elegir qué palabras se destacan. Con una negrita que ni el glosario ni los nombres resuelven se hace una
+  petición breve más al modelo local por página. Las páginas ya analizadas necesitan analizarse de nuevo.
+- **Series** (PC y Android): los capítulos de una misma obra comparten personajes y glosario. Un capítulo nuevo empieza con todo lo
+  aprendido y un cambio se aplica en los demás. Los proyectos existentes no cambian hasta que los añadas a una serie.
+- Con modelos Hy-MT, las fichas de personaje que se envían al modelo son primero las de quienes se nombran en la página (antes, siempre
+  las 6 primeras de la lista).
+- **La traducción conserva el color de la letra original** (PC y Android) cuando el texto está sobre un fondo liso. Si el color no es
+  fiable o no se leería bien, sigue en negro o blanco. Se aplica al analizar páginas; las ya analizadas no cambian solas.
+
+- **Tipografía parecida a la original** (PC y Android, textos en alfabeto latino): se miden el grosor, la inclinación y la anchura de la
+  letra y se elige la más parecida de las incluidas, con negrita o cursiva si corresponde. Si la habitual es casi igual, se mantiene.
+  Si un texto no cabe en negrita, se rotula sin ella.
+
+### Corregido
+
+- **Traducciones que no llegaban a la exportación** (PC y Android): si un globo conservó su original y después se tradujo a mano,
+  la traducción no se veía ni se exportaba, sin aviso. Ahora el editor lo avisa y la exportación reconstruye antes esas páginas.
+  Al retraducir o releer uno de esos globos, la traducción ya no se dibuja encima del original.
+- **Un proyecto o una página dañados ya no ocultan toda la biblioteca** (PC): el resto de proyectos sigue visible.
+- **Actualizador**: el SHA-256 se comprueba también al reutilizar un instalador ya descargado y justo antes de ejecutarlo (antes
+  bastaba con que coincidieran nombre y tamaño), y un corte de red ya no borra lo descargado.
+
+- **Español menos literal** (PC y Android): la instrucción de estilo del perfil («Natural», «Coloquial»…) se perdía cuando se enviaba
+  contexto de la página anterior o de los personajes, es decir, en casi todas las páginas. Ahora se envían las dos. Falta medir el
+  efecto con modelos reales.
+
+### Seguridad
+
+- Capacitor (`android`, `core`, `cli`) 7.4.3 → 7.6.11: corrige el aviso crítico
+  [GHSA-rvm3-566m-v7fv](https://github.com/advisories/GHSA-rvm3-566m-v7fv).
+
+### Documentación
+
+- ROADMAP, LIMITACIONES y MODELOS reflejan las Releases publicadas y las mediciones existentes.
+
 ## [0.0.2] — 2026-12-14 · pre-release
 
 **Pre-release de la fase de pruebas**: los binarios de esta Release (`STARBLITZ-Setup-0.0.2.exe`,

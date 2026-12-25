@@ -23,6 +23,7 @@ import { effectiveLang } from '../core/schema';
 import { hashText, type DocCache } from '../pipeline/cache';
 import { REVIEW_FLAGS, clean, effectiveGlossary, isRefusal, type PageTranslation, type PageTranslator, type TranslateOptions, type TranslatorOptions } from './contextual';
 import type { ChatMessage, LLMClient } from './llm';
+import { applyEmphasis } from './emphasis';
 import * as quality from './quality';
 
 export type MtFamily = 'hymt' | 'generic';
@@ -103,6 +104,13 @@ const LEADING_NUMBER = /^\s*\[1\][\s.:]*/;
 /** Idioma destino de la plantilla oficial, con variante (sin variante conocida: «Spanish»). */
 const hymtTarget = (variant: string | undefined): string => HYMT_TARGET_LANG[variant ?? ''] ?? 'Spanish';
 
+/** Primero los personajes nombrados en la página: el fondo solo admite unas pocas fichas y una serie puede tener muchos. */
+export function prioritizeCharacters<T extends { source: string }>(characters: T[], texts: string[]): T[] {
+  const page = texts.join('\n').toLowerCase();
+  const named = (c: T) => !!c.source.trim() && page.includes(c.source.trim().toLowerCase());
+  return [...characters.filter(named), ...characters.filter((c) => !named(c))];
+}
+
 /** Fondo de la plantilla «Background Information»: últimos diálogos traducidos y una línea por personaje con ficha. */
 function hymtBackground(history: Pair[], characters: CharacterBrief[]): string {
   const lines = history.slice(0, 4).filter((h) => h.source.trim() && h.target.trim()).map((h) => `${h.source} → ${h.target}`);
@@ -127,8 +135,10 @@ function hymtPrompt(i: PlainInput): string {
   const style = HYMT_STYLE[i.profile ?? ''];
   let body: string;
   if (background) {
+    // El estilo se añade con su frase oficial: si el fondo lo sustituye, casi todas las páginas pierden «natural and idiomatic».
+    const note = style ? ` Note that the translation style must strictly conform to [${style}].` : '';
     body = `*[Background Information]*\n${background}\n\nPlease translate the following text into ${target}, `
-      + 'taking the provided background information into consideration.\n\n[Source Text]\n' + source;
+      + `taking the provided background information into consideration.${note}\n\n[Source Text]\n${source}`;
   } else if (style) {
     body = `Please translate the following text into ${target}. Note that the translation style must strictly conform to [${style}]:\n\n${source}`;
   } else if (i.glossary.length) {
@@ -224,7 +234,7 @@ export class PlainTranslator implements PageTranslator {
     const history = this.history(o.prevPage);
     const base = {
       lang, glossary, history, variant: project.target_variant,
-      profile: project.translation_profile ?? '', characters: project.characters ?? [],
+      profile: project.translation_profile ?? '', characters: prioritizeCharacters(project.characters ?? [], texts),
     };
 
     let outs: string[] = [];
@@ -249,6 +259,13 @@ export class PlainTranslator implements PageTranslator {
     }
 
     const updated: Region[] = targets.map((r, k) => this.toRegion(r, outs[k] ?? '', fromFallback.has(k), project.target_variant));
+    // Estos modelos solo traducen: se traduce lo destacado y se busca en la traducción del texto completo.
+    await applyEmphasis(updated, [...effectiveGlossary(project, this.s.dictionary ?? []), ...project.characters], async (items) => {
+      const flat = items.flatMap((it) => it.phrases);
+      const answers = await this.ask({ ...base, texts: flat, batch: flat.length > 1 }, o.signal);
+      let k = 0;
+      return items.map((it) => it.phrases.map(() => answers[k++] ?? ''));
+    });
     return { updated, summary: '', newTerms: [], characters: [], reviewed: 0 };
   }
 

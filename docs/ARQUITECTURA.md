@@ -79,7 +79,7 @@ modelos, maquetación y exportación (`apps/shared`). Ninguno depende del otro: 
 
 ## Formato de proyecto
 
-Escritorio: `projects/<id>/project.json` + `pages/<id>/{original.*, thumb.webp, mask.png, clean.png, page.json}` con
+Escritorio: datos en `starblitz.db` (SQLite, `core/database.py`) e imágenes en `projects/<id>/pages/<id>/{original.*, thumb.webp, mask.png, clean.png}` con
 escritura atómica. Móvil: mismos documentos en IndexedDB y las imágenes en la carpeta privada de la app. Esquema en
 `engine/starblitz_engine/projects/schema.py` y `apps/shared/src/types.ts` (idénticos). Los proyectos antiguos sin
 `translation_profile` se cargan como «Natural».

@@ -240,8 +240,7 @@ def main() -> int:
     pages = project.get("pages") or []
     result["run"] = call("GET", f"/api/projects/{pid}/run")
     # Cifras del trabajo: textos en revisión, reparaciones, JSON inválido / rescatado / recuperado / perdido, reformulados…
-    stored = data / "projects" / pid / "project.json"  # la API no expone `last_job`: se lee del proyecto guardado
-    result["job_stats"] = project.get("last_job") or (json.loads(stored.read_text(encoding="utf-8")).get("last_job") if stored.exists() else {}) or {}
+    result["job_stats"] = project["project"].get("last_job") or {}
     rows = []
     img_dir = out / "img"
     img_dir.mkdir(parents=True, exist_ok=True)

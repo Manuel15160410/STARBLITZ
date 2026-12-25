@@ -76,6 +76,12 @@ describe('ediciones del usuario durante el procesado (paridad con Python)', () =
     expect(merged.map((r) => r.translation)).toEqual(['Hola', 'TEXTO DEL USUARIO']);
   });
 
+  it('retraducir recuerda que el original sigue dibujado en la imagen limpia', () => {
+    const kept = region('a', [0, 0, 10, 10], { flags: ['original_kept', 'untranslated'] });
+    const [merged] = mergeUnchanged([kept], [{ ...kept, translation: 'Hola', status: 'translated', flags: ['idiom'] }], snapshotRegions([kept]));
+    expect(merged).toMatchObject({ translation: 'Hola', flags: ['idiom', 'original_kept'] });
+  });
+
   it('volver a analizar conserva lo revisado aunque el detector no lo encuentre', () => {
     const manual = region('manual', [400, 400, 500, 450], { translation: 'A mano', status: 'approved', erase: false });
     const moved = region('old', [10, 10, 110, 60], { source_text: 'OK!', translation: '¡Vale!', status: 'edited', render: false });

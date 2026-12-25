@@ -76,7 +76,7 @@ Dependencias y pruebas: [COMPILAR](COMPILAR.md) y [CONTRIBUTING](../CONTRIBUTING
 
 ## Formato de proyecto
 
-`projects/<id>/project.json` y `pages/<id>/{original.*, thumb.webp, mask.png, clean.png, page.json}` con escritura
+Datos en `starblitz.db` (SQLite) e imágenes en `projects/<id>/pages/<id>/{original.*, thumb.webp, mask.png, clean.png}` con escritura
 atómica. Esquema en `engine/starblitz_engine/projects/schema.py` y `apps/shared/src/types.ts` (idénticos).
 
 ## Seguridad y privacidad

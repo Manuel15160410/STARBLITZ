@@ -49,6 +49,8 @@ export interface Region {
   ocr_confidence: number;
   ocr_engine: string;
   ocr_fix: string;
+  emphasis_source?: string[]; // palabras en negrita del original
+  emphasis?: string[]; // palabras de la traducción que van en negrita (minúsculas y sin signos)
   translation: string;
   speaker: string;
   emotion: string;
@@ -117,10 +119,19 @@ export interface Project {
   synopsis: string;
   style_notes: string;
   page_ids: string[];
+  series_id?: string; // serie a la que pertenece («» o ausente = ninguna); con serie, personajes y glosario son los de la serie
   characters: Character[];
   glossary: GlossaryEntry[];
   cover_page_id: string | null;
   last_job: Record<string, unknown> | null;
+}
+
+export interface SeriesSummary {
+  id: string;
+  name: string;
+  project_count: number;
+  characters: number;
+  glossary: number;
 }
 
 export interface ProjectSummary {
@@ -139,6 +150,8 @@ export interface ProjectSummary {
   approved_pages: number;
   cleaned_pages: number;
   last_job: Record<string, unknown> | null;
+  series_id: string;
+  series_name: string;
 }
 
 export interface ProjectBundle {
@@ -205,6 +218,8 @@ export interface Job {
   finished: number | null;
   eta_s: number | null;
   pausable: boolean;
+  /** Falló o se canceló y se puede volver a lanzar con lo mismo (solo escritorio). */
+  retryable?: boolean;
   detail: { pages_total?: number; pages_done?: number; pages_error?: number; pages_pending?: number;
     current_page?: string | null; stage?: string };
 }
@@ -409,6 +424,8 @@ export interface SystemInfo {
     onnx_providers: string[];
     best_gpu: GPUInfo | null;
   };
+  /** Aviso para la persona al arrancar (p. ej. se recuperó una base de datos dañada); solo en escritorio. */
+  notice?: string;
   device: DeviceCaps;
   profile: { id: Tier; label: string; auto: boolean };
   llm: LLMSummary;

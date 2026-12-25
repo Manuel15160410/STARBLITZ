@@ -32,10 +32,12 @@ from ..render.inpaint import EraseTarget, Inpainter
 from ..translate.contextual import _REFUSAL, ContextualTranslator, estimate_max_chars, merge_memory
 from ..translate.plain import make_translator
 from ..translate.llm import create_client
-from ..vision.bubbles import find_bubble_exclusive, text_ring_stats, text_tone
+from ..vision.bubbles import find_bubble_exclusive, ink_strokes, original_ink, text_ring_stats, text_tone
 from ..vision.detector import DetectedBlock, TextDetector
 from ..vision.manga_det import MangaLineDetector
 from ..vision.rtdetr import RtdetrTextDetector
+from ..vision.emphasis import emphasized_words
+from ..vision.lettering import match_lettering
 from ..vision.langid import direction_for, guess_from_blocks, guess_from_text
 from ..vision.layout import detect_panels, reading_order
 from ..vision.ocr.base import OCREngine, mark_ocr_suspect
@@ -340,7 +342,11 @@ class Processor:
         best: tuple[int, np.ndarray, list[DetectedBlock]] | None = None
         for pid in ids[:LANG_SAMPLE_PAGES]:
             ctx.check()
-            img = read_bgr(self.store.original_path(project.id, self.store.get_page(project.id, pid)))
+            try:
+                img = read_bgr(self.store.original_path(project.id, self.store.get_page(project.id, pid)))
+            except Exception as exc:  # noqa: BLE001 — una imagen dañada se avisa al analizar su página; aquí basta con las demás
+                log.warning("No se pudo leer una página para detectar el idioma: %s", type(exc).__name__)
+                continue
             found, mask = detector.detect(img)
             blocks += found
             if found and (best is None or len(found) > best[0]):
@@ -441,6 +447,16 @@ class Processor:
         style = TextStyle(font={"narration": "narration", "sfx": "sfx", "thought": "dialogue"}.get(kind, "dialogue"))
         if dark_bg:
             style.color, style.stroke_color = "#ffffff", "#000000"
+        style.color = original_ink(img, mask, block.bbox, bubble, bg, spread) or style.color  # el de la obra, si es fiable y legible
+        emphasis: list[str] = []
+        if kind != "sfx":  # la tipografía más parecida a la original (grosor, inclinación y anchura), si se puede medir
+            strokes = ink_strokes(img, mask, block.bbox, bubble, bg, spread)
+            face = match_lettering(strokes, text, block.vertical, style.font)
+            if face:
+                style.font, style.bold, style.italic = face["font"], face["bold"], face["italic"]
+            emphasis = emphasized_words(strokes, text, block.vertical)
+            if emphasis:
+                style.bold = False  # la negrita es de unas palabras, no de todo el texto
         if not bubble and spread >= 12:
             style.stroke_width = _stroke_width(block.line_size)  # legibilidad sobre dibujo
         if kind == "sfx":
@@ -450,6 +466,7 @@ class Processor:
         return Region(
             id=region_id or new_id("r"), order=order, kind=kind, bbox=block.bbox,
             lines=[p.astype(int).tolist() for p in block.lines], vertical=block.vertical, line_size=round(block.line_size, 1),
+            emphasis_source=emphasis,
             bubble=Bubble(polygon=bubble.polygon, bbox=bubble.bbox, fill=bubble.fill, uniform=bubble.uniform) if bubble else None,
             layout_box=tuple(int(v) for v in layout), source_text=text, ocr_confidence=round(conf, 3), ocr_engine=engine,
             max_chars=estimate_max_chars(layout, block.line_size, page.height, bubble is not None),
@@ -483,6 +500,7 @@ class Processor:
             # La relectura también se marca: la persona merece saber que la lectura es dudosa.
             region.flags, region.note = mark_ocr_suspect([], region.note, ocr.text, ocr.confidence)
             if existing:
+                _carry_original_kept(existing, region)
                 region.style, region.erase, region.render = existing.style, existing.erase, existing.render
                 page.regions = [region if r.id == existing.id else r for r in page.regions]
             else:
@@ -689,6 +707,7 @@ def _keep_reviewed(regions: list[Region], keep: list[Region]) -> list[Region]:
                 matched.add(old.id)
                 r.translation, r.status, r.style, r.speaker = old.translation, old.status, old.style, old.speaker
                 r.source_text, r.erase, r.render, r.layout_box = old.source_text, old.erase, old.render, old.layout_box
+                r.emphasis = old.emphasis
                 break
     out = regions + [old for old in keep if old.id not in matched]
     for i, r in enumerate(out):
@@ -705,7 +724,15 @@ def _merge_unchanged(current: list[Region], updated: list[Region], seen: dict[st
     """Aplica las regiones traducidas solo donde la región guardada sigue igual que al empezar: una edición del usuario
     hecha durante la traducción (texto, estado aprobado, estilo…) gana a la del modelo en vez de perderse."""
     by_id = {r.id: r for r in updated}
-    return [by_id[r.id] if r.id in by_id and seen.get(r.id) == r.model_dump() else r for r in current]
+    return [_carry_original_kept(r, by_id[r.id]) if r.id in by_id and seen.get(r.id) == r.model_dump() else r for r in current]
+
+
+def _carry_original_kept(old: Region, new: Region) -> Region:
+    """La marca describe la imagen limpia, no el texto: solo la quita una reconstrucción. Si se perdía al retraducir o releer,
+    la traducción se dibujaba encima del original, que sigue ahí."""
+    if "original_kept" in old.flags:
+        new.flags = sorted({*new.flags, "original_kept"})
+    return new
 
 
 def _iou(a, b) -> float:

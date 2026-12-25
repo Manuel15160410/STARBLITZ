@@ -11,7 +11,7 @@ import {
 } from '@starblitz/shared';
 import type {
   BBox, DeepPartial, DeviceCaps, HFRepoInfo, HFSearchResult, InstalledModel, Job, LLMOverview, LLMSummary, ModelsInfo, Page, ProcessStage, Project,
-  ProjectBundle, ProjectSummary, QueueEntry, Region, RunInfo, RuntimeStatus, Settings, SystemInfo,
+  ProjectBundle, ProjectSummary, SeriesSummary, QueueEntry, Region, RunInfo, RuntimeStatus, Settings, SystemInfo,
 } from '@starblitz/shared';
 import { AppError, NotFoundError, ValidationError } from '../core/errors';
 import { EventBus, type EngineEvent } from '../core/events';
@@ -77,7 +77,7 @@ export interface StorageInfo {
 const IMAGE_KINDS: ImageKind[] = ['original', 'clean', 'thumb', 'cthumb', 'mask'];
 const STAGE_SET = new Set<string>(STAGES);
 
-export interface ProjectCreateInput { name: string; source_lang?: string; target_variant?: string; reading_direction?: string; synopsis?: string; honorifics?: string; translation_profile?: string }
+export interface ProjectCreateInput { name: string; source_lang?: string; target_variant?: string; reading_direction?: string; synopsis?: string; honorifics?: string; translation_profile?: string; series_id?: string }
 
 /** Perfil de traducción conocido; si no, error claro (nunca se guarda un valor desconocido). */
 function validProfile(value: unknown): Project['translation_profile'] {
@@ -304,6 +304,11 @@ export class LocalEngine {
     return { model: translator.model, translation: r.translation, confidence: r.confidence, flags: r.flags, note: r.note };
   }
 
+  // -- series ------------------------------------------------------------------------------------------------
+  series(): Promise<SeriesSummary[]> { return this.store.listSeries(); }
+  async createSeries(name: string): Promise<{ id: string; name: string }> { const s = await this.store.createSeries(name); return { id: s.id, name: s.name }; }
+  async deleteSeries(id: string) { await this.store.deleteSeries(id); return { ok: true }; }
+
   // -- proyectos --------------------------------------------------------------------------------------------
   projects(): Promise<ProjectSummary[]> { return this.store.list(); }
 
@@ -316,12 +321,14 @@ export class LocalEngine {
     const direction = data.reading_direction as Project['reading_direction'] | undefined;
     if (direction && !['rtl', 'ltr'].includes(direction)) throw new ValidationError('invalid_direction', 'Dirección de lectura no válida.');
     const honorifics = (data.honorifics ?? s.translation.honorifics) as Project['honorifics'];
+    if (data.series_id) await this.store.requireSeries(data.series_id);
     const project = newProject({
       id: await this.store.newProjectId(), name: data.name, source_lang: lang, target_variant: variant,
       reading_direction: direction ?? directionFor(lang === AUTO_LANG ? 'ja' : lang), direction_auto: !direction && lang === AUTO_LANG,
       honorifics: honorifics === 'keep' ? 'keep' : 'adapt', sfx: s.translation.sfx, synopsis: data.synopsis ?? '',
       translation_profile: validProfile(data.translation_profile ?? s.translation.profile),
     });
+    project.series_id = data.series_id ?? '';
     return this.store.create(project);
   }
 
@@ -333,7 +340,11 @@ export class LocalEngine {
   async updateProject(id: string, patch: Partial<Project>): Promise<Project> {
     return this.store.mutate(id, async () => {
       const project = await this.store.get(id);
-      const data: Project = { ...project };
+      const data: Project = this.store.carrySeries(project, { ...project });
+      if (patch.series_id !== undefined) {
+        if (patch.series_id) await this.store.requireSeries(patch.series_id);
+        data.series_id = patch.series_id;
+      }
       if (patch.name !== undefined) data.name = validateName(patch.name);
       if (patch.target_variant !== undefined) {
         if (!['es-419', 'es-ES'].includes(patch.target_variant)) throw new ValidationError('invalid_variant', 'Variante de español no admitida.');
@@ -388,7 +399,7 @@ export class LocalEngine {
       const report = await this.store.mutate(projectId, async () => {
         const project = await this.store.get(projectId);
         try {
-          const existing = (await this.store.pages(project)).map((p) => ({ id: p.id, sha1: p.sha1, dhash: p.dhash }));
+          const existing = (await this.store.pages(project)).filter((p) => p.sha1).map((p) => ({ id: p.id, sha1: p.sha1, dhash: p.dhash }));
           return await ingest(
             files.map((f) => ({ name: f.name.split(/[\\/]/).pop() || 'archivo', source: blobSource(f.blob) })), existing, limit - project.page_ids.length,
             {

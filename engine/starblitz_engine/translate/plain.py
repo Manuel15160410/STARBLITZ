@@ -24,6 +24,7 @@ from ..core.errors import CancelledError, LLMUnavailableError
 from ..core.settings import TranslationSettings
 from ..projects.schema import Character, Page, Project, Region
 from . import quality
+from .emphasis import apply_emphasis
 from .contextual import _REFUSAL, REVIEW_FLAGS, PageTranslation, _clean, effective_glossary
 from .llm import ChatMessage, LLMClient
 
@@ -108,6 +109,12 @@ def _hymt_target(variant: str) -> str:
     return HYMT_TARGET_LANG.get(variant or "", "Spanish")
 
 
+def prioritize_characters(characters: Sequence[Character], texts: list[str]) -> list[Character]:
+    """Primero los personajes nombrados en la página: el fondo solo admite unas pocas fichas y una serie puede tener muchos."""
+    page = "\n".join(texts).lower()
+    return sorted(characters, key=lambda c: not (c.source.strip() and c.source.strip().lower() in page))
+
+
 def _hymt_background(history: list[Pair], characters: Sequence[Character]) -> str:
     """Fondo de la plantilla «Background Information»: los últimos diálogos ya traducidos y una línea por personaje con ficha (género
     conocido o forma de hablar definida). Solo se incluye lo que exista: nunca se inventa nada."""
@@ -136,8 +143,10 @@ def _hymt_prompt(*, texts: list[str], glossary: list[Pair], history: list[Pair],
     background = _hymt_background(history, characters)
     style = HYMT_STYLE.get(profile or "")
     if background:
+        # El estilo se añade con su frase oficial: si el fondo lo sustituye, casi todas las páginas pierden «natural and idiomatic».
+        note = f" Note that the translation style must strictly conform to [{style}]." if style else ""
         body = (f"*[Background Information]*\n{background}\n\nPlease translate the following text into {target}, "
-                f"taking the provided background information into consideration.\n\n[Source Text]\n{source}")
+                f"taking the provided background information into consideration.{note}\n\n[Source Text]\n{source}")
     elif style:
         body = (f"Please translate the following text into {target}. Note that the translation style must strictly "
                 f"conform to [{style}]:\n\n{source}")
@@ -222,7 +231,7 @@ class PlainTranslator:
         glossary = self._relevant_glossary(project, texts, prev_page)
         history = self._history(prev_page)
         common = {"lang": lang, "glossary": glossary, "history": history, "variant": project.target_variant,
-                  "profile": getattr(project, "translation_profile", "") or "", "characters": list(project.characters),
+                  "profile": getattr(project, "translation_profile", "") or "", "characters": prioritize_characters(project.characters, texts),
                   "cancel": cancel}
         try:
             outs = self._ask(texts=texts, batch=len(texts) > 1, **common)
@@ -242,8 +251,17 @@ class PlainTranslator:
             except Exception:  # noqa: BLE001
                 outs[k] = ""
             retried.add(k)
-        return PageTranslation(updated=[self._to_region(r, outs[k], k in retried, project.target_variant)
-                                        for k, r in enumerate(targets)], summary="")
+        updated = [self._to_region(r, outs[k], k in retried, project.target_variant) for k, r in enumerate(targets)]
+
+        def ask(items: list[tuple[Region, list[str]]]) -> list[list[str]]:
+            # Estos modelos solo traducen: se traduce lo destacado y se busca en la traducción del texto completo.
+            flat = [p for _r, phrases in items for p in phrases]
+            answers = iter(self._ask(texts=flat, batch=len(flat) > 1, **common))
+            return [[next(answers, "") for _ in phrases] for _r, phrases in items]
+
+        terms = [(g.source, g.target) for g in effective_glossary(project, self.s.dictionary)]
+        apply_emphasis(updated, terms + [(c.source, c.target) for c in project.characters], ask)
+        return PageTranslation(updated=updated, summary="")
 
     def _to_region(self, r: Region, out: str, retried: bool, variant: str) -> Region:
         region = r.model_copy(deep=True)

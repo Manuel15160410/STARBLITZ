@@ -2,9 +2,11 @@ import {
   CheckCheck, ChevronLeft, ChevronRight, Columns2, Download, Eye, Image as ImageIcon, Languages, Maximize, MousePointer2, Redo2,
   RefreshCw, Sparkles, SquarePlus, Undo2, ZoomIn, ZoomOut,
 } from 'lucide-react';
+import { needsReclean } from '@starblitz/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '../components/Chrome';
 import { ExportDialog } from '../components/ExportDialog';
+import { recleanPage } from '../reclean';
 import { navigate } from '../router';
 import { client, reportError, useApp } from '../store';
 import { useProjectBundle } from '../views/ProjectView';
@@ -87,17 +89,13 @@ export function EditorView({ projectId, pageId }: { projectId?: string; pageId?:
   }
   if (!bundle || !ed.project) return <div className="page center"><div className="spinner" /></div>;
 
-  const stale = page ? !!ed.staleClean[page.id] : false;
+  const hiddenTranslations = page ? needsReclean(page) : false; // hay traducción, pero el original sigue dibujado
+  const stale = hiddenTranslations || (page ? !!ed.staleClean[page.id] : false);
   const reclean = async () => {
     if (!page || !ed.project) return;
     setBusy('clean');
     try {
-      await flushPending();
-      const job = await client().cleanPage(ed.project.id, page.id);
-      const done = await client().waitJob(job.id, undefined, 500);
-      if (done.status !== 'done') throw new Error(done.error || 'No se pudo reconstruir.');
-      ed.replacePage(await client().page(ed.project.id, page.id));
-      ed.markClean(page.id, false);
+      await recleanPage(ed.project.id, page.id);
     } catch (e) { reportError(e, 'No se pudo reconstruir la página'); }
     setBusy('');
   };
@@ -158,7 +156,11 @@ export function EditorView({ projectId, pageId }: { projectId?: string; pageId?:
           <button className="btn btn-sm" onClick={() => setExporting(true)}><Download />Exportar</button>
         </div>
       </div>
-      {stale && <div className="stale-banner">Has cambiado qué texto se borra. Pulsa «Reconstruir» para actualizar la imagen limpia.</div>}
+      {stale && <div className="stale-banner" role="status">
+        {hiddenTranslations
+          ? 'Hay textos traducidos cuyo original sigue en la imagen: por eso aún no se ven. Pulsa «Reconstruir» para mostrarlos (al exportar se hace solo).'
+          : 'Has cambiado qué texto se borra. Pulsa «Reconstruir» para actualizar la imagen limpia.'}
+      </div>}
       <div className="editor-body">
         <PageStrip />
         <div className="stage-col">

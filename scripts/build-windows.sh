@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Compila STARBLITZ Desktop para Windows x64 como aplicación portátil autocontenida:
-#   Electron + interfaz + motor Python embebido (python-build-standalone) + dependencias.
+#   capa de escritorio (Electron o Tauri) + interfaz + motor Python embebido (python-build-standalone) + dependencias.
 # Funciona en Linux, WSL o GitHub Actions (también en Git Bash de Windows con Node y Python).
 #
 # Variables opcionales:
 #   OUT=dist/STARBLITZ-win-x64   carpeta de salida
 #   PORTABLE=1                   guarda los datos junto al ejecutable (carpeta data/)
 #   SKIP_UI_BUILD=1              usa la interfaz ya compilada en apps/desktop/dist
+#   TAURI_EXE=ruta/starblitz-desktop.exe   usa la capa de Tauri ya compilada en Windows (sin ella, Electron)
 #   ZIP=1                        crea también STARBLITZ-win-x64.zip
 set -euo pipefail
 
@@ -23,6 +24,8 @@ LLAMA_TAG="b12017"
 LLAMA_URL="https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_TAG}/llama-${LLAMA_TAG}-bin-win-vulkan-x64.zip"
 LLAMA_SHA256="e3d43788fed7b2e5983320975cb21d91fbc2579698a497f0f8cecbe9c029312b"
 PIP="${PIP:-python3 -m pip}"
+TAURI_EXE="${TAURI_EXE:-}"
+[ -z "$TAURI_EXE" ] || [ -s "$TAURI_EXE" ] || { echo "No existe TAURI_EXE: $TAURI_EXE"; exit 1; }
 # SHA-256 oficiales: Electron (SHASUMS256.txt de su Release) y python-build-standalone (SHA256SUMS de su Release).
 # Al subir de versión hay que actualizar el hash: si falta, la compilación se detiene en vez de empaquetar algo sin comprobar.
 PY_SHA256="0d422a1439ec308e03f47df551bc30f5994727c456e414b026d202bcda9b7c1c"
@@ -45,11 +48,18 @@ mkdir -p "$CACHE"
 
 if [ "${SKIP_UI_BUILD:-0}" != "1" ]; then
   step "Compilando interfaz y proceso principal"
-  (cd "$ROOT/apps/desktop" && npx vite build && node electron/build.mjs)
+  (cd "$ROOT/apps/desktop" && npx vite build)
+  [ -n "$TAURI_EXE" ] || (cd "$ROOT/apps/desktop" && node electron/build.mjs)
 fi
 [ -f "$ROOT/apps/desktop/dist/index.html" ] || { echo "Falta apps/desktop/dist (compila la interfaz)"; exit 1; }
-[ -f "$ROOT/apps/desktop/dist-electron/main.cjs" ] || { echo "Falta dist-electron (node electron/build.mjs)"; exit 1; }
+[ -n "$TAURI_EXE" ] || [ -f "$ROOT/apps/desktop/dist-electron/main.cjs" ] || { echo "Falta dist-electron (node electron/build.mjs)"; exit 1; }
 
+if [ -n "$TAURI_EXE" ]; then
+step "Capa de escritorio de Tauri"
+rm -rf "$OUT"
+mkdir -p "$OUT/resources"
+cp "$TAURI_EXE" "$OUT/STARBLITZ.exe"
+else
 step "Electron ${ELECTRON_VERSION} (win32-x64)"
 fetch "$ELECTRON_URL" "$CACHE/electron-${ELECTRON_VERSION}-win32-x64.zip" "$ELECTRON_SHA256"
 rm -rf "$OUT"
@@ -65,6 +75,7 @@ cp -r "$ROOT/apps/desktop/dist-electron" "$APP/"
 node -e "
 const p=require('$ROOT/apps/desktop/package.json');
 require('fs').writeFileSync('$APP/package.json', JSON.stringify({name:'starblitz',productName:'STARBLITZ',version:p.version,description:p.description,main:'dist-electron/main.cjs',author:p.author},null,1));"
+fi
 cp -r "$ROOT/apps/desktop/dist" "$OUT/resources/ui"
 
 step "Python ${PY_VERSION} embebido"
@@ -99,12 +110,14 @@ unzip -q -o "$CACHE/llama-${LLAMA_TAG}-win-vulkan-x64.zip" -d "$LLAMA_OUT"
   && find . -maxdepth 1 -type f -name 'llama-*-impl.dll' ! -name 'llama-server-impl.dll' -delete )
 [ -f "$LLAMA_OUT/llama-server.exe" ] || { echo "Falta llama-server.exe en el paquete de llama.cpp"; exit 1; }
 
+if [ -z "$TAURI_EXE" ]; then  # el de Tauri ya los lleva de la compilación
 step "Icono y datos de versión del ejecutable"
 if ! node -e "require.resolve('resedit')" 2>/dev/null; then
   mkdir -p "$CACHE/tools" && (cd "$CACHE/tools" && npm install --silent --no-audit --no-fund resedit@2.0.3 pe-library@1.0.1 >/dev/null)
   export SB_TOOLS="$CACHE/tools/node_modules"
 fi
 node "$ROOT/scripts/set-exe-icon.mjs" "$OUT/STARBLITZ.exe" "$ROOT/brand/starblitz.ico" "$APP_VERSION"
+fi
 
 cp "$ROOT/LICENSE" "$OUT/LICENSE.txt" 2>/dev/null || true
 cp "$ROOT/docs/LICENCIAS-TERCEROS.md" "$OUT/LICENCIAS-TERCEROS.md" 2>/dev/null || true

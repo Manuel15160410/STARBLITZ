@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "notes": "Prueba",
+  "pub_date": "2026-12-24T00:00:00Z",
+  "critical": true,
+  "size": 21,
+  "sha256": "0165211295945a0d20b8e41619b7de16cf57b8ed54b843fa05b241ed54f3af63",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://example.invalid/s.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNUWFlPYVMrTGlqT0Fpak9vVWZjaFp1QnhiRHIyQUhBUkdBci9nY1k5ZEhCWFRXNHdkT21jRjVlSDJZcEZ0bHYzYWZmVTBWdE9Cc2RuZTZKOEhRVXR4UmYxR1l4ZHc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTU2NzUxCWZpbGU6c2V0dXAuZXhlCXZlcnNpb246Mi4wLjAKUnZjOWpEKzJaUTFicFR0NVpqQlZ1K05sWFhrdzE2MlV6N281VmpUWGgyNW9NOGFjOGx3eHBkTzIrTWovOUxOMGoxMjB4UXc4UWc2WXphV2U3VDdDQ0E9PQo="
+    }
+  }
+}

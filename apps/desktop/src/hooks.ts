@@ -66,6 +66,6 @@ export function useUpdater() {
     check: () => bridge?.updater?.check() ?? Promise.resolve(null),
     install: () => bridge?.updater?.install() ?? Promise.resolve(null),
     postpone: () => bridge?.updater?.postpone() ?? Promise.resolve(null),
-    saveSettings: (patch: { channel?: UpdateChannel; autoCheck?: boolean }) => bridge?.updater?.setSettings(patch) ?? Promise.resolve(null),
+    saveSettings: (patch: { channel?: UpdateChannel; autoCheck?: boolean; autoInstall?: boolean }) => bridge?.updater?.setSettings(patch) ?? Promise.resolve(null),
   };
 }

@@ -1,4 +1,4 @@
-"""Estado persistente de una ejecución de proyecto completo (``projects/<id>/run.json``).
+"""Estado persistente de una ejecución de proyecto completo (tabla ``runs`` de la base de datos).
 
 Sirve para tres cosas:
 
@@ -15,7 +15,6 @@ import time
 from collections.abc import Callable
 from typing import Literal
 
-from ..core.fsutil import atomic_write_json, read_json
 from ..projects.store import ProjectStore
 
 PageState = Literal["pending", "analyzing", "analyzed", "translating", "translated", "cleaning", "done", "error"]
@@ -34,10 +33,6 @@ class RunState:
         self.data: dict = {}
 
     # -- ciclo de vida ---------------------------------------------------------
-    @property
-    def path(self):
-        return self.store.project_dir(self.project_id) / "run.json"
-
     def begin(self, stages: list[str], page_ids: list[str], initial: dict[str, str], force: bool, job_id: str) -> None:
         now = time.time()
         with self._lock:
@@ -88,7 +83,7 @@ class RunState:
                 - states.count("pending")}
 
     def _save(self) -> None:
-        atomic_write_json(self.path, self.data)
+        self.store.save_run(self.project_id, self.data)
 
     def _emit_run(self) -> None:
         self._publish({"type": "run", "project_id": self.project_id, "status": self.data.get("status"),
@@ -96,7 +91,7 @@ class RunState:
 
 
 def load(store: ProjectStore, project_id: str) -> dict | None:
-    return read_json(store.project_dir(project_id) / "run.json", default=None)
+    return store.load_run(project_id)
 
 
 def describe(store: ProjectStore, project_id: str, active_job: dict | None) -> dict | None:

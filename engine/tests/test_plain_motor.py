@@ -104,11 +104,22 @@ def test_hymt_perfil_anade_la_plantilla_de_estilo_y_sin_perfil_no_la_fuerza():
     sin = build_plain_request("hymt", lang="ja", texts=["おはよう"], glossary=[], history=[], batch=False,
                               variant="es-419", profile="").messages[0].content
     assert "translation style must strictly conform" not in sin
-    # El historial manda sobre el estilo (las dos plantillas no se encadenan).
+
+
+def test_hymt_el_contexto_no_borra_el_estilo():
+    """Antes el fondo sustituía al estilo: desde la segunda página se perdía «natural and idiomatic» y salía español literal."""
     ambos = build_plain_request("hymt", lang="ja", texts=["x"], glossary=[], history=[Pair("a", "b")], batch=False,
-                                variant="es-419", profile="fiel").messages[0].content
-    assert "taking the provided background information into consideration" in ambos
-    assert "translation style must strictly conform" not in ambos
+                                variant="es-419", profile="natural").messages[0].content
+    assert ambos == ("*[Background Information]*\na → b\n\nPlease translate the following text into Latin American Spanish, "
+                     "taking the provided background information into consideration. Note that the translation style must strictly "
+                     "conform to [natural and idiomatic Spanish].\n\n[Source Text]\nx")
+    personaje = Character(source="愛子", target="Aiko", gender="f", speech="informal")
+    lote = build_plain_request("hymt", lang="ja", texts=["x", "y"], glossary=[Pair("k", "v")], history=[], batch=True,
+                               variant="es-419", profile="coloquial", characters=[personaje]).messages[0].content
+    assert "k translates to v" in lote and "愛子 → Aiko" in lote and "conform to [colloquial and natural spoken Spanish]" in lote
+    sin_perfil = build_plain_request("hymt", lang="ja", texts=["x"], glossary=[], history=[Pair("a", "b")], batch=False,
+                                     variant="es-419", profile="").messages[0].content
+    assert "translation style" not in sin_perfil
 
 
 def test_hymt_fondo_con_personajes_solo_con_lo_que_existe():
@@ -300,3 +311,16 @@ def test_nivel_full_lleva_kv_cuantizado_y_prefill(comando):
     assert "--cache-type-k" not in bare and "--jinja" not in bare and "-ub" not in bare
     assert "--parallel" in full and full[full.index("--parallel") + 1] == "1"
     assert "--no-webui" in full and "--reasoning-budget" in full and full[full.index("--reasoning-budget") + 1] == "0"
+
+def test_negrita_traduce_lo_destacado_y_lo_busca_en_la_traduccion():
+    page = _page("I TOLD YOU TO STAY AWAY!", "WE HAVE TO LEAVE NOW")
+    page.regions[0].emphasis_source, page.regions[1].emphasis_source = ["AWAY"], ["NOW"]
+    replies = {1: "[1] ¡Te dije que te quedaras lejos!\n[2] Tenemos que irnos ahora", 2: "[1] lejos\n[2] ya"}
+    res, client = _translate(page, lambda _m, _e, n: replies.get(n))
+    assert len(client.calls) == 2
+    assert [r.emphasis for r in res.updated] == [["lejos"], []]  # «ya» no está en la traducción: no se destaca nada
+
+
+def test_sin_negrita_en_el_original_no_hay_peticion_de_mas():
+    _res, client = _translate(_page("I TOLD YOU TO STAY AWAY!"), lambda *_: "¡Te dije que te quedaras lejos!")
+    assert len(client.calls) == 1

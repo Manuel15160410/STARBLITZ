@@ -16,7 +16,7 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import DETECTOR, TESTDATA, make_english_page, make_fake_llama_dir, read_llama_log, split_page
+from conftest import DETECTOR, TESTDATA, app_core, make_english_page, make_fake_llama_dir, read_llama_log, split_page
 from starblitz_engine.api.app import create_app
 from starblitz_engine.api.context import Services
 from starblitz_engine.core.paths import DataPaths
@@ -45,20 +45,21 @@ def env(tmp_path_factory, fake_hf_server):
     paths = DataPaths(root / "app").ensure()
     (paths.models / "text-detector").mkdir(parents=True)
     shutil.copy(DETECTOR, paths.models / "text-detector" / "comictextdetector.onnx")
-    svc = Services.build(paths, "secreto", llama_dir)
-    svc.settings.update({"processing": {"device": "cpu"}})
-    svc.processor.refresh_settings()
-    events: list[dict] = []
-    original = svc.processor._publish
-    svc.processor._publish = lambda e: (events.append(e), original(e))
-    with TestClient(create_app(svc)) as c:
-        c.headers["Authorization"] = "Bearer secreto"
-        for _ in range(50):
-            if c.get("/api/health").status_code == 200:
-                break
-            time.sleep(0.1)
-        yield {"c": c, "svc": svc, "log": log, "events": events, "mp": mp, "hf": mod, "hf_url": url}
-    svc.shutdown()
+    with app_core(paths.root):
+        svc = Services.build(paths, "secreto", llama_dir)
+        svc.settings.update({"processing": {"device": "cpu"}})
+        svc.processor.refresh_settings()
+        events: list[dict] = []
+        original = svc.processor._publish
+        svc.processor._publish = lambda e: (events.append(e), original(e))
+        with TestClient(create_app(svc)) as c:
+            c.headers["Authorization"] = "Bearer secreto"
+            for _ in range(50):
+                if c.get("/api/health").status_code == 200:
+                    break
+                time.sleep(0.1)
+            yield {"c": c, "svc": svc, "log": log, "events": events, "mp": mp, "hf": mod, "hf_url": url}
+        svc.shutdown()
     mp.undo()
 
 
@@ -311,13 +312,12 @@ def test_interrupted_run_is_detected_and_can_be_resumed(env, model_id):
     _wait(c, c.post(f"/api/projects/{pid}/process", json={"stages": ["analyze"]}).json())
     pages = c.get(f"/api/projects/{pid}").json()["pages"]
     assert [p["status"] for p in pages] == ["analyzed", "analyzed"]
-    # El motor se cerró a mitad de una ejecución: queda un run.json «en curso» sin tarea viva.
-    run_file = svc.store.project_dir(pid) / "run.json"
-    state = json.loads(run_file.read_text(encoding="utf-8"))
+    # El motor se cerró a mitad de una ejecución: queda una ejecución «en curso» sin tarea viva.
+    state = svc.store.load_run(pid)
     state.update(status="running", stages=["analyze", "translate", "clean"], finished=None)
     for entry in state["pages"].values():  # a mitad de camino: análisis hecho, falta traducir y reconstruir
         entry["state"] = "analyzed"
-    run_file.write_text(json.dumps(state), encoding="utf-8")
+    svc.store.save_run(pid, state)
     info = c.get(f"/api/projects/{pid}/run").json()
     assert info["status"] == "interrupted" and info["interrupted"] and info["resumable"]
     done = _wait(c, c.post(f"/api/projects/{pid}/process", json={"resume": True}).json())
@@ -364,4 +364,3 @@ def test_explicit_language_overrides_detection_and_direction_follows(env, model_
     updated = c.patch(f"/api/projects/{pid}", json={"source_lang": "en"}).json()
     assert updated["source_lang"] == "en" and updated["reading_direction"] == "ltr" and updated["direction_auto"] is False
     assert c.patch(f"/api/projects/{pid}", json={"source_lang": "xx"}).status_code == 422
-    assert os.path.exists(env["svc"].store.project_dir(pid) / "project.json")

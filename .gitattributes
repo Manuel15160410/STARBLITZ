@@ -12,3 +12,5 @@ gradlew text eol=lf
 *.jar binary
 apps/mobile/android/app/src/main/jniLibs/** binary linguist-vendored
 apps/mobile/android/app/vendor/** linguist-vendored
+# Firmados byte a byte: Git no puede cambiar sus saltos de linea.
+apps/desktop/src-tauri/tests/** -text

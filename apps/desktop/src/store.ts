@@ -23,6 +23,10 @@ interface AppState {
   refreshSystem(): Promise<void>;
   refreshProjects(): Promise<void>;
   upsertJob(job: Job): void;
+  /** Vuelve a lanzar un trabajo fallido con lo mismo que se pidió. */
+  retryJob(id: string): Promise<void>;
+  /** Quita de la lista un trabajo terminado. */
+  dismissJob(id: string): Promise<void>;
   setRun(projectId: string, run: RunInfo | null): void;
   applyPageEvent(e: { project_id: string; page_id: string; state: PageState; error: string }): void;
   applyRunEvent(e: { project_id: string; status: RunStatus; counts: RunInfo['counts'] }): void;
@@ -46,12 +50,26 @@ export const useApp = create<AppState>((set, get) => ({
   refreshSystem: async () => {
     const c = get().client;
     if (!c) return;
-    try { set({ system: await c.system() }); } catch (e) { reportError(e); }
+    try {
+      const system = await c.system();
+      if (system.notice && system.notice !== get().system?.notice) get().toast('error', 'Se recuperaron tus datos', system.notice);
+      set({ system });
+    } catch (e) { reportError(e); }
   },
   refreshProjects: async () => {
     const c = get().client;
     if (!c) return;
     try { set({ projects: await c.projects() }); } catch (e) { reportError(e); }
+  },
+  retryJob: async (id) => {
+    const c = get().client;
+    if (!c) return;
+    const job = await c.retryJob(id);
+    set((s) => { const { [id]: _old, ...jobs } = s.jobs; return { jobs: { ...jobs, [job.id]: job } }; });
+  },
+  dismissJob: async (id) => {
+    await get().client?.dismissJob(id);
+    set((s) => { const { [id]: _old, ...jobs } = s.jobs; return { jobs }; });
   },
   upsertJob: (job) => set((s) => ({ jobs: { ...s.jobs, [job.id]: job } })),
   setRun: (projectId, run) => set((s) => ({ runs: { ...s.runs, [projectId]: run } })),

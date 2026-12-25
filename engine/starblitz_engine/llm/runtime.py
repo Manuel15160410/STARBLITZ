@@ -151,9 +151,8 @@ class LlamaRuntime:
 
     def ensure(self, model_id: str, cancel: threading.Event | None = None) -> Endpoint:
         with self._lock:
-            if self._alive() and self._endpoint and self._endpoint.model_id == model_id:
-                self._last_used = time.time()
-                return self._endpoint
+            if current := self._current(model_id):
+                return current
             self.stop()
             exe = self.binary()
             if exe is None:
@@ -162,6 +161,13 @@ class LlamaRuntime:
             if not self.library.is_installed(model_id):
                 raise LLMUnavailableError("No hay un modelo de traducción instalado. Instálalo en la sección Modelos.")
             return self._start(exe, model_id, cancel or threading.Event())
+
+    def _current(self, model_id: str) -> Endpoint | None:
+        """El servidor en marcha, si ya tiene ese modelo."""
+        if self._alive() and self._endpoint and self._endpoint.model_id == model_id:
+            self._last_used = time.time()
+            return self._endpoint
+        return None
 
     def _start(self, exe: Path, model_id: str, cancel: threading.Event) -> Endpoint:
         last_failure = ""
@@ -194,11 +200,14 @@ class LlamaRuntime:
                 raise CancelledError()
             if outcome == "timeout":
                 break  # no es un problema de opciones: reintentar sólo duplicaría la espera
-        self._last_error = last_failure or "El servidor de modelos no arrancó."
-        raise LLMUnavailableError(f"El motor de lenguaje no pudo arrancar. {self._last_error} "
-                                  "(Detalles en Configuración → Modelos → Registro del servidor.)")
+        raise self._start_failed(last_failure)
 
-    def _command(self, exe: Path, model_id: str, port: int, key: str, level: str) -> list[str]:
+    def _start_failed(self, reason: str) -> LLMUnavailableError:
+        self._last_error = reason or "El servidor de modelos no arrancó."
+        return LLMUnavailableError(f"El motor de lenguaje no pudo arrancar. {self._last_error} "
+                                   "(Detalles en Configuración → Modelos → Registro del servidor.)")
+
+    def _command(self, exe: Path, model_id: str, port: int | str, key: str, level: str) -> list[str]:
         cfg = self.settings.value
         s = cfg.llm
         model = self.library.get(model_id)

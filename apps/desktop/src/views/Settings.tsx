@@ -158,17 +158,22 @@ function UpdaterSection() {
         <h3>Actualizaciones</h3>
         <button className="btn btn-sm" disabled={phase === 'checking' || phase === 'downloading' || phase === 'ready'} onClick={() => check()}>Comprobar ahora</button>
       </div>
-      <p className="small muted">Las actualizaciones nunca se instalan solas: se verifica la firma del manifiesto y la huella SHA-256 del instalador, y tú confirmas cada instalación.</p>
+      <p className="small muted">Antes de instalar se comprueban la firma y la huella SHA-256. Si la versión nueva no arranca, se recupera la anterior con tus datos.</p>
       <div className="form-grid">
         <div className="field"><label htmlFor="upd-channel">Canal de actualizaciones</label>
           <select id="upd-channel" className="select" value={settings?.channel ?? 'stable'} onChange={(e) => saveSettings({ channel: e.target.value as UpdateChannel })}>
             <option value="stable">Estable (solo versiones finales)</option>
             <option value="beta">Beta (incluye versiones de prueba)</option>
+            {settings?.autoInstall !== undefined && <option value="development">Desarrollo (experimental, puede fallar)</option>}
           </select>
           <span className="hint">El canal beta ofrece antes las versiones de prueba; puedes volver al estable cuando quieras.</span></div>
       </div>
       <Toggle id="upd-auto" checked={settings?.autoCheck ?? false} onChange={(v) => saveSettings({ autoCheck: v })}
         label="Comprobar actualizaciones automáticamente" hint="Como mucho una vez al día. Solo consulta el canal de versiones en Internet; no envía ningún dato tuyo." />
+      {settings?.autoCheck && settings.autoInstall !== undefined && (
+        <Toggle id="upd-install" checked={settings.autoInstall} onChange={(v) => saveSettings({ autoInstall: v })}
+          label="Instalar las actualizaciones automáticamente" hint="Se descargan solas y se instalan la próxima vez que abras STARBLITZ, nunca mientras trabajas." />
+      )}
       <p className="small" style={phase === 'error' ? { color: 'var(--warn)' } : undefined}>{estado}</p>
       {(phase === 'available' || phase === 'ready') && (
         <div className="row">

@@ -5,7 +5,7 @@
  */
 import type {
   BBox, DeepPartial, HFRepoInfo, HFSearchResult, Job, LLMOverview, ModelsInfo, Page, PageState,
-  ProcessStage, Project, ProjectBundle, ProjectSummary, Region, RunInfo, RunStatus, RuntimeStatus, Settings,
+  ProcessStage, Project, ProjectBundle, ProjectSummary, SeriesSummary, Region, RunInfo, RunStatus, RuntimeStatus, Settings,
   SystemInfo, TextStyle,
 } from './types';
 
@@ -22,7 +22,7 @@ export class EngineError extends Error {
 
 export type RegionPatch = Partial<Pick<Region,
   'kind' | 'source_text' | 'translation' | 'speaker' | 'status' | 'erase' | 'render' | 'layout_box' | 'bbox' | 'order' |
-  'flags'>> & { style?: TextStyle };
+  'flags' | 'emphasis'>> & { style?: TextStyle };
 
 export type { ProcessStage };
 
@@ -111,6 +111,8 @@ export class EngineClient {
   job(id: string) { return this.request<Job>('GET', `/api/jobs/${id}`); }
   cancelJob(id: string) { return this.request<{ cancelled: boolean }>('POST', `/api/jobs/${id}/cancel`); }
   pauseJob(id: string) { return this.request<{ paused: boolean }>('POST', `/api/jobs/${id}/pause`); }
+  retryJob(id: string) { return this.request<Job>('POST', `/api/jobs/${id}/retry`); }
+  dismissJob(id: string) { return this.request<{ dismissed: boolean }>('DELETE', `/api/jobs/${id}`); }
   resumeJob(id: string) { return this.request<{ resumed: boolean }>('POST', `/api/jobs/${id}/resume`); }
 
   // -- modelos de visión (detector, OCR, reconstrucción) -------------------------
@@ -137,9 +139,15 @@ export class EngineClient {
       'POST', '/api/llm/test', { text, source_lang }, {}, SLOW_MS.llmTest);
   }
 
+  // -- series (capítulos que comparten personajes y glosario) ---------------
+  series() { return this.request<SeriesSummary[]>('GET', '/api/series'); }
+  /** Crea la serie, o devuelve la que ya tiene ese nombre. */
+  createSeries(name: string) { return this.request<{ id: string; name: string }>('POST', '/api/series', { name }); }
+  deleteSeries(id: string) { return this.request<{ ok: boolean }>('DELETE', `/api/series/${id}`); }
+
   // -- proyectos ---------------------------------------------------------
   projects() { return this.request<ProjectSummary[]>('GET', '/api/projects'); }
-  createProject(data: { name: string; source_lang: string; target_variant?: string; reading_direction?: string; synopsis?: string }) {
+  createProject(data: { name: string; source_lang: string; target_variant?: string; reading_direction?: string; synopsis?: string; series_id?: string }) {
     return this.request<Project>('POST', '/api/projects', data);
   }
   project(id: string) { return this.request<ProjectBundle>('GET', `/api/projects/${id}`); }

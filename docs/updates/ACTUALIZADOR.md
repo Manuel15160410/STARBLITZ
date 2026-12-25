@@ -1,131 +1,64 @@
-# Actualizador de STARBLITZ (FASE 8)
+# Actualizador de STARBLITZ (fase 8)
 
-Cómo funciona la actualización de la aplicación de escritorio, cómo se firma el manifiesto y cómo probarlo en local.
-Estado: implementado en la app (client + CI); pendiente de las decisiones del titular (repositorio de distribución, secreto de firma, certificado de código). Ver §7.
+La app busca versiones nuevas en las Releases de GitHub, comprueba su autenticidad, las descarga y las instala. Si la versión nueva no arranca,
+vuelve la anterior con sus datos.
 
-## 1. Qué hace (y qué no hace)
+> La versión con Electron conserva su actualizador antiguo hasta que se retire. Esta guía describe el de la app con Tauri.
 
-1. **Comprobar.** Bajo demanda (*Ajustes → Sistema → Comprobar ahora*) o, si el usuario lo activa, **una vez al día como máximo** (`updater.json` en la carpeta de datos; nunca más de una vez por 24 h). Por defecto la comprobación automática está **desactivada**.
-2. **Verificar antes de ofrecer.** La app descarga `latest.json` y `latest.json.sig` y **verifica la firma Ed25519** con la clave pública incrustada en la app (`UPDATER_MANIFEST_PUBLIC_KEY_B64` en `apps/shared/src/updater.ts`). Sin firma válida, **se ignora la actualización** y queda registrado el motivo.
-3. **Decidir.** Nunca se ofrece un downgrade ni la misma versión. Los `prerelease` solo se ofrecen en el canal «beta». `minAppVersion` puede exigir un salto previo.
-4. **Descargar con progreso y reanudación** (Range) a `<datos>/updates/` (carpeta privada de la app). El archivo nunca supera el tamaño declarado en el manifiesto; si lo supera se aborta.
-5. **SHA-256** del archivo contra el manifiesto. Si no coincide, el temporal **se borra** y no se instala nada.
-6. **Instalar SOLO con confirmación explícita.** El diálogo muestra versión actual, versión nueva, tamaño y notas. El instalador NSIS se lanza tal cual; Windows pedirá confirmación/UAC. **No hay actualización silenciosa garantizada.** Cualquier fallo deja la instalación intacta y **nunca** borra los datos del usuario (la app solo toca su propia carpeta de datos).
+## Cómo funciona
 
-## 2. Flujo completo
+1. **Buscar.** A petición, o una vez al día si la persona lo activa. Solo se consulta la lista pública de versiones; no se envía ningún dato.
+2. **Elegir** la más nueva que admita el canal:
 
-```
-Ajustes → «Comprobar ahora» ─┐
-(automática, máx. 1/día) ────┤
-                              ▼
-                 fetch latest.json + latest.json.sig (HTTPS)
-                              │
-                ¿firma Ed25519 válida? ── no ──► registrar y NO ofrecer
-                              │ sí
-                ¿versión > actual? ───── no ──► «Ya estás al día» / registrar
-                              │ sí
-                Tarjeta «Nueva actualización disponible»
-                (versión, tamaño, notas; «Actualizar ahora» / «Recordármelo después» / «Ver cambios»)
-                              │ «Actualizar ahora»
-                              ▼
-          Descarga a <datos>/updates/ (reanudable) → SHA-256
-                     │ coincide                     │ no coincide
-                     ▼                              ▼
-        Diálogo de confirmación             Borrar temporal + registrar
-                     │ (usuario acepta)
-                     ▼
-        Lanzar instalador NSIS (confirmación + UAC)
-```
+   | Canal | Versiones | Ejemplo de etiqueta |
+   |---|---|---|
+   | Estable (por defecto) | Solo finales | `v1.2.0` |
+   | Beta | Finales, `-beta` y `-rc` | `v1.3.0-beta.1` |
+   | Desarrollo | Todas | `v1.4.0-dev.3` |
 
-Cada paso queda registrado en `<datos>/logs/actualizador.log` (se rota al superar 256 KB) e historial en `updater.json` (últimas 10 comprobaciones, visibles en Ajustes → Sistema).
+   Nunca se ofrece la misma versión, una anterior ni una que ya falló en ese equipo.
+3. **Comprobar `latest.json`**: su firma (`latest.json.sig`) y que corresponde a esa versión. Sin firma válida, no hay oferta.
+4. **Avisar** con versión actual y nueva, tamaño y cambios: «Actualizar ahora», «Recordármelo después» o «Consultar cambios».
+5. **Descargar** el instalador. Si se corta, continúa donde quedó.
+6. **Comprobar el instalador**: SHA-256 y firma de Tauri Updater, que lleva dentro el número de versión: un instalador antiguo no puede pasar por nuevo.
+7. **Instalar**, si no hay ningún trabajo en marcha. Solo se instala sin preguntar, al abrir la app, si la persona activó esa opción.
+8. **Confirmar o deshacer.** El instalador aparta la versión actual, abre la nueva y espera su confirmación, 3 minutos como mucho. Si no llega, recupera la
+   anterior. Si la nueva había convertido la base de datos, también se recupera la copia hecha justo antes.
 
-## 3. latest.json y su firma
+Código: `updates.rs`, `downloads.rs` y `main.rs` en `apps/desktop/src-tauri/src/`, y `scripts/nsis/installer.nsi`.
 
-`latest.json` (lo genera CI al etiquetar una release):
+## Clave de firma (una sola vez, la crea el titular)
 
-```json
-{
-  "version": "1.2.0",
-  "url": "https://github.com/<owner>/<repo>/releases/download/v1.2.0/STARBLITZ-Setup-1.2.0.exe",
-  "sha256": "<sha256 del instalador, minúsculas>",
-  "size": 12345678,
-  "notes": "Novedades de la versión…",
-  "channel": "stable | beta",
-  "date": "2026-12-14T00:00:00.000Z"
-}
-```
+Sin clave pública, la app se compila **sin actualizador**. La clave privada no debe estar nunca en el repositorio, en un chat ni en un correo.
 
-- `channel`: `beta` si la etiqueta lleva sufijo (`v1.2.0-rc.1`), si no `stable`.
-- `latest.json.sig`: **base64 de la firma Ed25519** de los bytes exactos de `latest.json` (no del JSON re-serializado). Fichero de una línea.
-- `url` apunta al instalador NSIS (el único artefacto instalable que publica el workflow).
+1. En tu PC, con Node instalado, en una carpeta fuera del repositorio:
 
-La app trata cualquier manifiesto que no pase la verificación como inexistente. Un `.sig` ausente ⇒ la app lo ignora y lo registra.
+   ```bash
+   npx @tauri-apps/cli@2.13.1 signer generate -w starblitz.key
+   ```
 
-## 4. Cómo firma CI (y por qué la clave no está en el repo)
+   Pide una contraseña y crea `starblitz.key` (privada) y `starblitz.key.pub` (pública).
+2. Guarda una copia de `starblitz.key` y su contraseña en un sitio seguro. **Si las pierdes, las apps ya instaladas no podrán actualizarse** y habrá que
+   reinstalar a mano.
+3. En GitHub, *Settings → Environments → release → Environment secrets*, crea:
+   - `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `starblitz.key`.
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: la contraseña.
+4. Copia el contenido de `starblitz.key.pub`, que es público, a `apps/desktop/src-tauri/updater.pub`.
 
-- En GitHub → *Settings → Secrets and variables → Actions* → `UPDATER_MANIFEST_PRIVATE_KEY_B64` con la clave privada Ed25519 en base64 (PKCS#8 DER).
-- En el job `borrador` de `.github/workflows/release.yml`, tras reunir los assets, se genera `latest.json` y, **solo si el secreto existe**, se firma con `node tools/sign-manifest.mjs assets/latest.json --out assets/latest.json.sig`.
-- Si el secreto **no** existe, se sube `latest.json` **sin** `.sig` y se emite un `::warning::` en el log. Las apps publicadas ignorarán ese manifiesto: es el comportamiento correcto (no se puede verificar, no se instala).
-- La clave privada **nunca** entra al repositorio ni a la documentación. En local vive en `.cache/keys/updater-manifest.key.b64` (git-ignorado), solo para pruebas.
+## Publicar una actualización
 
-### Generar el par de claves (una vez, fuera del repo)
+`tools/update-manifest.mjs` firma el instalador y crea `latest.json` y `latest.json.sig`; los tres van en la Release. Si las notas tienen un apartado
+`### Seguridad crítica`, la app destaca la actualización.
 
-```bash
-node -e "const {generateKeyPairSync}=require('node:crypto');const {privateKey,publicKey}=generateKeyPairSync('ed25519');console.log('PRIV='+privateKey.export({type:'pkcs8',format:'der'}).toString('base64'));console.log('PUB='+publicKey.export({type:'spki',format:'der'}).toString('base64'))"
-```
+## Pruebas
 
-Guarda `PRIV=…` como secreto `UPDATER_MANIFEST_PRIVATE_KEY_B64` y pega `PUB=…` en `apps/shared/src/updater.ts` (`UPDATER_MANIFEST_PUBLIC_KEY_B64`).
+- `cargo test` (`updates.rs`, `storage.rs`): canales, versiones anteriores, manifiesto alterado o de otra versión, pospuesta, fallida y vuelta atrás de los
+  datos. En `downloads.rs`: corte y reanudación, archivo corrupto.
+- Flujo `tauri`, trabajo *actualizar* (`scripts/ci/probar-actualizacion.ps1`), en Windows real: de la 0.0.3 a la 0.0.4 y una 0.0.5 que no arranca y se
+  deshace.
 
-Para comprobar que la pública incrustada corresponde a tu privada sin revelar nada:
+## Límites
 
-```bash
-node -e "const {createPublicKey,createPrivateKey}=require('node:crypto');const {readFileSync}=require('node:fs');const priv=createPrivateKey({key:Buffer.from(readFileSync('.cache/keys/updater-manifest.key.b64','utf8').trim(),'base64'),format:'der',type:'pkcs8'});console.log(createPublicKey(priv).export({type:'spki',format:'der'}).toString('base64'))"
-```
-
-Debe imprimir exactamente `MCowBQYDK2VwAyEAF3/htwsT0jzlJGehum5CV9iDC9Yt1sWudAxXC8sQma8=`.
-
-## 5. Probar en local
-
-```bash
-# 1) Generar un manifiesto de prueba (apúntalo a un instalador real o falso)
-cat > /tmp/latest.json <<'EOF'
-{
-  "version": "9.9.9",
-  "url": "https://example.invalid/STARBLITZ-Setup-9.9.9.exe",
-  "sha256": "<sha256-del-archivo>",
-  "size": 123,
-  "notes": "Manifiesto de prueba",
-  "channel": "stable",
-  "date": "2026-12-14T00:00:00.000Z"
-}
-EOF
-sha256sum /ruta/a/STARBLITZ-Setup-9.9.9.exe   # 2) sustituir sha256 y size
-
-# 3) Firmar con la clave local (o con el env var, como en CI)
-node tools/sign-manifest.mjs /tmp/latest.json          # imprime la firma base64 (usa .cache/keys/...)
-UPDATER_MANIFEST_PRIVATE_KEY_B64=$(cat .cache/keys/updater-manifest.key.b64) node tools/sign-manifest.mjs /tmp/latest.json
-
-# 4) Verificar con la clave pública incrustada
-node -e "const {createPublicKey,verify}=require('node:crypto');const fs=require('node:fs');const pub=createPublicKey({key:Buffer.from('MCowBQYDK2VwAyEAF3/htwsT0jzlJGehum5CV9iDC9Yt1sWudAxXC8sQma8=','base64'),format:'der',type:'spki'});const ok=verify(null,fs.readFileSync('/tmp/latest.json'),pub,Buffer.from(fs.readFileSync('/tmp/latest.json.sig','utf8').trim(),'base64'));console.log('firma válida:', ok)"
-```
-
-Para probar el flujo completo del servicio (comprobación → descarga → verificación → diálogo → lanzamiento) existen pruebas automatizadas en `apps/desktop/test/updater.test.ts` y `apps/shared/test/updater.test.ts`, con servidor y claves efímeras.
-
-Para probar la app de verdad contra un endpoint propio, modifica temporalmente `DEFAULT_ENDPOINT` en `apps/desktop/electron/updater.ts`, sirve `latest.json` + `.sig` + instalador por HTTPS en una dirección local (p. ej. con `npx serve` tras un proxy TLS) y abre la app. **No** lo apuntes a un endpoint publico sin firma.
-
-## 6. Qué protege cada capa
-
-| Capa | Qué impide | Qué NO impide |
-|---|---|---|
-| HTTPS + misma URL que la release | Interceptación trivial | Compromiso del repo/secreto |
-| Firma Ed25519 del manifiesto | Manifiesto manipulado por un tercero | Compromiso de la clave privada |
-| SHA-256 del instalador | Descarga corrupta o manipulada | Manifiesto y artefacto firmados por un atacante con la clave |
-| Confirmación del usuario + UAC | Instalación silenciosa no deseada | Que el usuario acepte un instalador malicioso que parezca legítimo |
-| Sin downgrade / misma versión | Reversión forzada del programa | El usuario instalando manualmente una versión vieja |
-
-## 7. Pendiente del titular (decisión, no código)
-
-- Decidir el repositorio/endpoint final de distribución (`STARBLITZ-RELEASES` o las Releases de este repo) y, si cambia, actualizar `DEFAULT_ENDPOINT`.
-- Crear y custodiar `UPDATER_MANIFEST_PRIVATE_KEY_B64` (y rotarla si se filtra).
-- Certificado de firma de código para Windows (elimina el aviso de SmartScreen; ortogonal a la firma del manifiesto).
-- Publicar releases siempre como *prerelease* hasta que la puerta de calidad (§6 de DISTRIBUCION-PUBLICA) esté verde.
+- La firma demuestra que la actualización es tuya; no evita el aviso de SmartScreen de Windows, que exige un certificado de firma de código de pago.
+- El modo portátil no se actualiza solo.
+- Si se va la luz mientras se copian los archivos, hay que volver a ejecutar el instalador. Los datos no se tocan.

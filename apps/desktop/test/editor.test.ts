@@ -5,7 +5,8 @@ const updateRegion = vi.fn();
 vi.mock('../src/store', () => ({ client: () => ({ updateRegion }), reportError: vi.fn() }));
 
 import { flushPending, pendingCount, useEditor } from '../src/editor/useEditor';
-import { mergeMemoryEdits, undoSnapshot } from '../src/memory';
+import { mergeMemoryEdits } from '../../shared/src/memory';
+import { undoSnapshot } from '../src/memory';
 
 const region = { id: 'r1', translation: 'Hola', status: 'translated', style: { size: 12 } };
 

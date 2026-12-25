@@ -27,6 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .. import __version__
+from ..core.jobs import Job
 from ..core.errors import AppError, NotFoundError, ValidationError
 from ..core.hardware import detect
 from ..core.ids import validate_id
@@ -35,7 +36,7 @@ from ..llm import advisor, benchmark, hf
 from ..llm.catalog import license_info
 from ..llm.library import describe_repo, dump as dump_model
 from ..pipeline import runstate
-from ..projects.schema import AUTO_LANG, Project, ProjectCreate, ProjectUpdate, Region, RegionUpdate
+from ..projects.schema import AUTO_LANG, Project, ProjectCreate, ProjectUpdate, Region, RegionUpdate, SeriesCreate
 from ..translate.llm import create_client
 from ..vision.langid import direction_for
 from ..vision.ocr.router import SUPPORTED_SOURCE_LANGS
@@ -124,7 +125,7 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         if not path.startswith("/api/"):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; "
-                "font-src 'self' data:; connect-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'"
+                "font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; script-src 'self'; object-src 'none'; base-uri 'none'"
             )
             response.headers["X-Frame-Options"] = "DENY"
         return response
@@ -166,6 +167,7 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
             "models": svc.models.status(),
             "languages": LANGUAGES,
             "data_dir": str(svc.paths.root),
+            "notice": svc.store.db.notice,  # se recuperó una base de datos dañada
             "offline": _offline_matrix(svc),
         }
 
@@ -223,20 +225,30 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
     async def resume_job(job_id: str):
         return {"resumed": svc.jobs.resume(job_id)}
 
+    @app.post("/api/jobs/{job_id}/retry")
+    async def retry_job(job_id: str):
+        return (await asyncio.to_thread(svc.jobs.retry, job_id)).public()
+
+    @app.delete("/api/jobs/{job_id}")
+    async def dismiss_job(job_id: str):
+        return {"dismissed": svc.jobs.dismiss(job_id)}
+
     # -- modelos de visión ---------------------------------------------------
     @app.get("/api/models")
     async def models():
         return {"vision": svc.models.status()}
 
+    def start_model_install(model_id: str) -> Job:
+        if model_id not in {m["id"] for m in svc.models.status()}:
+            raise NotFoundError("el modelo")
+        return svc.jobs.submit("model_install", f"Descargando modelo {model_id}",
+                               lambda ctx: svc.models.install(model_id, lambda p, m: ctx.update(p, message=m), ctx.cancel_event),
+                               lane="io", params={"model_id": model_id})
+    svc.jobs.starters["model_install"] = start_model_install
+
     @app.post("/api/models/{model_id}/install")
     async def install_model(model_id: str):
-        spec_ids = {m["id"] for m in svc.models.status()}
-        if model_id not in spec_ids:
-            raise NotFoundError("el modelo")
-        job = svc.jobs.submit("model_install", f"Descargando modelo {model_id}",
-                              lambda ctx: svc.models.install(model_id, lambda p, m: ctx.update(p, message=m), ctx.cancel_event),
-                              lane="io")
-        return job.public()
+        return (await asyncio.to_thread(start_model_install, model_id)).public()
 
     @app.delete("/api/models/{model_id}")
     async def remove_model(model_id: str):
@@ -272,26 +284,27 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
             return info
         return await asyncio.to_thread(load)
 
-    @app.post("/api/llm/install")
-    async def llm_install(body: InstallRequest):
-        hf.validate_repo(body.repo)
-        hf.validate_path(body.file)
+    def start_llm_install(repo: str, file: str, mmproj: str | None, force: bool) -> Job:
+        hf.validate_repo(repo)
+        hf.validate_path(file)
         if svc.jobs.active_for_kind("llm_install"):
             raise AppError("busy", "Ya hay un modelo descargándose. Espera a que termine o cancélalo.", 409)
-        cfg = svc.settings.value
-        hw = await asyncio.to_thread(detect)
-        profile = advisor.current_profile(hw, cfg.processing.profile)
 
         def run(ctx):
+            cfg, hw = svc.settings.value, detect()
             model = svc.library.install(
-                body.repo, body.file, mmproj=body.mmproj, token=cfg.llm.hf_token, hw=hw, context=profile.context,
-                progress=lambda p, m: ctx.update(p, message=m), cancel=ctx.cancel_event, wait_if_paused=ctx.wait_if_paused,
-                force=body.force)
+                repo, file, mmproj=mmproj, token=cfg.llm.hf_token, hw=hw, context=advisor.current_profile(hw, cfg.processing.profile).context,
+                progress=lambda p, m: ctx.update(p, message=m), cancel=ctx.cancel_event, wait_if_paused=ctx.wait_if_paused, force=force)
             if not svc.settings.value.llm.model and cfg.llm.provider == "builtin":
                 svc.settings.update({"llm": {"model": model.id}})  # el primero que se instala pasa a ser el activo
             return dump_model(model)
-        job = svc.jobs.submit("llm_install", f"Descargando {Path(body.file).name}", run, lane="io", pausable=True)
-        return job.public()
+        return svc.jobs.submit("llm_install", f"Descargando {Path(file).name}", run, lane="io", pausable=True,
+                               params={"repo": repo, "file": file, "mmproj": mmproj, "force": force})
+    svc.jobs.starters["llm_install"] = start_llm_install
+
+    @app.post("/api/llm/install")
+    async def llm_install(body: InstallRequest):
+        return (await asyncio.to_thread(start_llm_install, body.repo, body.file, body.mmproj, body.force)).public()
 
     @app.delete("/api/llm/installed/{model_id}")
     async def llm_remove(model_id: str):
@@ -351,6 +364,21 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         return {"model": translator.model, "translation": r.translation, "confidence": r.confidence, "flags": r.flags,
                 "note": r.note}
 
+    # -- series -----------------------------------------------------------
+    @app.get("/api/series")
+    async def list_series():
+        return await asyncio.to_thread(svc.store.list_series)
+
+    @app.post("/api/series")
+    async def create_series(body: SeriesCreate):
+        series = await asyncio.to_thread(svc.store.create_series, body.name)
+        return {"id": series.id, "name": series.name}
+
+    @app.delete("/api/series/{sid}")
+    async def delete_series(sid: str):
+        await asyncio.to_thread(svc.store.delete_series, sid)
+        return {"ok": True}
+
     # -- proyectos --------------------------------------------------------
     @app.get("/api/projects")
     async def list_projects():
@@ -361,8 +389,10 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         s = svc.settings.value
         if body.source_lang not in LANGUAGES:
             raise ValidationError("invalid_lang", "Idioma de origen no admitido.")
+        if body.series_id:
+            svc.store.require_series(body.series_id)
         project = Project(
-            id=svc.store.new_project_id(), name=body.name.strip(), source_lang=body.source_lang,
+            series_id=body.series_id, id=svc.store.new_project_id(), name=body.name.strip(), source_lang=body.source_lang,
             target_variant=body.target_variant or s.translation.target_variant,
             reading_direction=body.reading_direction or direction_for(body.source_lang if body.source_lang != AUTO_LANG else "ja"),
             direction_auto=body.reading_direction is None and body.source_lang == AUTO_LANG,
@@ -397,7 +427,10 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
                     data["reading_direction"], data["direction_auto"] = direction_for(data["source_lang"]), False
                 elif data["source_lang"] == AUTO_LANG and project.source_lang != AUTO_LANG:
                     data["detected_lang"], data["direction_auto"] = "", True  # vuelve a detectarse en el próximo proceso
+                if patch.get("series_id"):
+                    svc.store.require_series(patch["series_id"])
                 updated = Project.model_validate(data)
+                updated._series_base = project._series_base
                 svc.store.save(updated)
                 return updated.model_dump(mode="json")
         return await asyncio.to_thread(apply)
@@ -424,7 +457,7 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         def run(ctx):
             with svc.store.lock(pid):
                 project = svc.store.get(pid)
-                existing = [(p.id, p.sha1, p.dhash) for p in svc.store.pages(project)]
+                existing = [(p.id, p.sha1, p.dhash) for p in svc.store.pages(project) if p.sha1]  # sin las dañadas
                 capacity = svc.settings.value.processing.max_pages - len(project.page_ids)
 
                 def add(img: ImportedImage, dup: str | None) -> str:
@@ -554,37 +587,46 @@ def create_app(svc: Services, ui_dir: Path | None = None) -> FastAPI:
         await asyncio.to_thread(apply)
         return {"ok": True}
 
+    def start_translate_regions(pid: str, gid: str, region_ids: list[str]) -> Job:
+        return svc.jobs.submit("translate_regions", "Retraduciendo textos",
+                               lambda ctx: [r.model_dump(mode="json") for r in svc.processor.translate_single(pid, gid, region_ids)],
+                               project_id=pid, params={"pid": pid, "gid": gid, "region_ids": region_ids})
+    svc.jobs.starters["translate_regions"] = start_translate_regions
+
     @app.post("/api/projects/{pid}/pages/{gid}/translate")
     async def translate_regions(pid: str, gid: str, body: TranslateRegionsRequest):
-        job = svc.jobs.submit("translate_regions", "Retraduciendo textos",
-                              lambda ctx: [r.model_dump(mode="json") for r in svc.processor.translate_single(pid, gid, body.region_ids)],
-                              project_id=pid)
-        return job.public()
+        return (await asyncio.to_thread(start_translate_regions, pid, gid, body.region_ids)).public()
+
+    def start_clean(pid: str, gid: str) -> Job:
+        return svc.jobs.submit("clean", "Reconstruyendo página",
+                               lambda ctx: svc.processor.clean_page(svc.store.get(pid), svc.store.get_page(pid, gid)).model_dump(mode="json"),
+                               project_id=pid, params={"pid": pid, "gid": gid})
+    svc.jobs.starters["clean"] = start_clean
 
     @app.post("/api/projects/{pid}/pages/{gid}/clean")
     async def clean(pid: str, gid: str):
-        def run(ctx):
-            project = svc.store.get(pid)
-            page = svc.store.get_page(pid, gid)
-            return svc.processor.clean_page(project, page).model_dump(mode="json")
-        return svc.jobs.submit("clean", "Reconstruyendo página", run, project_id=pid).public()
+        return (await asyncio.to_thread(start_clean, pid, gid)).public()
+
+    def start_process(pid: str, stages: list[str], page_ids: list[str] | None, force: bool, title: str = "Reanudando proyecto") -> Job:
+        svc.store.get(pid)
+        if svc.jobs.active_for(pid):
+            raise AppError("busy", "Este proyecto ya se está procesando.", 409)
+        # Al reintentar solo se hace lo que falte: nada de lo terminado se repite aunque la primera vez se pidiera rehacerlo todo.
+        return svc.jobs.submit("process", title, lambda ctx: svc.processor.run(ctx, pid, tuple(stages), page_ids, force), project_id=pid,
+                               pausable=True, params={"pid": pid, "stages": stages, "page_ids": page_ids, "force": False})
+    svc.jobs.starters["process"] = start_process
 
     @app.post("/api/projects/{pid}/process")
     async def process(pid: str, body: ProcessRequest):
-        stages = tuple(s for s in body.stages if s in ("analyze", "translate", "clean"))
+        stages = [s for s in body.stages if s in ("analyze", "translate", "clean")]
         if body.resume:
             previous = await asyncio.to_thread(runstate.load, svc.store, pid)
             if previous and previous.get("stages"):
-                stages = tuple(previous["stages"])
+                stages = list(previous["stages"])
         if not stages:
             raise ValidationError("invalid_stages", "Indica al menos una etapa válida.")
-        if svc.jobs.active_for(pid):
-            raise AppError("busy", "Este proyecto ya se está procesando.", 409)
-        svc.store.get(pid)
         title = "Reanudando proyecto" if body.resume else "Procesando proyecto"
-        job = svc.jobs.submit("process", title, lambda ctx: svc.processor.run(ctx, pid, stages, body.page_ids, body.force),
-                              project_id=pid, pausable=True)
-        return job.public()
+        return (await asyncio.to_thread(start_process, pid, stages, body.page_ids, body.force, title)).public()
 
     @app.get("/api/projects/{pid}/run")
     async def run_info(pid: str):

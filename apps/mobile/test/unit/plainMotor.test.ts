@@ -95,6 +95,15 @@ describe('plantillas oficiales de Hy-MT', () => {
     expect(sin).not.toContain('translation style');
   });
 
+  it('el contexto no borra el estilo (paridad con Python)', () => {
+    const base = { lang: 'ja', texts: ['x'], glossary: [], history: [{ source: 'a', target: 'b' }], batch: false, variant: 'es-419' as const };
+    expect(buildPlainRequest('hymt', { ...base, profile: 'natural' }).messages[0].content).toBe(
+      '*[Background Information]*\na → b\n\nPlease translate the following text into Latin American Spanish, '
+      + 'taking the provided background information into consideration. Note that the translation style must strictly '
+      + 'conform to [natural and idiomatic Spanish].\n\n[Source Text]\nx');
+    expect(buildPlainRequest('hymt', { ...base, profile: '' }).messages[0].content).not.toContain('translation style');
+  });
+
   it('el fondo lleva los personajes con ficha y solo lo que existe', () => {
     const characters = [
       { source: '愛子', target: 'Aiko', gender: 'f' as const, speech: 'informal' },
@@ -245,5 +254,20 @@ describe('opciones de llama-server', () => {
     expect(basic).not.toContain('-ub');
     const bare = llamaArgs({ ctx: 4096, threads: 4, gpuLayers: null, mmproj: null, level: 'bare' });
     expect(bare).toEqual(['-c', '4096', '--parallel', '1', '-t', '4']);
+  });
+});
+describe('negrita por palabra', () => {
+  it('traduce lo destacado y lo busca en la traducción; sin negrita no hay petición de más', async () => {
+    const run = async (bold: string[][]) => {
+      const replies = ['[1] ¡Te dije que te quedaras lejos!\n[2] Tenemos que irnos ahora', '[1] lejos\n[2] ya'];
+      const client = new FakePlain(() => replies.shift() ?? null);
+      const page = pageOf('I TOLD YOU TO STAY AWAY!', 'WE HAVE TO LEAVE NOW');
+      page.regions.forEach((r, i) => { r.emphasis_source = bold[i]; });
+      const tr = new PlainTranslator(client, 'hy-mt2-1.8b-q4km', 'hymt', { review_threshold: 0.72, target_variant: 'es-419' });
+      const res = await tr.translatePage(project(), page, NO_CTX);
+      return [client.plainCalls.length, res.updated.map((r) => r.emphasis)];
+    };
+    expect(await run([['AWAY'], ['NOW']])).toEqual([2, [['lejos'], []]]);
+    expect(await run([[], []])).toEqual([1, [[], []]]);
   });
 });

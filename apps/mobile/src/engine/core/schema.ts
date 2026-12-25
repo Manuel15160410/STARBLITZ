@@ -97,19 +97,21 @@ export function newPage(init: Pick<Page, 'id' | 'index' | 'filename' | 'ext' | '
 }
 
 export type NewRegion = Pick<Region, 'id' | 'order' | 'kind' | 'bbox' | 'lines' | 'vertical' | 'line_size' | 'bubble' | 'layout_box'
-  | 'source_text' | 'ocr_confidence' | 'ocr_engine' | 'max_chars' | 'style' | 'erase' | 'render'>;
+  | 'source_text' | 'ocr_confidence' | 'ocr_engine' | 'max_chars' | 'style' | 'erase' | 'render'> & Partial<Pick<Region, 'emphasis_source'>>;
 
 /** Región con los valores iniciales de `Region` en Python. */
 export function newRegion(init: NewRegion): Region {
   return {
     ocr_fix: '', translation: '', speaker: '', emotion: '', confidence: null, flags: [], note: '', review_note: '', status: 'pending',
-    updated: now(), ...init,
+    emphasis_source: [], emphasis: [], updated: now(), ...init,
   };
 }
 
 export function limitText(value: unknown, max: number): string {
   return String(value ?? '').slice(0, max);
 }
+
+const wordList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((w): w is string => typeof w === 'string').slice(0, 60).map((w) => w.slice(0, 80)) : []);
 
 const KINDS: Region['kind'][] = ['dialogue', 'thought', 'narration', 'sfx', 'other'];
 const STATUSES: Region['status'][] = ['pending', 'translated', 'review', 'approved', 'edited'];
@@ -137,6 +139,7 @@ export function validateRegionPatch(patch: Record<string, unknown>): Record<stri
       case 'bbox': case 'layout_box': out[k] = toBox(v, k); break;
       case 'order': if (!Number.isInteger(v) || (v as number) < 0) throw new ValidationError('invalid_region', 'Orden no válido.'); out.order = v; break;
       case 'flags': if (!Array.isArray(v) || v.some((f) => typeof f !== 'string')) throw new ValidationError('invalid_region', 'Marcas no válidas.'); out.flags = (v as string[]).slice(0, 12).map((f) => f.slice(0, 40)); break;
+      case 'emphasis': if (!Array.isArray(v)) throw new ValidationError('invalid_region', 'Palabras destacadas no válidas.'); out.emphasis = wordList(v); break;
       case 'style': if (typeof v !== 'object') throw new ValidationError('invalid_style', 'Estilo no válido.'); out.style = v; break;
       default: break; // los demás campos los calcula el motor
     }
@@ -158,6 +161,8 @@ export function sanitizeRegion(raw: Region): Region {
     erase: raw.erase !== false, render: raw.render !== false,
   });
   region.translation = limitText(raw.translation, 4000);
+  region.emphasis = wordList(raw.emphasis);
+  region.emphasis_source = wordList(raw.emphasis_source);
   region.speaker = limitText(raw.speaker, 120);
   region.emotion = limitText(raw.emotion, 60);
   region.confidence = typeof raw.confidence === 'number' && Number.isFinite(raw.confidence) ? raw.confidence : null;

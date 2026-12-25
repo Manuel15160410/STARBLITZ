@@ -230,6 +230,39 @@
    "items"
   ]
  },
+ "emphasis_schema": {
+  "type": "object",
+  "properties": {
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "n": {
+       "type": "integer"
+      },
+      "words": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "n",
+      "words"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  "required": [
+   "items"
+  ],
+  "additionalProperties": false
+ },
+ "emphasis_system": "Eres rotulista de cómics. En cada texto original hay palabras destacadas en negrita. Indica qué palabras de su traducción al español dicen eso mismo, para destacarlas también. Copia las palabras EXACTAMENTE como aparecen en la traducción, las menos posibles y sin añadir nada. Si ninguna corresponde, deja la lista vacía. Responde solo con el JSON pedido.",
+ "emphasis_line": "[{n}] ORIGINAL: {source}\n  DESTACADO: {phrases}\n  TRADUCCIÓN: {translation}\n",
  "refusal_pattern": "(\\bno puedo (ayudar|traducir|cumplir|continuar|asistir|generar)\\b(?= (con|en|a)\\b| (esta|ese|este|esa|eso)\\b|[.,;!]|$)|\\blo siento,? (pero )?no (puedo|me es posible) (ayudar|traducir|cumplir|continuar|asistir|generar)\\b|\\bno (me )?es posible (traducir|ayudar con)\\b|\\bcomo (un )?(modelo de lenguaje|asistente de ia|inteligencia artificial)\\b|\\bi['’]?m sorry,? (but )?i (can['’]?t|cannot|am unable to|won['’]?t) (help|assist|translate|comply|continue|provide)\\b|\\bi (can['’]?t|cannot|am unable to) (help|assist|translate|comply|continue) with\\b|\\bas an ai (language )?model\\b)",
  "echo_note": "En «src_start» copia literalmente las 3 primeras palabras del ORIGINAL de ese número (sirve para comprobar que ninguna traducción se cambia de globo).",
  "repair_header": "CORRIGE ESTOS TEXTOS DE LA PÁGINA {page} (cada uno lleva el problema detectado en la traducción anterior). Traduce SOLO estos números, solo lo que dice cada original y sin mirar la página siguiente:",

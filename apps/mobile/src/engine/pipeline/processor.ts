@@ -529,7 +529,7 @@ export class Processor {
     ctx.update({ stage: 'prepare', message: 'Detectando el idioma del original', force: true });
     const sample = ids.slice(0, LANG_SAMPLE_PAGES).map((pid) => async () => {
       await ctx.check();
-      return (await store.image(project.id, pid, 'original'))!;
+      return mustImage(store, project.id, pid, 'original');
     });
     const lang = (await this.d.vision.detectLanguage(sample, ctx.signal)) || 'ja';
     await store.mutate(project.id, async () => {
@@ -603,6 +603,7 @@ export class Processor {
       });
       if (existing) {
         Object.assign(region, { style: existing.style, erase: existing.erase, render: existing.render });
+        carryOriginalKept(existing, region);
         page.regions = page.regions.map((r) => (r.id === existing.id ? region : r));
       } else {
         page.regions.push(region);
@@ -693,6 +694,7 @@ export function keepReviewed(regions: Region[], keep: Region[]): Region[] {
         matched.add(old.id);
         r.translation = old.translation; r.status = old.status; r.style = old.style; r.speaker = old.speaker;
         r.source_text = old.source_text; r.erase = old.erase; r.render = old.render; r.layout_box = old.layout_box;
+        r.emphasis = old.emphasis ?? [];
         break;
       }
     }
@@ -713,7 +715,13 @@ export function snapshotRegions(regions: Region[]): Map<string, string> {
  */
 export function mergeUnchanged(current: Region[], updated: Region[], seen: Map<string, string>): Region[] {
   const byId = new Map(updated.map((r) => [r.id, r]));
-  return current.map((r) => (byId.has(r.id) && seen.get(r.id) === JSON.stringify(r) ? byId.get(r.id)! : r));
+  return current.map((r) => (byId.has(r.id) && seen.get(r.id) === JSON.stringify(r) ? carryOriginalKept(r, byId.get(r.id)!) : r));
+}
+
+/** La marca describe la imagen limpia: solo la quita una reconstrucción (paridad con `_carry_original_kept`). */
+function carryOriginalKept(old: Region, next: Region): Region {
+  if (old.flags.includes('original_kept')) next.flags = [...new Set([...next.flags, 'original_kept'])].sort();
+  return next;
 }
 
 export function iou(a: readonly number[], b: readonly number[]): number {

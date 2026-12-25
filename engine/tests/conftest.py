@@ -1,5 +1,7 @@
+import contextlib
 import io
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,6 +13,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 TESTDATA = Path(os.environ.get("STARBLITZ_TESTDATA", Path(__file__).resolve().parent / "data"))
 DETECTOR = Path(os.environ.get("STARBLITZ_DETECTOR", Path.home() / "models" / "comictextdetector.pt.onnx"))
+
+
+CORE = os.environ.get("STARBLITZ_CORE", "")  # ejecutable de la app: las pruebas usan entonces la parte de Rust de verdad
+
+
+@contextlib.contextmanager
+def app_core(data_dir: Path):
+    """La parte de Rust sin ventana (`starblitz-desktop --core`), anunciada al motor como lo hace la aplicación."""
+    if not CORE:
+        yield None
+        return
+    with subprocess.Popen([CORE, "--core", str(data_dir)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
+        os.environ["STARBLITZ_STORAGE"] = proc.stdout.readline().strip()
+        try:
+            yield proc
+        finally:
+            os.environ.pop("STARBLITZ_STORAGE", None)
+            proc.stdin.close()
+            proc.wait(15)
 
 
 def make_png(color=(255, 255, 255), size=(400, 600), text: str | None = None) -> bytes:

@@ -3,14 +3,16 @@
  *
  * Claves:  project/<pid>                  proyecto
  *          page/<pid>/<gid>               página (regiones incluidas)
+ *          damaged/<pid>/<gid>            copia de una página dañada, guardada antes de rehacerla
  *          run/<pid>                      estado de la última ejecución
+ *          series/<sid>                   serie: personajes y glosario comunes a varios capítulos
  *          img/<pid>/<gid>/<tipo>         imágenes: original, thumb, mask, clean, cthumb
  */
-import type { Page, Project, ProjectSummary, Region } from '@starblitz/shared';
-import { NotFoundError, ValidationError } from '../core/errors';
+import { applyEdits, joinMemory, type Character, type GlossaryEntry, type Page, type Project, type ProjectSummary, type Region, type SeriesSummary } from '@starblitz/shared';
+import { AppError, NotFoundError, ValidationError } from '../core/errors';
 import { newId, validateId } from '../core/ids';
 import { KeyedMutex } from '../core/mutex';
-import { mergeStyle, defaultStyle, newPage, now } from '../core/schema';
+import { mergeStyle, defaultStyle, newPage, now, sanitizeRegion } from '../core/schema';
 import type { DocStorage } from './docs';
 
 export type ImageKind = 'original' | 'thumb' | 'mask' | 'clean' | 'cthumb';
@@ -19,10 +21,36 @@ export interface ThumbMaker {
   (original: Blob): Promise<Blob>;
 }
 
-export class ProjectStore {
-  private mutex = new KeyedMutex();
+/** Obra con varios capítulos (proyectos) que comparten personajes y glosario. */
+export interface Series { id: string; name: string; created: number; updated: number; characters: Character[]; glossary: GlossaryEntry[] }
+type Memory = Pick<Series, 'id' | 'characters' | 'glossary'>;
 
-  constructor(readonly storage: DocStorage, private thumbs: ThumbMaker) {}
+async function imageSize(image: Blob): Promise<{ width: number; height: number }> {
+  const bitmap = await createImageBitmap(image);
+  const size = { width: bitmap.width, height: bitmap.height };
+  bitmap.close();
+  return size;
+}
+
+const isBox = (v: unknown) => Array.isArray(v) && v.length === 4 && v.every((n) => Number.isFinite(n));
+const isRegion = (r: Region | null) => !!r && typeof r === 'object' && typeof r.id === 'string' && typeof r.translation === 'string' && typeof r.source_text === 'string'
+  && isBox(r.bbox) && isBox(r.layout_box) && Array.isArray(r.flags) && !!r.style && typeof r.style === 'object';
+
+/** ¿Se puede usar la página tal como está guardada? */
+function isPage(v: unknown): v is Page {
+  const p = v as Page | null | undefined;
+  return !!p && typeof p === 'object' && typeof p.id === 'string' && typeof p.status === 'string' && p.width > 0 && p.height > 0
+    && Array.isArray(p.regions) && p.regions.every(isRegion);
+}
+
+export class ProjectStore {
+  /** Memoria de la serie tal como se leyó con cada proyecto: al guardar solo se llevan los cambios hechos desde entonces. */
+  private seriesBase = new WeakMap<Project, Memory>();
+  private mutex = new KeyedMutex();
+  /** Páginas reconstruidas en memoria porque sus datos no se pudieron leer. */
+  private damaged = new WeakSet<Page>();
+
+  constructor(readonly storage: DocStorage, private thumbs: ThumbMaker, private measure: (image: Blob) => Promise<{ width: number; height: number }> = imageSize) {}
 
   /** Ejecuta `fn` con el proyecto bloqueado: las modificaciones concurrentes de un mismo proyecto se encadenan. */
   mutate<T>(projectId: string, fn: () => Promise<T>): Promise<T> {
@@ -48,11 +76,7 @@ export class ProjectStore {
   }
 
   async summary(project: Project): Promise<ProjectSummary> {
-    const pages: Page[] = [];
-    for (const gid of project.page_ids) {
-      const page = await this.storage.getDoc<Page>(this.kPage(project.id, gid));
-      if (page) pages.push(page);
-    }
+    const pages = await this.pages(project);
     const regions = pages.flatMap((p) => p.regions);
     return {
       id: project.id, name: project.name, created: project.created, updated: project.updated, source_lang: project.source_lang,
@@ -60,7 +84,7 @@ export class ProjectStore {
       cover_page_id: project.cover_page_id ?? project.page_ids[0] ?? null, regions: regions.length,
       translated: regions.filter((r) => r.translation.trim()).length, review: regions.filter((r) => r.status === 'review').length,
       approved_pages: pages.filter((p) => p.approved).length, cleaned_pages: pages.filter((p) => p.has_clean).length,
-      last_job: project.last_job,
+      last_job: project.last_job, series_id: project.series_id ?? '', series_name: project.series_id ? (await this.readSeries(project.series_id))?.name ?? '' : '',
     };
   }
 
@@ -79,10 +103,16 @@ export class ProjectStore {
   async get(projectId: string): Promise<Project> {
     const project = await this.storage.getDoc<Project>(this.kProject(projectId));
     if (!project) throw new NotFoundError('el proyecto');
+    if (project.series_id) {
+      const series = await this.readSeries(project.series_id);
+      if (series) this.loadMemory(project, series);
+      else project.series_id = ''; // la serie ya no existe: el capítulo sigue con su propia copia
+    }
     return project;
   }
 
   async save(project: Project): Promise<void> {
+    if (project.series_id) await this.shareMemory(project);
     project.updated = now();
     await this.storage.putDoc(this.kProject(project.id), project);
   }
@@ -93,9 +123,92 @@ export class ProjectStore {
       const id = validateId(projectId, 'proyecto');
       await this.storage.deleteByPrefix(`page/${id}/`);
       await this.storage.deleteByPrefix(`img/${id}/`);
+      await this.storage.deleteByPrefix(`damaged/${id}/`);
       await this.storage.deleteDoc(this.kRun(id));
       await this.storage.deleteDoc(this.kProject(id));
     });
+  }
+
+  // -- series ----------------------------------------------------------------
+  private kSeries = (sid: string) => `series/${validateId(sid, 'identificador de la serie')}`;
+
+  private async readSeries(sid: string): Promise<Series | undefined> {
+    return this.storage.getDoc<Series>(this.kSeries(sid));
+  }
+
+  private loadMemory(project: Project, series: Series): void {
+    project.characters = structuredClone(series.characters);
+    project.glossary = structuredClone(series.glossary);
+    this.seriesBase.set(project, { id: series.id, characters: structuredClone(series.characters), glossary: structuredClone(series.glossary) });
+  }
+
+  /** `next` es una copia modificada de `project`: hereda el punto de partida con el que se calculan sus cambios. */
+  carrySeries(project: Project, next: Project): Project {
+    const base = this.seriesBase.get(project);
+    if (base) this.seriesBase.set(next, base);
+    return next;
+  }
+
+  private async shareMemory(project: Project): Promise<void> {
+    const sid = project.series_id!;
+    // Orden de bloqueo: siempre proyecto y después serie.
+    await this.mutate(`series/${sid}`, async () => {
+      const series = await this.readSeries(sid);
+      if (!series) return;
+      const base = this.seriesBase.get(project);
+      const joined = base?.id === sid; // si no, acaba de entrar en la serie
+      const characters = joined ? applyEdits(series.characters, base.characters, project.characters) : joinMemory(series.characters, project.characters);
+      const glossary = joined ? applyEdits(series.glossary, base.glossary, project.glossary) : joinMemory(series.glossary, project.glossary);
+      const next: Series = { ...series, characters: structuredClone(characters), glossary: structuredClone(glossary) };
+      if (JSON.stringify([next.characters, next.glossary]) !== JSON.stringify([series.characters, series.glossary])) {
+        next.updated = now();
+        await this.storage.putDoc(this.kSeries(sid), next);
+      }
+      this.loadMemory(project, next);
+    });
+  }
+
+  private async allSeries(): Promise<Series[]> {
+    const docs = await Promise.all((await this.storage.listDocKeys('series/')).map((k) => this.storage.getDoc<Series>(k)));
+    return docs.filter((s): s is Series => !!s && Array.isArray(s.glossary) && Array.isArray(s.characters));
+  }
+
+  async listSeries(): Promise<SeriesSummary[]> {
+    const used = (await this.list()).map((p) => p.series_id);
+    return (await this.allSeries())
+      .map((s) => ({ id: s.id, name: s.name, project_count: used.filter((id) => id === s.id).length, characters: s.characters.length, glossary: s.glossary.length }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  /** Crea la serie, o devuelve la que ya tiene ese nombre. */
+  createSeries(name: string): Promise<Series> {
+    const clean = name.trim();
+    if (!clean || clean.length > 120) throw new ValidationError('invalid_name', 'El nombre de la serie debe tener entre 1 y 120 caracteres.');
+    return this.mutate('series', async () => {
+      const found = (await this.allSeries()).find((s) => s.name.toLowerCase() === clean.toLowerCase());
+      if (found) return found;
+      const series: Series = { id: newId('s'), name: clean, created: now(), updated: now(), characters: [], glossary: [] };
+      await this.storage.putDoc(this.kSeries(series.id), series);
+      return series;
+    });
+  }
+
+  async requireSeries(sid: string): Promise<void> {
+    if (!(await this.readSeries(sid))) throw new NotFoundError('la serie');
+  }
+
+  /** Disuelve la serie: los capítulos se conservan, cada uno con una copia de la memoria común. */
+  async deleteSeries(sid: string): Promise<void> {
+    await this.requireSeries(sid);
+    for (const p of await this.list()) {
+      if (p.series_id !== sid) continue;
+      await this.mutate(p.id, async () => {
+        const project = await this.get(p.id);
+        project.series_id = '';
+        await this.save(project);
+      });
+    }
+    await this.storage.deleteDoc(this.kSeries(sid));
   }
 
   // -- ejecución ------------------------------------------------------------
@@ -108,12 +221,48 @@ export class ProjectStore {
   }
 
   async getPage(projectId: string, pageId: string): Promise<Page> {
-    const page = await this.storage.getDoc<Page>(this.kPage(projectId, pageId));
-    if (!page) throw new NotFoundError('la página');
+    const raw = await this.readRaw(projectId, pageId);
+    if (!isPage(raw)) return this.rebuildPage(projectId, pageId, raw);
+    const page = raw;
+    for (const r of page.regions) r.emphasis ??= []; // textos guardados antes de la negrita por palabra (si no, deshacer no la quitaría)
+    return page;
+  }
+
+  /** Datos guardados de la página, sin comprobar; `undefined` si no se pueden leer. */
+  private async readRaw(projectId: string, pageId: string): Promise<unknown> {
+    try { return await this.storage.getDoc<unknown>(this.kPage(projectId, pageId)); } catch { return undefined; }
+  }
+
+  /** Una página ilegible no falla: se devuelve en estado «error», con lo que se pueda rescatar, para rehacerla o eliminarla. */
+  private async rebuildPage(projectId: string, pageId: string, raw: unknown): Promise<Page> {
+    const index = (await this.storage.getDoc<Project>(this.kProject(projectId)))?.page_ids?.indexOf(pageId) ?? -1;
+    if (index < 0) throw new NotFoundError('la página');
+    const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const regions = (Array.isArray(data.regions) ? data.regions : []).flatMap((r) => { try { return [sanitizeRegion(r as Region)]; } catch { return []; } });
+    const original = await this.storage.getBlob(this.kImg(projectId, pageId, 'original')).catch(() => undefined);
+    let size = { width: 800, height: 1200 };
+    if (original) try { size = await this.measure(original); } catch { /* también está dañada la imagen: al procesar se avisará en esta página */ }
+    let error = 'No se encuentra la imagen de esta página. Elimínala y vuelve a importarla.';
+    if (original) {
+      error = 'Los datos de esta página están dañados. Su imagen se conserva: procesa el proyecto para rehacerla.';
+      if (regions.length) error += regions.length === 1 ? ' Se rescató 1 texto.' : ` Se rescataron ${regions.length} textos.`;
+    }
+    const page: Page = {
+      ...newPage({ id: pageId, index, filename: typeof data.filename === 'string' ? data.filename : `Página ${index + 1}`,
+        ext: /^image\/(png|webp)$/.exec(original?.type ?? '')?.[1] ?? 'jpg', ...size, sha1: '', dhash: '', duplicate_of: null }),
+      regions, status: 'error', error,
+    };
+    this.damaged.add(page);
     return page;
   }
 
   async savePage(projectId: string, page: Page): Promise<void> {
+    if (this.damaged.has(page)) {
+      const raw = await this.readRaw(projectId, page.id);
+      if (isPage(raw)) throw new AppError('page_changed', 'La página ya se puede leer. Vuelve a abrir el proyecto e inténtalo de nuevo.', 409);
+      if (raw !== undefined) await this.storage.putDoc(`damaged/${projectId}/${page.id}`, raw);
+      this.damaged.delete(page);
+    }
     page.updated = now();
     await this.storage.putDoc(this.kPage(projectId, page.id), page);
   }
@@ -171,6 +320,7 @@ export class ProjectStore {
     project.page_ids = project.page_ids.filter((p) => p !== pageId);
     await this.storage.deleteDoc(this.kPage(project.id, pageId));
     await this.storage.deleteByPrefix(`img/${project.id}/${pageId}/`);
+    await this.storage.deleteDoc(`damaged/${project.id}/${pageId}`);
     if (project.cover_page_id === pageId) project.cover_page_id = null;
     await this.reindex(project);
   }
@@ -187,7 +337,7 @@ export class ProjectStore {
   async reindex(project: Project): Promise<void> {
     for (const [i, pid] of project.page_ids.entries()) {
       const page = await this.getPage(project.id, pid);
-      if (page.index !== i) {
+      if (page.index !== i && !this.damaged.has(page)) { // el orden de una dañada sale del proyecto, sin tocar sus datos
         page.index = i;
         await this.savePage(project.id, page);
       }
@@ -221,4 +371,4 @@ export class ProjectStore {
   imageBytes(): Promise<number> { return this.storage.blobBytes('img/'); }
 }
 
-export type RegionPatchInput = Partial<Pick<Region, 'kind' | 'source_text' | 'translation' | 'speaker' | 'status' | 'erase' | 'render' | 'layout_box' | 'bbox' | 'order' | 'flags'>> & { style?: Partial<Region['style']> };
+export type RegionPatchInput = Partial<Pick<Region, 'kind' | 'source_text' | 'translation' | 'speaker' | 'status' | 'erase' | 'render' | 'layout_box' | 'bbox' | 'order' | 'flags' | 'emphasis'>> & { style?: Partial<Region['style']> };

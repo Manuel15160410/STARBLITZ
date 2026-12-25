@@ -161,6 +161,80 @@ describe('UpdateService (proceso principal)', () => {
     expect(readFileSync(path.join(updatesDir, 'STARBLITZ-Setup-1.1.0.exe'))).toEqual(INSTALLER);
   });
 
+  it('un corte de red conserva lo descargado y el siguiente intento continúa donde quedó', async () => {
+    const ranges: (string | null)[] = [];
+    const base = makeFetch({});
+    let cut = true;
+    const flaky = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) !== INSTALLER_URL) return base(input, init);
+      ranges.push(new Headers(init?.headers).get('range'));
+      if (!cut) return base(input, init);
+      cut = false;
+      let sent = false;
+      return new Response(new ReadableStream({
+        pull(c) {
+          if (sent) { c.error(new Error('red caída')); return; }
+          sent = true;
+          c.enqueue(new Uint8Array(INSTALLER.subarray(0, 20)));
+        },
+      }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const svc = make(flaky, { confirm: async () => false });
+    await svc.check(true);
+    expect((await svc.install()).phase).toBe('error');
+    await svc.check(true);
+    expect((await svc.install()).phase).toBe('ready');
+    expect(ranges).toEqual([null, 'bytes=20-']);
+    expect(readFileSync(path.join(dir, 'updates', 'STARBLITZ-Setup-1.1.0.exe'))).toEqual(INSTALLER);
+  });
+
+  it('una descarga ya completa pero sin renombrar se verifica sin volver a pedirla', async () => {
+    mkdirSync(path.join(dir, 'updates'), { recursive: true });
+    writeFileSync(path.join(dir, 'updates', 'STARBLITZ-Setup-1.1.0.exe.part'), INSTALLER);
+    const callLog: string[] = [];
+    const svc = make(makeFetch({ callLog }), { confirm: async () => false });
+    await svc.check(true);
+    expect((await svc.install()).phase).toBe('ready');
+    expect(callLog).not.toContain(INSTALLER_URL); // pedir «bytes=<total>-» daría HTTP 416 para siempre
+  });
+
+  it('si el servidor rechaza la reanudación (416), el siguiente intento empieza de cero', async () => {
+    const part = path.join(dir, 'updates', 'STARBLITZ-Setup-1.1.0.exe.part');
+    mkdirSync(path.dirname(part), { recursive: true });
+    writeFileSync(part, INSTALLER.subarray(0, 10));
+    const base = makeFetch({});
+    const strict = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      new Headers(init?.headers).has('range') ? new Response(null, { status: 416 }) : base(input, init)) as unknown as typeof fetch;
+    const svc = make(strict, { confirm: async () => false });
+    await svc.check(true);
+    expect((await svc.install()).phase).toBe('error');
+    await svc.check(true);
+    expect((await svc.install()).phase).toBe('ready');
+  });
+
+  it('un instalador guardado con otro contenido (mismo nombre y tamaño) se descarga de nuevo', async () => {
+    const file = path.join(dir, 'updates', 'STARBLITZ-Setup-1.1.0.exe');
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, Buffer.alloc(INSTALLER.length, 0x58));
+    let launched: Buffer | undefined;
+    const svc = make(makeFetch({}), { confirm: async () => true, launch: async (f: string) => { launched = readFileSync(f); } });
+    await svc.check(true);
+    await svc.install();
+    expect(launched).toEqual(INSTALLER);
+  });
+
+  it('un instalador manipulado mientras se espera la confirmación no se ejecuta', async () => {
+    const file = path.join(dir, 'updates', 'STARBLITZ-Setup-1.1.0.exe');
+    const launch = vi.fn(async () => {});
+    const confirm = async () => { writeFileSync(file, Buffer.alloc(INSTALLER.length, 0x58)); return true; };
+    const svc = make(makeFetch({}), { confirm, launch });
+    await svc.check(true);
+    const s = await svc.install();
+    expect(launch).not.toHaveBeenCalled();
+    expect(s.phase).toBe('error');
+    expect(existsSync(file)).toBe(false);
+  });
+
   it('la comprobación automática respeta el máximo diario y la posposición', async () => {
     let now = Date.parse('2026-12-15T00:00:00Z');
     const calls: string[] = [];

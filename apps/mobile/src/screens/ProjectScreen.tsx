@@ -115,6 +115,7 @@ export function ProjectScreen({ id }: { id: string }) {
           <button className="btn btn-ghost btn-sm" disabled={!!job} onClick={() => setOrdering((v) => !v)}>{ordering ? 'Listo' : 'Ordenar'}</button>
         </div>
       </div>
+      {!job && pages.filter((p) => p.status === 'error' && p.error).map((p) => <p key={p.id} className="small text-danger m-pad" role="alert"><strong>Página {p.index + 1}</strong> · {p.error}</p>)}
       {ordering ? (
         <ol className="m-order-list">
           {pages.map((p, i) => (
@@ -129,7 +130,7 @@ export function ProjectScreen({ id }: { id: string }) {
       ) : (
         <div className="m-thumb-grid">
           {pages.map((p) => (
-            <Thumb key={p.id} projectId={id} page={p} state={run?.pages[p.id]?.state} translated={view === 'translated'}
+            <Thumb key={p.id} projectId={id} page={p} state={!job && p.status === 'error' ? 'error' : run?.pages[p.id]?.state} translated={view === 'translated'}
               onClick={() => navigate(`/p/${id}/read/${p.index}`)} />
           ))}
         </div>

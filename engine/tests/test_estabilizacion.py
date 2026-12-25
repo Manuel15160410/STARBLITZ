@@ -6,6 +6,7 @@ import threading
 import time
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -14,8 +15,9 @@ from conftest import make_png
 from starblitz_engine.core.errors import CancelledError
 from starblitz_engine.core.settings import LLMSettings, SettingsStore
 from starblitz_engine.importers.ingest import ingest, iter_zip, load_image
-from starblitz_engine.pipeline.processor import _keep_reviewed, _merge_unchanged, _snapshot
-from starblitz_engine.projects.schema import Region
+from starblitz_engine.pipeline.processor import Processor, _keep_reviewed, _merge_unchanged, _snapshot
+from starblitz_engine.projects.schema import Project, Region
+from starblitz_engine.projects.store import ProjectStore
 from starblitz_engine.translate.contextual import _item_n
 from starblitz_engine.translate.llm import OllamaClient, OpenAICompatibleClient
 
@@ -96,7 +98,7 @@ def test_truncated_settings_file_does_not_block_startup(tmp_path):
     store = SettingsStore(path)  # antes: JSONDecodeError y el motor no arrancaba
     assert store.value.llm.provider == "builtin"
     assert (tmp_path / "settings.json.bad").read_text(encoding="utf-8").startswith('{"llm"')
-    json.loads(path.read_text(encoding="utf-8"))  # reescrito válido
+    assert SettingsStore(path).value.llm.provider == "builtin"  # ya guardado en la base de datos
 
 
 # -- traducción ----------------------------------------------------------------------------------------------------
@@ -116,6 +118,27 @@ def test_translation_does_not_overwrite_edits_made_meanwhile():
     merged = _merge_unchanged([a, edited_b], from_model, seen)
     assert [r.translation for r in merged] == ["Hola", "TEXTO DEL USUARIO"]
     assert merged[1].status == "edited"
+
+
+def test_retranslation_remembers_that_the_original_is_still_drawn():
+    kept = _region("a", source_text="HI", flags=["original_kept", "untranslated"])
+    merged = _merge_unchanged([kept], [kept.model_copy(update={"translation": "Hola", "status": "translated", "flags": ["idiom"]})],
+                              _snapshot([kept]))
+    # Sin la marca, la traducción se dibujaba encima del texto original, que sigue en la imagen limpia.
+    assert merged[0].translation == "Hola" and merged[0].flags == ["idiom", "original_kept"]
+
+
+def test_rereading_a_region_remembers_that_the_original_is_still_drawn(tmp_path):
+    store = ProjectStore(tmp_path)
+    project = store.create(Project(id=store.new_project_id(), name="x", source_lang="en"))
+    page = store.add_page(project, make_png(text="HI"), "png", "1.png", 400, 600, "s", "0", None)
+    page.regions = [_region("r_00000001", bbox=(60, 60, 340, 260), flags=["original_kept", "untranslated"])]
+    store.save_page(project.id, page)
+    processor = Processor.__new__(Processor)
+    processor.store = store
+    engine = SimpleNamespace(recognize=lambda *_a: SimpleNamespace(text="HI", confidence=0.99, engine="falso"))
+    processor._ocr = SimpleNamespace(engine_for=lambda _lang: engine)
+    assert "original_kept" in processor.reocr_region(project.id, page.id, "r_00000001", (60, 60, 340, 260)).flags
 
 
 def test_reanalysis_keeps_reviewed_regions_without_a_detector_match():
@@ -182,3 +205,32 @@ def test_incomplete_downloads_are_listed_counted_and_removable(tmp_path):
     assert _partial_bytes(part.parent / "Tiny-Q4_K_M.gguf", 5000) == 1000  # se descuenta al comprobar el espacio
     lib.remove("tiny-q4")
     assert lib.incomplete() == [] and not part.parent.exists()
+
+
+# -- biblioteca de proyectos ---------------------------------------------------------------------------------------
+
+def _store_with_two_projects(tmp_path):
+    store = ProjectStore(tmp_path)
+    made = []
+    for name in ("sano", "dañado"):
+        project = store.create(Project(id=store.new_project_id(), name=name))
+        store.add_page(project, make_png(), "png", "1.png", 400, 600, "s", "0", None)
+        store.save(project)
+        made.append(project)
+    return store, *made
+
+
+@pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}', "\x00" * 64])
+def test_one_damaged_project_does_not_hide_the_others(tmp_path, content):
+    store, healthy, damaged = _store_with_two_projects(tmp_path)
+    store.db._db.execute("UPDATE projects SET data = ? WHERE id = ?", (content, damaged.id))
+    assert [p["id"] for p in store.list()] == [healthy.id]
+
+
+@pytest.mark.parametrize("content", ["", "{", "[]", '{"id": 1}'])
+def test_a_damaged_page_does_not_hide_its_project(tmp_path, content):
+    store, healthy, damaged = _store_with_two_projects(tmp_path)
+    store.db._db.execute("UPDATE pages SET data = ? WHERE id = ?", (content, damaged.page_ids[0]))
+    listed = {p["id"]: p for p in store.list()}
+    assert set(listed) == {healthy.id, damaged.id}
+    assert listed[damaged.id]["page_count"] == 1 and listed[healthy.id]["page_count"] == 1

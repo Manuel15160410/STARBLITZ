@@ -105,13 +105,20 @@ def download_file(
 
 def _raise_download_error(last: Exception | None) -> None:
     status = getattr(getattr(last, "response", None), "status_code", 0)
-    if status in (401, 403):
-        raise AppError("auth_required", "Este archivo exige iniciar sesión en Hugging Face (modelo restringido). "
-                                        "Añade tu token en Configuración → Modelos y acepta la licencia en la web del modelo.", 403)
-    if status == 404:
-        raise AppError("not_found", "El archivo ya no existe en el repositorio.", 404)
-    raise AppError("download_failed", "No se pudo descargar el archivo. Comprueba tu conexión a Internet y vuelve a intentarlo; "
-                                      "la descarga continuará donde se quedó.", 502)
+    raise download_error({401: "auth_required", 403: "auth_required", 404: "not_found"}.get(status, "download_failed"))
+
+
+def download_error(code: str, name: str = "") -> AppError:
+    """Mensaje para la persona según por qué falló una descarga."""
+    message, status = {
+        "auth_required": ("Este archivo exige iniciar sesión en Hugging Face (modelo restringido). Añade tu token en Configuración → Modelos "
+                          "y acepta la licencia en la web del modelo.", 403),
+        "not_found": ("El archivo ya no existe en el repositorio.", 404),
+        "integrity": (f"La descarga de {name} está incompleta o corrupta. Reinténtala.", 502),
+        "disk": ("No se pudo escribir en el disco. Comprueba el espacio libre y los permisos de la carpeta de datos.", 507),
+    }.get(code, ("No se pudo descargar el archivo. Comprueba tu conexión a Internet y vuelve a intentarlo; la descarga continuará donde se "
+                 "quedó.", 502))
+    return AppError(code, message, status)
 
 
 def _stream(url: str, part: Path, expected_size: int, headers: dict[str, str], progress: ProgressFn | None,

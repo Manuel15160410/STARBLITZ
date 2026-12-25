@@ -8,9 +8,9 @@ que editar un globo no reescriba todo el proyecto.
 from __future__ import annotations
 
 import time
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
 FORMAT_VERSION = 1
 
@@ -84,7 +84,9 @@ class Region(BaseModel):
     ocr_confidence: float = 0.0
     ocr_engine: str = ""
     ocr_fix: str = ""
+    emphasis_source: list[str] = []  # palabras en negrita del original
     translation: str = ""
+    emphasis: list[str] = []         # palabras de la traducción que van en negrita (en minúsculas y sin signos)
     speaker: str = ""
     emotion: str = ""
     confidence: float | None = None
@@ -118,6 +120,7 @@ class Page(BaseModel):
     error: str = ""
     has_clean: bool = False
     updated: float = Field(default_factory=now)
+    _damaged: bool = PrivateAttr(False)  # reconstruida en memoria porque su archivo no se pudo leer
 
 
 class Character(BaseModel):
@@ -133,6 +136,28 @@ class GlossaryEntry(BaseModel):
     target: str
     note: str = ""
     locked: bool = False
+
+
+class Series(BaseModel):
+    """Obra con varios capítulos (proyectos) que comparten personajes y glosario."""
+
+    id: str
+    name: str = Field(min_length=1, max_length=120)
+    created: float = Field(default_factory=now)
+    updated: float = Field(default_factory=now)
+    characters: list[Character] = []
+    glossary: list[GlossaryEntry] = []
+
+
+class SeriesCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("el nombre está vacío")
+        return v.strip()
 
 
 class Project(BaseModel):
@@ -152,10 +177,13 @@ class Project(BaseModel):
     synopsis: str = Field("", max_length=4000)
     style_notes: str = Field("", max_length=2000)
     page_ids: list[str] = []
+    series_id: str = ""                # serie a la que pertenece; con serie, personajes y glosario son los de la serie
     characters: list[Character] = []
     glossary: list[GlossaryEntry] = []
     cover_page_id: str | None = None
     last_job: dict | None = None
+    # (serie, personajes, glosario) tal como se leyeron: al guardar solo se llevan a la serie los cambios hechos desde entonces.
+    _series_base: tuple[str, list[Character], list[GlossaryEntry]] | None = PrivateAttr(None)
 
     @property
     def lang(self) -> str:
@@ -173,6 +201,7 @@ class ProjectCreate(BaseModel):
     honorifics: Literal["adapt", "keep"] | None = None
     translation_profile: TranslationProfile | None = None
     synopsis: str = Field("", max_length=4000)
+    series_id: str = ""
 
 
 class ProjectUpdate(BaseModel):
@@ -185,6 +214,7 @@ class ProjectUpdate(BaseModel):
     translation_profile: TranslationProfile | None = None
     synopsis: str | None = Field(None, max_length=4000)
     style_notes: str | None = Field(None, max_length=2000)
+    series_id: str | None = None  # "" = sacar el capítulo de la serie
     characters: list[Character] | None = None
     glossary: list[GlossaryEntry] | None = None
 
@@ -195,6 +225,7 @@ class RegionUpdate(BaseModel):
     kind: RegionKind | None = None
     source_text: str | None = Field(None, max_length=4000)
     translation: str | None = Field(None, max_length=4000)
+    emphasis: list[Annotated[str, Field(max_length=80)]] | None = Field(None, max_length=60)
     speaker: str | None = Field(None, max_length=120)
     status: RegionStatus | None = None
     erase: bool | None = None
