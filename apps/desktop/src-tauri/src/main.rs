@@ -19,7 +19,6 @@ use serde_json::json;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, RunEvent, State, Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_updater::UpdaterExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use url::Url;
 
@@ -287,14 +286,11 @@ fn start_updater(app: &AppHandle, core: &Arc<Core>, data_dir: &Path, undone: Opt
             return Err("Hay un trabajo en marcha. Espera a que termine o cancélalo antes de actualizar.".into());
         }
         let closing = handle.clone();
-        let update = handle.updater_builder().pubkey(updates::public_key()).target("windows-x86_64").version_comparator(|_, _| true)
-            .on_before_exit(move || {
-                let shell = closing.state::<Shell>();
-                shell.engine.stop();
-                shell.model_server.stop();
-            })
-            .build().and_then(|u| u.restore_update(manifest.clone())).map_err(|e| e.to_string())?.ok_or("La actualización ya no es válida.")?;
-        update.verify(&bytes).map_err(|e| e.to_string())?;
+        let update = updates::signed_package(&handle, updates::public_key(), manifest, &bytes, move || {
+            let shell = closing.state::<Shell>();
+            shell.engine.stop();
+            shell.model_server.stop();
+        })?;
         if install && cfg!(windows) { update.install(bytes).map_err(|e| e.to_string())? }
         Ok(())
     };

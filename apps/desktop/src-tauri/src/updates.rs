@@ -13,6 +13,7 @@ use minisign_verify::{PublicKey, Signature};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::downloads::{agent, Downloads};
 use crate::storage::{Found, Read, Storage, Write};
@@ -339,6 +340,16 @@ impl Updates {
     }
 }
 
+/// La actualización lista para instalar, solo si `bytes` lleva la firma de la versión que anuncia el manifiesto.
+pub fn signed_package<R: tauri::Runtime>(app: &impl UpdaterExt<R>, key: &str, manifest: &Value, bytes: &[u8], before_exit: impl Fn() + Send + Sync + 'static) -> Result<Update, String> {
+    let unused = vec!["https://github.com/".parse().expect("dirección válida")]; // Tauri exige una dirección aunque el manifiesto ya esté aquí
+    let update = app.updater_builder().pubkey(key).target(TARGET).version_comparator(|_, _| true).on_before_exit(before_exit)
+        .endpoints(unused).and_then(|b| b.build()).and_then(|u| u.restore_update(manifest.clone())).map_err(|e| e.to_string())?
+        .ok_or("La actualización ya no es válida.")?;
+    update.verify(bytes).map_err(|e| e.to_string())?;
+    Ok(update)
+}
+
 fn parse(v: &str) -> Option<Version> { Version::parse(v.trim_start_matches('v')).ok() }
 fn version_of(manifest: &Value) -> Option<Version> { parse(manifest["version"].as_str()?) }
 fn size_of(manifest: &Value) -> u64 { manifest["size"].as_u64().unwrap_or(0) }
@@ -458,6 +469,21 @@ mod tests {
             u.check(true);
             assert!(phase(&u) == "error" && u.snapshot()["error"].as_str().unwrap().contains(why), "{}", u.snapshot());
         }
+    }
+
+    #[test]
+    fn only_an_installer_signed_for_that_version_is_accepted() {
+        let config: tauri::utils::config::Config = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let mut context = tauri::test::mock_context(tauri::test::noop_assets());
+        context.config_mut().plugins = config.plugins;
+        let app = tauri::test::mock_builder().plugin(tauri_plugin_updater::Builder::new().build()).build(context).unwrap();
+        let check = |manifest: &Value, bytes: &[u8]| signed_package(app.handle(), KEY.trim(), manifest, bytes, || {}).map(|u| u.version);
+        let manifest: Value = serde_json::from_str(MANIFEST).unwrap();
+        assert_eq!(check(&manifest, INSTALLER), Ok("2.0.0".into()));
+        assert!(check(&manifest, b"otro instalador").is_err());
+        let mut renamed = manifest;
+        renamed["version"] = json!("2.0.1"); // un instalador antiguo, bien firmado, anunciado como nuevo
+        assert!(check(&renamed, INSTALLER).is_err());
     }
 
     #[test]
